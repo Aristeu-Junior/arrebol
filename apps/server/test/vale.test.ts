@@ -53,6 +53,15 @@ describe("entrar no vale", () => {
     expect(cabe(mapa, eu(ana).x, eu(ana).y)).toBe(true);
   });
 
+  it("não nasce em cima de quem já está na praça", async () => {
+    const salas = [];
+    for (let i = 0; i < 6; i++) salas.push(await entrar(`Pessoa ${"abcdef"[i]}`));
+    const lugares = salas.map(eu);
+    for (const [i, a] of lugares.entries()) {
+      for (const b of lugares.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(18);
+    }
+  });
+
   it("quem não manda nome entra como Viajante e nomes iguais ganham número", async () => {
     const salas = [await entrar(""), await entrar("Ana"), await entrar("ana")];
     await vi.waitFor(() => expect(nomes(salas[0] as Sala)).toEqual(["Ana", "Viajante", "ana 2"]), 3000);

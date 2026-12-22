@@ -16,8 +16,11 @@ export const NO_TITULO: Medida = { altura: 270, larguraMinima: 236 };
 /** No mundo a câmera fica mais longe: cerca de onze blocos de altura. */
 export const NO_MUNDO: Medida = { altura: 360, larguraMinima: 270 };
 
-/** Espaço que a placa e o rodapé ocupam no pé da tela, em pixels de CSS. */
-const INTERFACE_NO_PE = 190;
+/** Espaço que o nome, a placa e o rodapé ocupam no pé da tela, em pixels de CSS. */
+const INTERFACE_NO_PE = 205;
+/** Em tela estreita o campo do nome sobe para cima do botão. */
+const INTERFACE_EMPILHADA = 282;
+const LARGURA_PARA_EMPILHAR = 480;
 
 /**
  * Cada pixel de arte vira um número inteiro de pixels da tela, senão a imagem
@@ -35,6 +38,7 @@ export function enquadrar(larguraCss: number, alturaCss: number, densidade: numb
 }
 
 /** O chão sobe em telas pequenas para a interface não cobrir os personagens. */
-export function alturaDoChao(zoom: number): number {
-  return Math.max(58, Math.ceil(INTERFACE_NO_PE / zoom) + 12);
+export function alturaDoChao(zoom: number, larguraCss: number): number {
+  const interfaceNoPe = larguraCss < LARGURA_PARA_EMPILHAR ? INTERFACE_EMPILHADA : INTERFACE_NO_PE;
+  return Math.max(58, Math.ceil(interfaceNoPe / zoom) + 12);
 }

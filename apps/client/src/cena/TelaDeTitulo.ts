@@ -29,7 +29,7 @@ export class TelaDeTitulo extends Phaser.Scene {
     this.parado = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.nuvens = [];
     this.camadas = [];
-    const terreno = alturaDoChao(this.scale.zoom);
+    const terreno = alturaDoChao(this.scale.zoom, this.scale.width * this.scale.zoom);
     const horizonte = altura - terreno - paisagem.VALE;
     const sol = [Math.round(largura * 0.66), horizonte - 14] as const;
 

@@ -9,7 +9,7 @@ Os personagens e o cenário vêm do projeto Liberated Pixel Cup (LPC), reunidos 
 
 As peças foram recortadas, juntadas em folhas e recoloridas para o Arrebol. Usamos só o que tem licença CC0, OGA-BY ou CC-BY.
 
-A tela inicial (paisagem, letreiro, dragão e grupo) foi desenhada por código para este jogo. A letra é a [Jersey 15](https://fonts.google.com/specimen/Jersey+15), com licença OFL.
+A tela inicial (paisagem, letreiro, dragão e grupo) foi desenhada por código para este jogo. As letras são a [Jersey 10](https://fonts.google.com/specimen/Jersey+10) e a [Jersey 15](https://fonts.google.com/specimen/Jersey+15), com licença OFL.
 
 | Parte | Arquivo de origem | Licença | Autores | Links |
 | --- | --- | --- | --- | --- |

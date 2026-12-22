@@ -116,6 +116,18 @@ export class Pincel {
     }
   }
 
+  /** Escreve com letras de pixel, sem as bordas esfumadas que o navegador põe. `y` é a linha em que as letras se apoiam. */
+  escrever(texto: string, x: number, y: number, cor: Cor, fonte: string) {
+    const folha = new Pincel(this.largura, this.altura);
+    folha.ctx.font = fonte;
+    folha.ctx.fillStyle = cor;
+    folha.ctx.fillText(texto, x, y);
+    const dados = folha.ctx.getImageData(0, 0, this.largura, this.altura);
+    for (let i = 3; i < dados.data.length; i += 4) dados.data[i] = (dados.data[i] ?? 0) > 127 ? 255 : 0;
+    folha.ctx.putImageData(dados, 0, 0);
+    this.ctx.drawImage(folha.canvas, 0, 0);
+  }
+
   /** Contorna o desenho com um pixel de borda. */
   contorno(cor: Cor) {
     const dados = this.ctx.getImageData(0, 0, this.largura, this.altura).data;

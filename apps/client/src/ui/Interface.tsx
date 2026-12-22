@@ -4,11 +4,22 @@ import type { ConexaoDoPortal } from "../rede/portal.ts";
 import { NoMundo } from "./NoMundo.tsx";
 import { TelaInicial } from "./TelaInicial.tsx";
 
-export function Interface({ portal, aoEntrar, aoSair }: { portal: ConexaoDoPortal; aoEntrar: () => void; aoSair: () => void }) {
+export function Interface({ portal, aoEntrar, aoSair, aoFalar }: {
+  portal: ConexaoDoPortal;
+  aoEntrar: () => void;
+  aoSair: () => void;
+  aoFalar: (texto: string) => void;
+}) {
   const estado = useSyncExternalStore(jogo.ouvir, jogo.ler);
   useEffect(() => portal.iniciar(), [portal]);
-  if (estado.tela === "mundo") return <NoMundo estado={estado} aoSair={aoSair} />;
+  if (estado.tela === "mundo") return <NoMundo estado={estado} portal={portal} aoSair={aoSair} aoFalar={aoFalar} />;
   return (
-    <TelaInicial portal={portal} carregando={estado.tela === "carregando"} erro={estado.erro} aoEntrar={aoEntrar} />
+    <TelaInicial
+      portal={portal}
+      nomeGuardado={estado.nome}
+      carregando={estado.tela === "carregando"}
+      erro={estado.erro}
+      aoEntrar={aoEntrar}
+    />
   );
 }

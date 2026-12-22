@@ -11,7 +11,7 @@ const INTERVALO_DO_PING = 4000;
 const AVISO_DE_DEMORA = 5000;
 const ESPERAS = [2, 4, 8, 15, 30];
 
-function endereco(): string {
+export function endereco(): string {
   const { protocol, hostname, origin } = window.location;
   return import.meta.env.DEV ? `${protocol}//${hostname}:2567` : origin;
 }

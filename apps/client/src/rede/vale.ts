@@ -28,6 +28,9 @@ const LUGAR_GUARDADO_MS = 20_000;
 /** Trocas rápidas de roupa viram um aviso só. */
 const ESPERA_DA_ROUPA = 300;
 
+/** Um balão fica o tempo de ler: um pouco fixo e um pouco por letra. */
+const tempoDoBalao = (texto: string) => Math.min(9000, 2600 + texto.length * 65);
+
 const pausa = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 const direcaoDe = (j: JogadorNaRede): Direcao => DIRECOES[j.direcao] ?? "baixo";
 const meuLugar = (j: JogadorNaRede): Ponto => ({ x: j.exataX ?? 0, y: j.exataY ?? 0 });
@@ -52,6 +55,7 @@ export class ConexaoDoVale {
   private outros = new Map<string, Outro>();
   private relogio = new RelogioDoServidor();
   private lote: Entrada[] = [];
+  private baloes = new Map<string, { texto: string; ate: number }>();
   private nome = "";
   private aparencia = "";
   private esperaDaRoupa: ReturnType<typeof setTimeout> | undefined;
@@ -107,6 +111,12 @@ export class ConexaoDoVale {
     return vistos;
   }
 
+  /** O que cada um está dizendo agora. */
+  verBaloes(agora: number): ReadonlyMap<string, { texto: string }> {
+    for (const [id, { ate }] of this.baloes) if (ate <= agora) this.baloes.delete(id);
+    return this.baloes;
+  }
+
   falar(texto: string) {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Falar, texto);
   }
@@ -148,7 +158,11 @@ export class ConexaoDoVale {
     // Quem refaz a conexão é esta classe, com um estado novo em folha a cada volta.
     sala.reconnection.enabled = false;
     // Falas que chegam antes de tudo estar pronto não têm onde aparecer.
-    sala.onMessage(Mensagem.Falar, (fala: Fala) => sala === this.sala && this.aoFalar(fala));
+    sala.onMessage(Mensagem.Falar, (fala: Fala) => {
+      if (sala !== this.sala) return;
+      this.baloes.set(fala.de, { texto: fala.texto, ate: performance.now() + tempoDoBalao(fala.texto) });
+      this.aoFalar(fala);
+    });
     sala.onMessage(Mensagem.Recado, (texto: string) => sala === this.sala && this.aoReceberRecado(texto));
     return new Promise((ok, falhou) => {
       const desistir = (motivo: string) => {
@@ -178,6 +192,7 @@ export class ConexaoDoVale {
     this.id = sala.sessionId;
     this.lote = [];
     this.outros = new Map();
+    this.baloes.clear();
     this.relogio = new RelogioDoServidor();
     this.eu = new Previsao(this.mapa, meuLugar(eu), direcaoDe(eu));
     this.eu.recomecar(eu.ultimo ?? 0, meuLugar(eu));

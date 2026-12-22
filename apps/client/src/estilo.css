@@ -184,7 +184,42 @@ button {
   background: #c9a184;
 }
 
-:is(.entrar, .botoes button, .painel button, .aviso button, .painel a):focus-visible {
+.chegada {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.chegada input,
+.conversa input {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--placa);
+  color: var(--texto);
+  font: inherit;
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.chegada input {
+  width: 210px;
+  padding: 8px 14px 10px;
+  font-size: 26px;
+  text-align: center;
+}
+
+:is(.chegada, .conversa) input::placeholder {
+  color: var(--quieto);
+  opacity: 1;
+}
+
+:is(.chegada, .conversa) input:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--brilho);
+}
+
+:is(.entrar, .conversa button, .botoes button, .painel button, .aviso button, .painel a):focus-visible {
   outline: 4px solid var(--texto);
   outline-offset: 3px;
 }
@@ -235,6 +270,7 @@ button {
 
 .botoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   pointer-events: auto;
 }
@@ -254,6 +290,76 @@ button {
 .botoes button[aria-pressed="true"] {
   background: #4a3264;
   color: var(--brilho);
+}
+
+.conversa {
+  position: absolute;
+  left: 16px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(380px, calc(100% - 32px));
+}
+
+.conversa[data-aberta="false"] {
+  pointer-events: none;
+}
+
+.conversa ol {
+  margin: 0;
+  padding: 0;
+  max-height: 34vh;
+  overflow: hidden;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.conversa[data-aberta="true"] ol {
+  padding: 8px 12px;
+  overflow-y: auto;
+  background: #241a3de6;
+  box-shadow: 0 0 0 4px var(--borda);
+  scrollbar-color: var(--borda) transparent;
+}
+
+.conversa li {
+  text-shadow:
+    0 2px 0 var(--noite),
+    2px 0 0 var(--noite),
+    -2px 0 0 var(--noite),
+    0 -2px 0 var(--noite);
+}
+
+.conversa strong {
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.conversa [data-tipo="minha"] strong {
+  color: var(--bom);
+}
+
+.conversa [data-tipo="recado"] {
+  color: var(--quieto);
+}
+
+.conversa form {
+  display: flex;
+  gap: 12px;
+}
+
+.conversa input {
+  flex: 1;
+  padding: 7px 12px 8px;
+}
+
+.conversa button {
+  padding: 6px 14px 7px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  box-shadow: 0 0 0 4px var(--noite);
 }
 
 .letreiro {
@@ -485,9 +591,25 @@ button {
   border-color: var(--texto);
 }
 
+/* Quando não cabem lado a lado, a conversa sobe para não ficar embaixo do recado. */
+@media (max-width: 1420px) {
+  .mundo:has(> .dica, > .aviso) .conversa {
+    bottom: 96px;
+  }
+}
+
 @media (max-width: 640px) {
+  .mundo:has(> .dica, > .aviso) .conversa {
+    bottom: 120px;
+  }
   .onde {
     font-size: 18px;
+  }
+  .latencia {
+    display: none;
+  }
+  .conversa[data-aberta="true"] {
+    z-index: 1;
   }
   .letreiro {
     top: 124px;

@@ -223,14 +223,21 @@ export class Vale extends Room<{ state: EstadoVale }> {
     }
   }
 
-  /** Espalha quem chega em volta da praça, para ninguém nascer dentro de ninguém. */
+  /** Entre vários lugares em volta da praça, escolhe o mais longe de quem já está lá. */
   private lugarParaNascer(): Ponto {
     const { nascer } = this.mapa;
-    for (let i = 0; i < 12; i++) {
-      const ponto = { x: nascer.x + (Math.random() - 0.5) * 96, y: nascer.y + (Math.random() - 0.5) * 24 };
-      if (cabe(this.mapa, ponto.x, ponto.y)) return ponto;
+    let melhor = { ...nascer };
+    let maisLonge = -1;
+    for (let i = 0; i < 40; i++) {
+      const ponto = { x: nascer.x + (Math.random() - 0.5) * 144, y: nascer.y + (Math.random() - 0.5) * 72 };
+      if (!cabe(this.mapa, ponto.x, ponto.y)) continue;
+      let distancia = Infinity;
+      for (const { corpo } of this.gente.values()) {
+        distancia = Math.min(distancia, Math.hypot(corpo.posicao.x - ponto.x, corpo.posicao.y - ponto.y));
+      }
+      if (distancia > maisLonge) [melhor, maisLonge] = [ponto, distancia];
     }
-    return { ...nascer };
+    return melhor;
   }
 
   /** Dois nomes iguais no mesmo vale confundem; o segundo ganha um número. */

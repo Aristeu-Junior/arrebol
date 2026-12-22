@@ -4,9 +4,11 @@ MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de t
 
 ![A vila de Pouso Alto](docs/vila.png)
 
+![Várias pessoas no vale](docs/juntos.png)
+
 ![Tela inicial](docs/tela-inicial.png)
 
-**Andamento:** fase 2 de 24. Veja [docs/fases.md](docs/fases.md).
+**Andamento:** fase 3 de 24. Veja [docs/fases.md](docs/fases.md).
 
 ## Rodar no seu computador
 
@@ -17,7 +19,7 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173. Abra em duas abas para ver a contagem de pessoas mudar.
+Abra http://localhost:5173. Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale, rode `npm run robos` em outro terminal.
 
 ## Comandos
 
@@ -26,6 +28,7 @@ Abra http://localhost:5173. Abra em duas abas para ver a contagem de pessoas mud
 | `npm run dev` | Liga cliente e servidor, atualizando a cada mudança |
 | `npm test` | Testes rápidos das regras, do servidor e da arte |
 | `npm run test:e2e` | Abre o jogo num navegador de verdade e confere a tela (peça `npm run build` antes) |
+| `npm run robos` | Põe 50 jogadores de mentira no vale. Aceita `-- --quantos 10 --atraso 150` |
 | `npm run arte` | Remonta as folhas de arte e a lista de créditos (só quando a arte mudar) |
 | `npm run build` e `npm start` | Monta e roda a versão final em http://localhost:2567 |
 

@@ -1,12 +1,14 @@
 import * as Phaser from "phaser";
-import { jogo as estado } from "../jogo/estado.ts";
+import { ERRO_VERSAO } from "@arrebol/shared";
+import { anotarNaConversa, jogo as estado } from "../jogo/estado.ts";
+import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Mundo } from "./Mundo.ts";
 import { COR_DE_FUNDO, TelaDeTitulo } from "./TelaDeTitulo.ts";
 import { enquadrar, type Medida, NO_MUNDO, NO_TITULO } from "./zoom.ts";
 
 const medir = (medida: Medida) => enquadrar(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, medida);
 
-export function abrirCenario(elemento: HTMLElement) {
+export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
   let medida = NO_TITULO;
   const quadro = medir(medida);
   const phaser = new Phaser.Game({
@@ -38,31 +40,68 @@ export function abrirCenario(elemento: HTMLElement) {
   window.addEventListener("resize", () => {
     clearTimeout(espera);
     espera = setTimeout(() => {
-      if (!ajustar()) return;
-      if (phaser.scene.isActive("mundo")) {
-        const mundo = phaser.scene.getScene("mundo") as Mundo;
-        mundo.scene.restart(mundo.situacao);
-      } else if (phaser.scene.isActive("titulo")) {
-        phaser.scene.getScene("titulo").scene.restart();
+      // Num celular, abrir o teclado encolhe a tela; recriar o mundo aí só atrapalharia quem escreve.
+      if (document.activeElement instanceof HTMLInputElement && window.matchMedia("(pointer: coarse)").matches) {
+        document.activeElement.addEventListener("blur", () => window.dispatchEvent(new Event("resize")), { once: true });
+        return;
       }
+      if (!ajustar()) return;
+      if (phaser.scene.isActive("mundo")) phaser.scene.getScene("mundo").scene.restart({ vale });
+      else if (phaser.scene.isActive("titulo")) phaser.scene.getScene("titulo").scene.restart();
     }, 150);
   });
 
-  return {
-    entrar() {
-      if (estado.ler().tela !== "titulo") return;
-      estado.mudar({ tela: "carregando", erro: null });
-      medida = NO_MUNDO;
-      ajustar();
-      phaser.scene.stop("titulo");
-      phaser.scene.start("mundo", {});
-    },
-    sair() {
+  const mostrarTitulo = (erro: string | null) => {
+    if (medida !== NO_TITULO) {
       medida = NO_TITULO;
       ajustar();
       phaser.scene.stop("mundo");
       phaser.scene.start("titulo");
-      estado.mudar({ tela: "titulo", painel: "nenhum", lugar: null });
+    }
+    estado.mudar({ tela: "titulo", painel: "nenhum", lugar: null, voltando: false, conversa: [], erro });
+  };
+
+  vale.aoFalar = ({ de, nome, texto }) => anotarNaConversa({ nome, texto, minha: de === vale.id });
+  vale.aoReceberRecado = (texto) =>
+    vale.situacao === "fora" ? mostrarTitulo(texto) : anotarNaConversa({ nome: null, texto });
+  vale.aoMudar = (situacao) => estado.mudar({ voltando: situacao === "voltando" });
+  phaser.events.on("mundo-falhou", (erro: string) => {
+    void vale.sair();
+    mostrarTitulo(erro);
+  });
+
+  let vestida = estado.ler().aparencia;
+  estado.ouvir(() => {
+    const { aparencia } = estado.ler();
+    if (aparencia === vestida) return;
+    vestida = aparencia;
+    vale.vestir(aparencia);
+  });
+
+  return {
+    async entrar() {
+      const { tela, nome, aparencia } = estado.ler();
+      if (tela !== "titulo") return;
+      estado.mudar({ tela: "carregando", erro: null });
+      try {
+        await vale.entrar(nome, aparencia);
+      } catch (erro) {
+        console.warn("Não entrou no vale.", erro);
+        mostrarTitulo(
+          (erro as { code?: number }).code === ERRO_VERSAO
+            ? "Saiu uma versão nova do jogo. Recarregue a página para continuar."
+            : "O servidor não abriu a porta do vale. Tente de novo em alguns segundos.",
+        );
+        return;
+      }
+      medida = NO_MUNDO;
+      ajustar();
+      phaser.scene.stop("titulo");
+      phaser.scene.start("mundo", { vale });
+    },
+    sair() {
+      void vale.sair();
+      mostrarTitulo(null);
     },
   };
 }

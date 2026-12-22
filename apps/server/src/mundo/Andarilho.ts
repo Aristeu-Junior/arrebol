@@ -8,6 +8,8 @@ const CREDITO_MAXIMO = 0.6;
 const FILA_MAXIMA = 90;
 /** A partir daqui a fila está atrasando a pessoa, e o servidor acelera um pouco para esvaziá-la. */
 const FILA_CHEIA = PASSOS_POR_LOTE * 3;
+/** Quem começa a andar espera juntar dois lotes, no máximo por estas batidas; assim um lote atrasado não vira tranco. */
+const ESPERA_MAXIMA = 2;
 
 /**
  * Onde alguém está de verdade. Recebe pedidos de passo e só os cumpre conforme o
@@ -21,7 +23,7 @@ export class Andarilho {
   private recebido = 0;
   private fila: Entrada[] = [];
   private credito = CREDITO_MAXIMO;
-  private esperando = false;
+  private espera = 0;
 
   constructor(
     private readonly mapa: Mapa,
@@ -31,8 +33,7 @@ export class Andarilho {
   }
 
   receber(entradas: readonly Entrada[]) {
-    // Fila vazia: segura uma batida antes de começar, para os lotes seguintes chegarem a tempo.
-    if (this.fila.length === 0) this.esperando = true;
+    if (this.fila.length === 0) this.espera = ESPERA_MAXIMA;
     for (const entrada of entradas) {
       if (entrada.seq <= this.recebido) continue;
       this.recebido = entrada.seq;
@@ -45,10 +46,11 @@ export class Andarilho {
   /** Uma batida do mundo. */
   avancar(segundos: number) {
     this.credito = Math.min(CREDITO_MAXIMO, this.credito + segundos * FOLGA);
-    if (this.esperando) {
-      this.esperando = false;
+    if (this.espera > 0 && this.fila.length < PASSOS_POR_LOTE * 2) {
+      this.espera -= 1;
       return;
     }
+    this.espera = 0;
     const normal = Math.max(1, Math.round(segundos / PASSO));
     const extra = this.fila.length > FILA_CHEIA ? Math.ceil((this.fila.length - FILA_CHEIA) / 4) : 0;
     for (let i = 0; i < normal + extra && this.credito >= PASSO; i++) {

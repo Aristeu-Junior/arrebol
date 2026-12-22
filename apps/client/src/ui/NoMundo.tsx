@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { type EstadoDoJogo, jogo } from "../jogo/estado.ts";
+import type { ConexaoDoPortal } from "../rede/portal.ts";
+import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
 import { Espelho } from "./Espelho.tsx";
 
@@ -19,14 +21,38 @@ function Letreiro({ lugar }: { lugar: string }) {
   );
 }
 
-export function NoMundo({ estado, aoSair }: { estado: EstadoDoJogo; aoSair: () => void }) {
-  const { painel, lugar, bloco, jaAndou, aparencia, erro } = estado;
+/** Quantos estão no vale e quanto a conexão demora. */
+function Companhia({ portal, pessoas }: { portal: ConexaoDoPortal; pessoas: number }) {
+  const conexao = useSyncExternalStore(portal.ouvir, portal.ler);
+  const latencia = conexao.situacao === "online" ? conexao.latencia : null;
+  return (
+    <span className="companhia" data-testid="pessoas">
+      {pessoas === 1 ? "Só você" : `${pessoas} pessoas`}
+      {latencia !== null && <span className="latencia"> · {latencia} ms</span>}
+    </span>
+  );
+}
+
+export function NoMundo({ estado, portal, aoSair, aoFalar }: {
+  estado: EstadoDoJogo;
+  portal: ConexaoDoPortal;
+  aoSair: () => void;
+  aoFalar: (texto: string) => void;
+}) {
+  const { painel, lugar, bloco, jaAndou, aparencia, erro, conversa, pessoas, voltando } = estado;
+  const [falando, setFalando] = useState(false);
   const alternar = (qual: EstadoDoJogo["painel"]) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
   const fechar = () => jogo.mudar({ painel: "nenhum" });
 
   useEffect(() => {
     const aoApertar = (evento: KeyboardEvent) => {
       if (evento.repeat || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+      if (evento.target instanceof HTMLInputElement) return;
+      // Enter num botão é clique nesse botão, não conversa.
+      if (evento.key === "Enter" && !(evento.target instanceof HTMLButtonElement)) {
+        evento.preventDefault();
+        setFalando(true);
+      }
       if (evento.key === "Escape") jogo.mudar({ painel: "nenhum" });
       if (evento.key.toLowerCase() === "c") jogo.mudar({ painel: jogo.ler().painel === "espelho" ? "nenhum" : "espelho" });
     };
@@ -42,8 +68,12 @@ export function NoMundo({ estado, aoSair }: { estado: EstadoDoJogo; aoSair: () =
           <span data-testid="bloco">
             {bloco.x}, {bloco.y}
           </span>
+          <Companhia portal={portal} pessoas={pessoas} />
         </p>
         <nav className="botoes" aria-label="Menus">
+          <button type="button" aria-pressed={falando} onClick={() => setFalando(!falando)}>
+            Conversar
+          </button>
           <button type="button" aria-pressed={painel === "espelho"} onClick={() => alternar("espelho")}>
             Aparência
           </button>
@@ -56,13 +86,19 @@ export function NoMundo({ estado, aoSair }: { estado: EstadoDoJogo; aoSair: () =
         </nav>
       </div>
       {lugar && <Letreiro key={lugar} lugar={lugar} />}
-      {!jaAndou && painel === "nenhum" && (
+      <Conversa linhas={conversa} aberta={falando} aoAbrir={setFalando} aoFalar={aoFalar} />
+      {voltando && (
+        <p className="aviso" role="alert">
+          A conexão caiu. Voltando para o vale...
+        </p>
+      )}
+      {!jaAndou && !falando && painel === "nenhum" && (
         <p className="dica">
-          <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. C abre a aparência.</span>
+          <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. Enter conversa, C abre a aparência.</span>
           <span className="so-com-toque">Toque no chão para andar. Segure para continuar.</span>
         </p>
       )}
-      {erro && (
+      {erro && !voltando && (
         <p className="aviso" role="alert">
           {erro}
           <button type="button" onClick={() => jogo.mudar({ erro: null })}>

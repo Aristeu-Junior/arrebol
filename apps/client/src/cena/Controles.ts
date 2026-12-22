@@ -3,6 +3,9 @@ import { acharCaminho, type Mapa, type Ponto } from "@arrebol/shared";
 
 const PERTO = 3;
 
+/** Enquanto se escreve numa caixa de texto, as letras não mexem o personagem. */
+const escrevendo = () => document.activeElement instanceof HTMLInputElement;
+
 /** Junta teclado, clique e toque numa coisa só: para que lado o personagem quer ir. */
 export class Controles {
   private readonly teclas: Record<"cima" | "baixo" | "esquerda" | "direita", Phaser.Input.Keyboard.Key[]>;
@@ -49,7 +52,7 @@ export class Controles {
   }
 
   ler(posicao: Ponto, tempo: number, delta: number): Ponto {
-    const teclado = {
+    const teclado = escrevendo() ? { x: 0, y: 0 } : {
       x: Number(this.apertada("direita")) - Number(this.apertada("esquerda")),
       y: Number(this.apertada("baixo")) - Number(this.apertada("cima")),
     };

@@ -47,6 +47,21 @@ describe("Andarilho", () => {
     expect(Math.max(...emRitmo) - Math.min(...emRitmo)).toBeLessThan(VELOCIDADE * PASSO * 1.1);
   });
 
+  it("depois que começa a andar, um lote atrasado não vira um tranco", () => {
+    const a = new Andarilho(mapa, inicio);
+    let seq = 1;
+    const andado = [1, 0, 2, 1, 0, 2, 1, 1, 0, 2].map((lotes) => {
+      a.receber(passos(seq, lotes * 3));
+      seq += lotes * 3;
+      const antes = a.posicao.x;
+      a.avancar(BATIDA);
+      return a.posicao.x - antes;
+    });
+    const comeco = andado.findIndex((d) => d > 0);
+    expect(comeco).toBeLessThanOrEqual(2);
+    expect(Math.min(...andado.slice(comeco))).toBeGreaterThan(VELOCIDADE * PASSO * 2);
+  });
+
   it("navegador e servidor chegam ao mesmo lugar sem nenhuma correção, com 150 ms de atraso", () => {
     const servidor = new Andarilho(mapa, inicio);
     const previsao = new Previsao(mapa, inicio);

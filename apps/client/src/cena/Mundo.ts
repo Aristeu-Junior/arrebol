@@ -1,14 +1,15 @@
 import * as Phaser from "phaser";
-import {
-  andar, BLOCO, criarPousoAlto, type Direcao, type Mapa, olhar, PASSO_MAXIMO, type Ponto, sorteio, tipoDe, zonaEm,
-} from "@arrebol/shared";
+import { BLOCO, type Mapa, PASSO, type Ponto, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
 import enderecoDoCenario from "../arte/gerado/cenario.png?url";
+import { carregarLetras } from "../arte/letras.ts";
 import { Pincel } from "../arte/pincel.ts";
 import { jogo } from "../jogo/estado.ts";
+import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Controles } from "./Controles.ts";
+import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
 
@@ -16,13 +17,15 @@ const PROFUNDIDADE = { chao: -40, agua: -39, grama: -38, penhasco: -37, rasteiro
 const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 };
 
 export class Mundo extends Phaser.Scene {
+  private vale!: ConexaoDoVale;
   private mapa!: Mapa;
+  private gente: Gente | null = null;
   private heroi!: Personagem;
   private controles!: Controles;
   private penumbra!: Penumbra;
   private marca!: Phaser.GameObjects.Image;
+  /** Onde o próprio personagem aparece na tela agora. */
   private posicao: Ponto = { x: 0, y: 0 };
-  private direcao: Direcao = "baixo";
   private luzes: Luz[] = [];
   private copas: Phaser.GameObjects.Sprite[] = [];
   private quadrosDaAgua: Phaser.Tilemaps.TilemapLayer[] = [];
@@ -32,27 +35,22 @@ export class Mundo extends Phaser.Scene {
     super("mundo");
   }
 
-  /** Mudar o tamanho da janela recria a cena; o personagem continua onde estava. */
-  init(dados: { posicao?: Ponto; direcao?: Direcao }) {
-    this.mapa = (this.registry.get("mapa") as Mapa | undefined) ?? criarPousoAlto();
-    this.registry.set("mapa", this.mapa);
-    this.posicao = dados.posicao ?? this.mapa.nascer;
-    this.direcao = dados.direcao ?? "baixo";
+  /** Mudar o tamanho da janela recria a cena; quem guarda as posições é a conexão. */
+  init({ vale }: { vale: ConexaoDoVale }) {
+    this.vale = vale;
+    this.mapa = vale.mapa;
+    this.posicao = vale.eu?.naTela() ?? this.mapa.nascer;
+    this.gente = null;
     this.luzes = [];
     this.copas = [];
     this.quadrosDaAgua = [];
-  }
-
-  get situacao() {
-    return { posicao: this.posicao, direcao: this.direcao };
   }
 
   preload() {
     if (!this.textures.exists("blocos")) this.load.image("blocos", enderecoDosBlocos);
     if (!this.textures.exists("cenario")) this.load.image("cenario", enderecoDoCenario);
     this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, () => {
-      jogo.mudar({ tela: "titulo", erro: "Não consegui carregar o mundo. Confira a internet e tente de novo." });
-      this.scene.start("titulo");
+      this.game.events.emit("mundo-falhou", "Não consegui carregar o mundo. Confira a internet e tente de novo.");
     });
   }
 
@@ -66,14 +64,21 @@ export class Mundo extends Phaser.Scene {
     this.controles = new Controles(this, this.mapa, (p) => this.mostrarMarca(p));
     this.penumbra = new Penumbra(this);
 
-    this.heroi = new Personagem(this);
+    const heroi = new Personagem(this);
+    this.heroi = heroi;
     let vestida = jogo.ler().aparencia;
     const vestir = () =>
       this.heroi.vestir(vestida).catch((erro: unknown) => {
         console.error(erro);
         jogo.mudar({ erro: "Uma peça do personagem não carregou. Tente trocar de novo." });
       });
-    void vestir().then(() => jogo.mudar({ tela: "mundo" }));
+    void vestir().then(() => {
+      if (jogo.ler().tela === "carregando" && this.scene.isActive()) jogo.mudar({ tela: "mundo" });
+    });
+    // Sem as letras certas os nomes sairiam em outra fonte, então os outros esperam por elas.
+    void carregarLetras().then(() => {
+      if (heroi === this.heroi && heroi.desenho.scene) this.gente = new Gente(this, this.vale);
+    });
     this.pararDeOuvir = jogo.ouvir(() => {
       const nova = jogo.ler().aparencia;
       if (nova === vestida) return;
@@ -82,25 +87,27 @@ export class Mundo extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pararDeOuvir?.();
+      this.gente?.destruir();
+      heroi.destruir();
       this.penumbra.destruir();
     });
     this.enquadrarHeroi();
   }
 
   override update(tempo: number, delta: number) {
-    if (!this.heroi) return;
-    const intencao = this.controles.ler(this.posicao, tempo, delta);
+    if (!this.heroi?.desenho.scene) return;
     const antes = this.posicao;
-    // Quadros lentos são divididos em passos curtos, com a mesma regra que o servidor vai usar.
-    for (let resta = Math.min(delta / 1000, 0.25); resta > 0; resta -= PASSO_MAXIMO) {
-      this.posicao = andar(this.mapa, this.posicao, intencao, Math.min(resta, PASSO_MAXIMO));
+    const { eu } = this.vale;
+    if (eu) {
+      this.vale.avancar(delta / 1000, () => this.controles.ler(eu.posicao, tempo, PASSO * 1000));
+      this.posicao = eu.naTela();
     }
-    const andou = Math.hypot(this.posicao.x - antes.x, this.posicao.y - antes.y) > 0.01;
-    this.direcao = olhar(intencao, this.direcao);
-    this.heroi.atualizar(this.posicao, this.direcao, andou, tempo);
-    if (!andou) this.marca.setVisible(false);
+    const andou = Math.hypot(this.posicao.x - antes.x, this.posicao.y - antes.y) > 0.1;
+    this.heroi.atualizar(this.posicao, eu?.direcao ?? "baixo", andou, tempo);
+    if (!eu?.andando) this.marca.setVisible(false);
 
     this.enquadrarHeroi();
+    this.gente?.atualizar(this.posicao, tempo);
     this.revelarHeroi(delta);
     this.quadrosDaAgua.forEach((camada, i) => camada.setVisible(Math.floor(tempo / 620) % 2 === i));
     this.penumbra.desenhar(
@@ -109,6 +116,7 @@ export class Mundo extends Phaser.Scene {
     );
     jogo.mudar({
       lugar: zonaEm(this.mapa, this.posicao.x, this.posicao.y)?.nome ?? null,
+      pessoas: Math.max(1, this.vale.pessoas),
       ...(andou && !jogo.ler().jaAndou ? { jaAndou: true } : {}),
     });
     const bloco = { x: Math.floor(this.posicao.x / BLOCO), y: Math.floor(this.posicao.y / BLOCO) };

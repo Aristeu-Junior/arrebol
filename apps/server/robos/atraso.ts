@@ -13,11 +13,22 @@ export async function abrirTunel({ destino, porta = 0, atraso, tremor = 0 }: {
 }) {
   const conexoes = new Set<Socket>();
   const passar = (de: Socket, para: Socket) => {
-    let livreEm = 0;
+    // Uma fila só: temporizadores soltos podem disparar fora de ordem e embaralhar os dados.
+    const fila: { em: number; fazer: () => void }[] = [];
+    let ligado = false;
+    const esvaziar = () => {
+      ligado = false;
+      while (fila[0] && fila[0].em <= performance.now()) fila.shift()?.fazer();
+      if (fila[0]) ligar(fila[0].em);
+    };
+    const ligar = (em: number) => {
+      ligado = true;
+      setTimeout(esvaziar, Math.max(1, Math.ceil(em - performance.now())));
+    };
     const depois = (fazer: () => void) => {
-      const agora = performance.now();
-      livreEm = Math.max(livreEm, agora + (atraso + Math.random() * tremor) / 2);
-      setTimeout(fazer, livreEm - agora);
+      const em = Math.max(fila.at(-1)?.em ?? 0, performance.now() + (atraso + Math.random() * tremor) / 2);
+      fila.push({ em, fazer });
+      if (!ligado) ligar(em);
     };
     de.on("data", (dados) => depois(() => para.writable && para.write(dados)));
     de.on("end", () => depois(() => para.end()));

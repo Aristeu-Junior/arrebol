@@ -72,11 +72,11 @@ describe("Previsao", () => {
 });
 
 describe("mostrar os outros", () => {
-  it("o movimento fica liso mesmo com a chegada tremendo", () => {
+  it.each([60, 180])("o movimento fica liso mesmo com a chegada tremendo até %s ms", (tremor) => {
     const relogio = new RelogioDoServidor();
     const trilha = new Trilha();
     const chegadas: { em: number; tempo: number }[] = [];
-    for (let tempo = 0; tempo < 10_000; tempo += 50) chegadas.push({ em: 5000 + tempo + 75 + ((tempo * 13) % 60), tempo });
+    for (let tempo = 0; tempo < 10_000; tempo += 50) chegadas.push({ em: 5000 + tempo + 75 + ((tempo * 13) % tremor), tempo });
     const xs: number[] = [];
     let ultimoEm = 0;
     for (let agora = 5000; agora < 14_800; agora += 16) {

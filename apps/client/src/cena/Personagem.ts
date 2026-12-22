@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import type { Aparencia, Direcao, Ponto } from "@arrebol/shared";
-import { type Boneco, COLUNAS, LINHAS, montarBoneco } from "../arte/boneco.ts";
+import { chaveDe, COLUNAS, LINHAS, montarBoneco } from "../arte/boneco.ts";
+import { type Roupa, Vestiario } from "./Vestiario.ts";
 
 const LINHA: Record<Direcao, number> = { cima: 0, esquerda: 1, baixo: 2, direita: 3 };
 const QUADROS_ANDANDO = 8;
@@ -8,39 +9,58 @@ const QUADROS_ANDANDO = 8;
 const PASSADA = 11;
 /** Altura da sola dentro do quadro de 64. */
 const SOLA = 61;
+const ROUPAS_GUARDADAS = 16;
+
+/** Um vestiário só por jogo, para as roupas prontas sobreviverem a uma troca de cena. */
+function vestiarioDe(cena: Phaser.Scene): Vestiario {
+  let vestiario = cena.registry.get("vestiario") as Vestiario | undefined;
+  if (vestiario) return vestiario;
+  const texturas = cena.game.textures;
+  vestiario = new Vestiario({
+    guardar: ROUPAS_GUARDADAS,
+    chaveDe,
+    jogarFora: (chave) => texturas.remove(chave),
+    montar: async (aparencia) => {
+      const { chave, canvas, celula } = await montarBoneco(aparencia);
+      const textura = texturas.addCanvas(chave, canvas);
+      for (let i = 0; textura && i < COLUNAS * LINHAS; i++) {
+        textura.add(i, 0, (i % COLUNAS) * celula, Math.floor(i / COLUNAS) * celula, celula, celula);
+      }
+      return { chave, celula };
+    },
+  });
+  cena.registry.set("vestiario", vestiario);
+  return vestiario;
+}
 
 /** Um personagem na tela. Só desenha: quem decide onde ele está são as regras em `@arrebol/shared`. */
 export class Personagem {
   readonly desenho: Phaser.GameObjects.Image;
-  private boneco: Boneco | null = null;
+  private readonly vestiario: Vestiario;
+  private roupa: Roupa | null = null;
   private andado = 0;
   private anterior: Ponto | null = null;
   private pedido = 0;
 
-  constructor(private readonly cena: Phaser.Scene) {
+  constructor(cena: Phaser.Scene) {
+    this.vestiario = vestiarioDe(cena);
     this.desenho = cena.add.image(0, 0, "__DEFAULT").setVisible(false);
   }
 
   async vestir(aparencia: Aparencia): Promise<void> {
     const vez = ++this.pedido;
-    const boneco = await montarBoneco(aparencia);
+    const roupa = await this.vestiario.pegar(aparencia);
     // Trocas rápidas: só a última roupa pedida vale.
-    if (vez !== this.pedido || !this.desenho.scene) return;
-    const antiga = this.boneco?.chave;
-    if (!this.cena.textures.exists(boneco.chave)) {
-      const textura = this.cena.textures.addCanvas(boneco.chave, boneco.canvas);
-      for (let i = 0; textura && i < COLUNAS * LINHAS; i++) {
-        textura.add(i, 0, (i % COLUNAS) * boneco.celula, Math.floor(i / COLUNAS) * boneco.celula, boneco.celula, boneco.celula);
-      }
-    }
-    this.boneco = boneco;
-    const sola = (boneco.celula - 64) / 2 + SOLA;
-    this.desenho.setTexture(boneco.chave, 0).setOrigin(0.5, sola / boneco.celula).setVisible(true);
-    if (antiga && antiga !== boneco.chave) this.cena.textures.remove(antiga);
+    if (vez !== this.pedido) return this.vestiario.largar(roupa.chave);
+    const antiga = this.roupa;
+    this.roupa = roupa;
+    const sola = (roupa.celula - 64) / 2 + SOLA;
+    this.desenho.setTexture(roupa.chave, 0).setOrigin(0.5, sola / roupa.celula).setVisible(true);
+    if (antiga) this.vestiario.largar(antiga.chave);
   }
 
   atualizar(posicao: Ponto, direcao: Direcao, andando: boolean, tempo: number) {
-    if (!this.boneco) return;
+    if (!this.roupa) return;
     if (andando && this.anterior) this.andado += Math.hypot(posicao.x - this.anterior.x, posicao.y - this.anterior.y);
     if (!andando) this.andado = 0;
     this.anterior = posicao;
@@ -50,5 +70,12 @@ export class Personagem {
       .setFrame(LINHA[direcao] * COLUNAS + coluna)
       .setPosition(Math.round(posicao.x), Math.round(posicao.y))
       .setDepth(posicao.y);
+  }
+
+  destruir() {
+    this.pedido += 1;
+    this.desenho.destroy();
+    if (this.roupa) this.vestiario.largar(this.roupa.chave);
+    this.roupa = null;
   }
 }
