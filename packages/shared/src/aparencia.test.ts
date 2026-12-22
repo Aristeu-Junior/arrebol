@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, limparAparencia, RACAS, TRAJES } from "./index.ts";
+import { APARENCIA_PADRAO, codificarAparencia, decodificarAparencia, limparAparencia, RACAS, TRAJES } from "./index.ts";
 
 describe("limparAparencia", () => {
   it("devolve o padrão para lixo", () => {
@@ -26,5 +26,18 @@ describe("limparAparencia", () => {
     for (const { traje } of Object.values(TRAJES)) {
       expect(limparAparencia({ ...APARENCIA_PADRAO, ...traje })).toEqual({ ...APARENCIA_PADRAO, ...traje });
     }
+  });
+});
+
+describe("aparência na rede", () => {
+  it("vai e volta igual em todo traje", () => {
+    for (const { traje } of Object.values(TRAJES)) {
+      const aparencia = { ...APARENCIA_PADRAO, ...traje };
+      expect(decodificarAparencia(codificarAparencia(aparencia))).toEqual(aparencia);
+    }
+  });
+
+  it("transforma lixo no padrão", () => {
+    for (const lixo of [null, 7, "", "a.b.c", "x".repeat(5000)]) expect(decodificarAparencia(lixo)).toEqual(APARENCIA_PADRAO);
   });
 });

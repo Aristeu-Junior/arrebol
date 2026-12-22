@@ -43,7 +43,8 @@ function ladoLivre(mapa: Mapa, x: number, y: number, aoLongoDeX: boolean): -1 | 
  * em diagonal desliza por ela em vez de travar.
  */
 export function andar(mapa: Mapa, posicao: Ponto, intencao: Ponto, segundos: number, velocidade = VELOCIDADE): Ponto {
-  const tamanho = Math.hypot(intencao.x, intencao.y);
+  // Raiz simples em vez de Math.hypot: o resultado é idêntico em todo navegador e no servidor.
+  const tamanho = Math.sqrt(intencao.x * intencao.x + intencao.y * intencao.y);
   if (!Number.isFinite(tamanho) || tamanho === 0 || !(segundos > 0)) return posicao;
   // Direção tem força máxima 1: mandar um vetor gigante não faz ninguém correr mais.
   const forca = Math.min(1, tamanho) / tamanho;

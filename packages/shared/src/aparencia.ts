@@ -127,3 +127,17 @@ export function limparAparencia(bruto: unknown): Aparencia {
   }
   return limpa as Aparencia;
 }
+
+const ORDEM = ["raca", "corpo", "pele", "corDoCabelo", "corDoTecido", ...PARTES] as const;
+
+/** Aparência num texto curto, para viajar pela rede. */
+export function codificarAparencia(aparencia: Aparencia): string {
+  return ORDEM.map((chave) => aparencia[chave]).join(".");
+}
+
+/** Aceita qualquer coisa: o que não for uma aparência válida vira o padrão. */
+export function decodificarAparencia(texto: unknown): Aparencia {
+  if (typeof texto !== "string" || texto.length > 400) return limparAparencia(null);
+  const valores = texto.split(".");
+  return limparAparencia(Object.fromEntries(ORDEM.map((chave, i) => [chave, valores[i]])));
+}

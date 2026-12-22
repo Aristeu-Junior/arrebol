@@ -3,8 +3,9 @@ import path from "node:path";
 import { defineRoom, defineServer, matchMaker } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express, { type Application } from "express";
-import { NOME_DO_JOGO, type RespostaDeStatus, SALA_PORTAL, VERSAO_DO_PROTOCOLO } from "@arrebol/shared";
+import { NOME_DO_JOGO, type RespostaDeStatus, SALA_PORTAL, SALA_VALE, VERSAO_DO_PROTOCOLO } from "@arrebol/shared";
 import { Portal } from "./salas/Portal.ts";
+import { Vale } from "./salas/Vale.ts";
 
 export interface OpcoesDoServidor {
   /** Pasta com o cliente já compilado. Sem ela, o servidor atende só o jogo. */
@@ -59,7 +60,7 @@ export function criarServidor(opcoes: OpcoesDoServidor = {}) {
   return defineServer({
     greet: false,
     transport: new WebSocketTransport({ pingInterval: 5000, pingMaxRetries: 3 }),
-    rooms: { [SALA_PORTAL]: defineRoom(Portal) },
+    rooms: { [SALA_PORTAL]: defineRoom(Portal), [SALA_VALE]: defineRoom(Vale) },
     express: (app) => configurarRotas(app, opcoes),
   });
 }
