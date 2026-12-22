@@ -2,9 +2,11 @@
 
 MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de todas as mitologias.
 
+![A vila de Pouso Alto](docs/vila.png)
+
 ![Tela inicial](docs/tela-inicial.png)
 
-**Andamento:** fase 1 de 24. Veja [docs/fases.md](docs/fases.md).
+**Andamento:** fase 2 de 24. Veja [docs/fases.md](docs/fases.md).
 
 ## Rodar no seu computador
 
@@ -24,6 +26,7 @@ Abra http://localhost:5173. Abra em duas abas para ver a contagem de pessoas mud
 | `npm run dev` | Liga cliente e servidor, atualizando a cada mudança |
 | `npm test` | Testes rápidos das regras, do servidor e da arte |
 | `npm run test:e2e` | Abre o jogo num navegador de verdade e confere a tela (peça `npm run build` antes) |
+| `npm run arte` | Remonta as folhas de arte e a lista de créditos (só quando a arte mudar) |
 | `npm run build` e `npm start` | Monta e roda a versão final em http://localhost:2567 |
 
 ## Como está organizado
@@ -33,7 +36,12 @@ Abra http://localhost:5173. Abra em duas abas para ver a contagem de pessoas mud
 | `apps/client` | O que roda no navegador: Phaser (mundo) e React (menus) |
 | `apps/server` | O servidor do jogo: Node.js e Colyseus |
 | `packages/shared` | Regras e mensagens que os dois lados usam |
+| `ferramentas/arte` | Catálogo e montador das artes livres |
 | `e2e` | Testes no navegador |
+
+## Arte
+
+Personagens e cenário são do projeto Liberated Pixel Cup, com crédito a cada artista em [CREDITOS.md](CREDITOS.md) e dentro do jogo.
 
 ## Colocar no ar
 

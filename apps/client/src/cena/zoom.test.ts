@@ -20,7 +20,7 @@ describe("enquadrar", () => {
   });
 
   it.each([1, 1.5, 2, 3, 4])("deixa o chão acima da interface com zoom %s", (zoom) => {
-    expect(alturaDoChao(zoom) * zoom).toBeGreaterThan(140);
+    expect(alturaDoChao(zoom) * zoom).toBeGreaterThan(190);
   });
 
   it("nunca devolve zero, nem com a janela minimizada", () => {

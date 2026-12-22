@@ -10,7 +10,8 @@ MMORPG 2D em pixel art no navegador. Leia `docs/fases.md` antes de começar: ele
 - Mudou a conversa entre cliente e servidor de um jeito incompatível? Suba `VERSAO_DO_PROTOCOLO`.
 - Pixel art sempre em escala inteira (`enquadrar`, em `apps/client/src/cena/zoom.ts`). Nunca suavize nem use meio pixel.
 - Imagens que as animações usam são criadas uma vez só (`figura`); recriá-las quebra o jogo ao redimensionar.
-- Arte de terceiros só com licença livre, registrada com autor e link.
+- Arte de terceiros entra só pelo catálogo em `ferramentas/arte`, que confere licença e autoria. Nunca edite `apps/client/src/arte/gerado` nem `CREDITOS.md` à mão: rode `npm run arte`.
+- Objeto novo no cenário: recorte em `ferramentas/arte/cenario.mjs` e colisão em `packages/shared/src/mundo/objetos.ts`.
 
 ## Antes de entregar
 
