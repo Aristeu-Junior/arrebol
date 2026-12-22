@@ -1,0 +1,151 @@
+:root {
+  --noite: #17112b;
+  --placa: #241a3d;
+  --borda: #5b3a6b;
+  --brilho: #ffd08a;
+  --texto: #ffeccf;
+  --quieto: #cbb0c4;
+  --bom: #8fe388;
+  --espera: #ffb454;
+  --ruim: #ff7a6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--noite);
+  color: var(--texto);
+  font-family: "Jersey 15", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+}
+
+#jogo {
+  position: fixed;
+  inset: 0;
+}
+
+#jogo canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.tela {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 16px max(20px, env(safe-area-inset-bottom));
+}
+
+.placa {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: min(330px, 100%);
+  max-width: 100%;
+  padding: 12px 20px 12px 18px;
+  background: var(--placa);
+  /* Cantos recortados em degrau, como uma janela de jogo antigo. */
+  box-shadow:
+    0 -4px 0 0 var(--borda),
+    0 4px 0 0 var(--borda),
+    -4px 0 0 0 var(--borda),
+    4px 0 0 0 var(--borda),
+    0 8px 0 0 var(--noite),
+    inset 0 4px 0 0 #35264f;
+}
+
+.placa p,
+.andamento {
+  margin: 0;
+}
+
+.placa-titulo {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.placa-detalhe {
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--quieto);
+  font-variant-numeric: tabular-nums;
+}
+
+.brasa {
+  --cor: var(--espera);
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--cor);
+  box-shadow:
+    0 -4px 0 -2px var(--cor),
+    0 4px 0 -2px var(--cor),
+    -4px 0 0 -2px var(--cor),
+    4px 0 0 -2px var(--cor);
+  animation: pulsar 1.2s steps(2, jump-none) infinite;
+}
+
+[data-situacao="online"] .brasa {
+  --cor: var(--bom);
+  animation: none;
+}
+
+[data-situacao="fora"] .brasa {
+  --cor: var(--ruim);
+}
+
+.placa button {
+  padding: 8px 14px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.placa button:hover {
+  background: #fff0cf;
+}
+
+.placa button:focus-visible {
+  outline: 4px solid var(--texto);
+  outline-offset: 4px;
+}
+
+.andamento {
+  font-size: 19px;
+  color: var(--quieto);
+  text-align: center;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes pulsar {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brasa {
+    animation: none;
+  }
+}
