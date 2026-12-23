@@ -21,6 +21,14 @@ const SONS = {
   caiu: [{ onda: "triangle", de: 330, para: 45, dura: 0.8, volume: 0.4 }],
   explosao: [{ chiado: "lowpass", de: 1300, para: 70, dura: 0.5, volume: 1 }, { onda: "sine", de: 110, para: 34, dura: 0.4, volume: 0.8 }],
   derrota: [{ onda: "sawtooth", de: 240, para: 50, dura: 0.32, volume: 0.18 }, { chiado: "lowpass", de: 600, para: 90, dura: 0.3, volume: 0.6 }],
+  pulo: [{ onda: "sine", de: 240, para: 420, dura: 0.12, volume: 0.22 }],
+  bencao: [{ onda: "triangle", de: 392, para: 588, dura: 0.2, volume: 0.25 }, { onda: "sine", de: 784, para: 880, dura: 0.22, volume: 0.14, espera: 0.06 }],
+  bloqueio: [{ onda: "square", de: 880, para: 620, dura: 0.06, volume: 0.16 }, { chiado: "bandpass", de: 2400, para: 1500, dura: 0.08, volume: 0.4 }],
+  raio: [{ chiado: "highpass", de: 3200, para: 900, dura: 0.22, volume: 0.45 }, { onda: "sawtooth", de: 1400, para: 120, dura: 0.18, volume: 0.16 }],
+  nivel: [
+    { onda: "triangle", de: 523, para: 523, dura: 0.14, volume: 0.3 }, { onda: "triangle", de: 659, para: 659, dura: 0.14, volume: 0.3, espera: 0.12 },
+    { onda: "triangle", de: 784, para: 784, dura: 0.14, volume: 0.3, espera: 0.24 }, { onda: "triangle", de: 1046, para: 1046, dura: 0.42, volume: 0.32, espera: 0.36 },
+  ],
   cura: [{ onda: "sine", de: 520, para: 560, dura: 0.12, volume: 0.22 }, { onda: "sine", de: 780, para: 820, dura: 0.18, volume: 0.22, espera: 0.09 }],
 } as const satisfies Record<string, readonly (Onda | Chiado)[]>;
 

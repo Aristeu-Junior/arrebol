@@ -3,7 +3,7 @@ import { vestir } from "../jogo/estado.ts";
 import { EditorDeAparencia } from "./EditorDeAparencia.tsx";
 import { Retrato } from "./Retrato.tsx";
 
-export function Espelho({ aparencia, aoFechar }: { aparencia: Aparencia; aoFechar: () => void }) {
+export function Espelho({ aparencia, comRaca, aoFechar }: { aparencia: Aparencia; comRaca: boolean; aoFechar: () => void }) {
   return (
     <aside className="painel" aria-label="Aparência">
       <header>
@@ -14,7 +14,7 @@ export function Espelho({ aparencia, aoFechar }: { aparencia: Aparencia; aoFecha
       </header>
       <div className="painel-corpo">
         <Retrato aparencia={aparencia} />
-        <EditorDeAparencia aparencia={aparencia} comPecas aoMudar={vestir} />
+        <EditorDeAparencia aparencia={aparencia} comPecas comRaca={comRaca} aoMudar={vestir} />
       </div>
     </aside>
   );

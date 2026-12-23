@@ -8,8 +8,12 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 2 | Mundo em pixel art e personagem | Pronta |
 | 3 | Multijogador | Pronta |
 | 4 | Contas e personagens salvos | Pronta; falta criar o banco no ar |
-| 5 | Combate | Pronta para experimentar; só fecha quando o autor jogar dez minutos e achar a luta gostosa |
-| 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | A seguir |
+| 5 | Combate | Pronta; o autor jogou e gostou da luta |
+| 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | Pronta para experimentar; jogar com amigos depende da hospedagem |
+| 6.1 | Combate que se entende só de olhar | A seguir |
+| 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | |
+| 6.3 | Raças com personalidade, com o Goblin | |
+| 6.4 | Minimapa, tela limpa e controles | |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
 | 18 a 20 | O mundo cresce (**marco 4: beta**) | |
@@ -82,17 +86,35 @@ Medido com 50 robôs lutando, 150 ms de atraso e tremor de 40 ms: nenhuma corre�
 
 Quatro robôs em dois minutos: esquivando, 22 vitórias, nenhuma derrota e 14 de dano sofrido; sem esquivar, 32 vitórias, 3 derrotas e 1.081 de dano sofrido.
 
-## O que a fase 6 precisa saber
+## Fase 6: o que foi feito
 
-- Quem decide as habilidades hoje é a arma (`kitDaArma`, em `packages/shared/src/combate/habilidades.ts`). As classes entram no lugar dela, com cinco habilidades: a barra, os ícones (`arte/icones.ts`) e as teclas hoje têm quatro espaços mais a esquiva.
-- `VIDA_MAXIMA`, `FOLEGO_MAXIMO` e o dano são iguais para todos. Os atributos precisam entrar em `Corpo` ou ao lado dele, e valer dos dois lados, porque o navegador prevê os próprios golpes.
-- O acontecimento `morte` já diz quem derrubou (`de`), e `Bicho.odio` diz quem ajudou: é daí que sai a experiência.
-- A vida não fica guardada: quem sai e volta entra com ela cheia. Quem cai da internet pode apanhar durante os 20 segundos em que o personagem espera.
-- Quem sai enquanto está caído volta na praça.
-- Não há luta entre pessoas; os golpes só acertam bichos.
-- `nivel` já existe no banco e na lista de personagens, mas nada o muda ainda. Experiência e o resto entram com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
-- O que precisa ser guardado passa por `Vale.guardar`, que só grava se algo mudou. Para o que não pode se perder nem por 10 segundos (saque raro, troca), chame `guardar` na hora.
+- Seis classes, cada uma com golpe comum e cinco habilidades: Guardião, Lâmina, Caçador, Mago, Sacerdote e Bardo. A arma vem da classe. As habilidades abrem nos níveis 1, 1, 2, 4 e 6.
+- Níveis 1 a 10. Todo mundo que ajudou a derrubar um inimigo ganha experiência; bicho muito mais fraco dá menos.
+- Três pontos de atributo por nível. A ficha mostra o que muda antes de confirmar e dá para devolver os pontos fora da luta, de graça por enquanto.
+- Cada raça tem um dom: Humano aprende mais, Elfo acerta mais críticos e anda mais rápido, Anão aguenta mais e não fica atordoado, Orc entra em fúria com pouca vida, Dracônico tem fogo mais forte.
+- Bênçãos (muralha, coragem, veneno, sede de sangue, olho de águia, marcha, balada, fúria) e escudos. Aparecem num anel aos pés, numa bolha em volta do corpo e ao lado da vida, com o tempo que resta.
+- Inimigos com nível, mostrado em cor conforme o perigo: javali 1 a 3, fogo-fátuo 3 a 5, draugr 6 a 8.
+- Teclas do gênero: 1 a 5 (ou Q, E, R, T, G) nas habilidades, espaço pula, Shift ou V esquiva, Tab troca de alvo, C ficha, K habilidades, M mapa, botão direito na habilidade 1. Todas podem ser trocadas em Menu, Teclas.
+- **Ctrl não pode ser tecla do jogo**: Ctrl+W fecha a aba, e o navegador não deixa impedir.
+- Mapa do vale com o lugar da pessoa, os bichos e os níveis. Menus que quase não se usam foram para dentro de Menu.
+- Visitante escolhe classe e raça antes de entrar e pode trocar de classe na ficha. Personagem salvo não troca de classe nem de raça.
+- `npm run amostra` monta a versão de teste, de uma página só e sem servidor. Só nela existe o botão de subir de nível.
+
+O pulo por enquanto é só gesto: não desvia de golpe nem passa por cima de nada.
+
+Medido por simulação: as seis classes vencem pelo menos 70% dos duelos contra javali, fogo-fátuo e draugr do próprio nível, e a mais lenta leva menos de 1,7 vez o tempo da mais rápida (`MOSTRAR=1 npx vitest run apps/server/test/luta.test.ts` mostra a tabela). Com 50 robôs lutando e 150 ms de atraso, nenhuma discordância entre navegador e servidor e nenhuma queda. Os `ajustes` que os robôs contam são o esperado: o navegador não adivinha que a pessoa ficou lenta ou acelerou.
+
+## O que as próximas fases precisam saber
+
+- Regras de classe, raça, nível e atributo: `packages/shared/src/combate/classes.ts`. Habilidades: `habilidades.ts`. Bênçãos: `bencaos.ts`. Desenho: `apps/client/src/cena/Efeitos.ts`.
+- `numerosDe(ficha)` transforma tudo em números de luta. A árvore (6.2) e os equipamentos (7) entram ali.
+- O navegador prevê o próprio corpo com `darPasso`. O que muda passo, ritmo, recarga ou fôlego precisa estar em `Corpo`; o que só muda dano, vida ou marca pode ficar no servidor.
+- A barra tem cinco habilidades fixas (`ESPACOS`). Trocar a ordem ou escolher entre mais habilidades pede guardar a escolha na ficha.
+- O dom de ouro do Goblin (6.3) só faz efeito quando houver moeda, na fase 7.
+- Experiência, nível e pontos ficam guardados por `Vale.guardar`. Coluna nova entra com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
+- A vida não fica guardada: quem sai e volta entra com ela cheia. Não há luta entre pessoas.
 - `ficha.versao` impede que um servidor antigo escreva por cima de um novo; toda gravação de personagem deve conferi-la.
+- Para o que não pode se perder nem por 10 segundos (saque raro, troca), chame `guardar` na hora.
 - O menu Aparência ainda troca qualquer roupa de graça; os equipamentos de verdade chegam com o inventário.
 
 ## Antes do alfa aberto

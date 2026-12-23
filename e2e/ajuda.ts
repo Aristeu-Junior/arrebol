@@ -25,7 +25,7 @@ export async function comPersonagem(browser: Browser, primeiroNome: string, ende
   const nome = `${primeiroNome} ${letras(6)}`;
   const { request } = aparelho.contexto;
   expect((await request.post("/api/conta/criar", { data: { usuario, senha: SENHA } })).ok()).toBe(true);
-  expect((await request.post("/api/personagens", { data: { nome, aparencia: {} } })).ok()).toBe(true);
+  expect((await request.post("/api/personagens", { data: { nome, aparencia: {}, classe: "guardiao" } })).ok()).toBe(true);
   await aparelho.page.goto("/");
   return { ...aparelho, usuario, nome };
 }
@@ -34,4 +34,20 @@ export async function chegar(page: Page) {
   await page.getByRole("button", { name: /^Jogar com / }).click();
   await expect(page.getByTestId("bloco")).toBeVisible();
   await expect(page.getByTestId("bloco")).not.toHaveText("0, 0");
+}
+
+/** Joga como visitante: escolhe a classe e entra. */
+export async function visitar(page: Page, classe = "Guardião") {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jogar sem conta" }).click();
+  await page.getByRole("group", { name: "Classe" }).getByRole("button", { name: classe }).click();
+  await page.getByRole("button", { name: "Entrar no vale" }).click();
+  await expect(page.getByTestId("bloco")).toBeVisible();
+  await expect(page.getByTestId("bloco")).not.toHaveText("0, 0");
+}
+
+/** Abre uma das opções de dentro do Menu. */
+export async function noMenu(page: Page, opcao: string) {
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("group", { name: "Menu" }).getByRole("button", { name: opcao }).click();
 }

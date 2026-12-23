@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { acharCaminho, type Direcao, ESQUIVA, type Mapa, type Ponto } from "@arrebol/shared";
+import { acharCaminho, type Direcao, type Mapa, type Ponto } from "@arrebol/shared";
+import { acaoDa, type AcaoDeTecla, LUTA_DA_ACAO, teclas } from "../jogo/teclas.ts";
 
 const PERTO = 3;
 /** Depois de usar as teclas de andar, o clique no chão ataca em vez de andar, por este tempo. */
@@ -19,6 +20,8 @@ export interface Arena {
   /** Inimigo debaixo de um ponto do mundo. */
   inimigoEm: (ponto: Ponto) => string | null;
   maisPerto: (de: Ponto, alcance: number) => string | null;
+  /** O inimigo seguinte ao atual, do mais perto para o mais longe. */
+  proximo: (de: Ponto, alcance: number, atual: string | null) => string | null;
   /** Onde o inimigo está, ou null se morreu ou sumiu. */
   onde: (id: string) => Ponto | null;
   /** Até onde o golpe comum da arma chega. */
@@ -30,7 +33,10 @@ export interface Arena {
 export class Controles {
   /** Inimigo que a pessoa escolheu. Corre até ele e bate sozinho até ele cair ou ela fazer outra coisa. */
   alvo: string | null = null;
-  private readonly teclas: Record<"cima" | "baixo" | "esquerda" | "direita" | "golpe", Phaser.Input.Keyboard.Key[]>;
+  /** Escolhido com a tecla de alvo: mira nele, mas não corre atrás nem o larga ao andar. */
+  private soMarcado = false;
+  private escolhidoEm = 0;
+  private readonly apertadas = new Set<string>();
   private caminho: Ponto[] = [];
   private melhorDistancia = Infinity;
   private semAvancar = 0;
@@ -55,31 +61,45 @@ export class Controles {
       if (ponteiro.downElement !== cena.game.canvas) return;
       this.clicado = { ponto: { x: ponteiro.worldX, y: ponteiro.worldY }, direito: ponteiro.rightButtonDown() };
     });
-    const { W, A, S, D, UP, DOWN, LEFT, RIGHT, J, ONE, TWO, THREE, Q, E, R, SPACE } = Phaser.Input.Keyboard.KeyCodes;
-    const tecla = (codigo: number) => {
-      const nova = cena.input.keyboard?.addKey(codigo, false);
-      if (!nova) throw new Error("Teclado indisponível.");
-      return nova;
+    const aoApertar = (evento: KeyboardEvent) => {
+      if (escrevendo() || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+      const acao = acaoDa(evento.code);
+      if (!acao) return;
+      // Tab mudaria o foco e espaço rolaria a página; com um botão em foco, a tecla é dele.
+      const noBotao = document.activeElement instanceof HTMLButtonElement;
+      if (noBotao && (evento.code === "Space" || evento.code === "Tab")) return;
+      evento.preventDefault();
+      this.apertadas.add(evento.code);
+      if (evento.repeat) return;
+      const qual = LUTA_DA_ACAO[acao];
+      if (qual !== undefined) this.pedir(qual);
+      if (acao === "alvo") this.marcarProximo();
     };
-    this.teclas = {
-      cima: [tecla(W), tecla(UP)],
-      baixo: [tecla(S), tecla(DOWN)],
-      esquerda: [tecla(A), tecla(LEFT)],
-      direita: [tecla(D), tecla(RIGHT)],
-      golpe: [tecla(J)],
+    const aoSoltar = (evento: KeyboardEvent) => this.apertadas.delete(evento.code);
+    // Trocar de janela com uma tecla apertada a deixaria presa.
+    const soltarTudo = () => this.apertadas.clear();
+    window.addEventListener("keydown", aoApertar);
+    window.addEventListener("keyup", aoSoltar);
+    window.addEventListener("blur", soltarTudo);
+    this.destruir = () => {
+      window.removeEventListener("keydown", aoApertar);
+      window.removeEventListener("keyup", aoSoltar);
+      window.removeEventListener("blur", soltarTudo);
     };
-    const acoes = [[Q, 1], [ONE, 1], [E, 2], [TWO, 2], [R, 3], [THREE, 3], [SPACE, ESQUIVA]] as const;
-    for (const [codigo, qual] of acoes) {
-      tecla(codigo).on(Phaser.Input.Keyboard.Events.DOWN, (_: unknown, evento: KeyboardEvent) => {
-        if (!escrevendo() && !evento.ctrlKey && !evento.metaKey) this.pedir(qual);
-      });
-    }
   }
+
+  readonly destruir: () => void;
 
   private posicao: Ponto = { x: 0, y: 0 };
 
-  private apertada(nome: keyof Controles["teclas"]) {
-    return this.teclas[nome].some((t) => t.isDown);
+  private apertada(acao: AcaoDeTecla) {
+    return teclas.ler()[acao].some((codigo) => this.apertadas.has(codigo));
+  }
+
+  private marcarProximo() {
+    this.alvo = this.arena.proximo(this.posicao, ALCANCE_DA_AJUDA * 1.3, this.alvo);
+    this.soMarcado = true;
+    this.caminho = [];
   }
 
   /** Um golpe do kit ou a esquiva, pela tecla ou pelo botão na tela. */
@@ -87,9 +107,14 @@ export class Controles {
     this.arena.agir(qual, this.mira());
   }
 
-  /** Com mouse, mira no cursor. Com toque ou só teclado, no inimigo escolhido ou no mais perto. */
+  /**
+   * Com mouse, mira no cursor. Com toque ou só teclado, no inimigo escolhido ou no mais perto.
+   * Quem clicou num inimigo e não mexeu mais o mouse quer acertar o inimigo, mesmo que ele tenha andado.
+   */
   private mira(): Ponto {
+    if (this.soMarcado && this.alvo) return this.miraNoMaisPerto();
     const ponteiro = this.cena.input.activePointer;
+    if (this.alvo && ponteiro.moveTime < this.escolhidoEm + 80) return this.miraNoMaisPerto();
     const comMouse = !ponteiro.wasTouch && ponteiro.moveTime > 0 && performance.now() - Math.max(ponteiro.moveTime, ponteiro.downTime) < MOUSE_ESQUECIDO_MS;
     if (comMouse) {
       ponteiro.updateWorldPoint(this.cena.cameras.main);
@@ -115,7 +140,7 @@ export class Controles {
 
   private parar() {
     this.caminho = [];
-    this.alvo = null;
+    if (!this.soMarcado) this.alvo = null;
   }
 
   /** Lê tudo uma vez por passo e devolve para que lado andar. */
@@ -150,13 +175,20 @@ export class Controles {
       this.ultimoPedido = tempo;
       const inimigo = this.arena.inimigoEm(ponto);
       this.atacando = direito || modoTeclado || inimigo !== null;
-      if (direito || modoTeclado) {
+      if (direito) {
+        // Botão direito é a primeira habilidade, como em quase todo jogo do gênero.
+        this.atacando = false;
+        this.arena.agir(1, ponto);
+      } else if (modoTeclado) {
         this.caminho = [];
         this.arena.agir(0, ponto);
       } else if (inimigo) {
         this.caminho = [];
+        this.soMarcado = false;
         this.alvo = inimigo;
+        this.escolhidoEm = performance.now();
       } else {
+        this.soMarcado = false;
         this.parar();
         this.irPara(ponto);
       }
@@ -166,7 +198,7 @@ export class Controles {
       return;
     }
     if (this.atacando) {
-      if (this.alvo) return;
+      if (this.alvo && !this.soMarcado) return;
       // Segurar o botão continua batendo para onde o ponteiro estiver.
       ponteiro.updateWorldPoint(this.cena.cameras.main);
       this.arena.agir(0, { x: ponteiro.worldX, y: ponteiro.worldY });
@@ -181,13 +213,14 @@ export class Controles {
   private perseguir(id: string, tempo: number) {
     const onde = this.arena.onde(id);
     if (!onde) {
+      this.soMarcado = false;
       this.parar();
       return;
     }
     if (Math.hypot(onde.x - this.posicao.x, onde.y - this.posicao.y) <= this.arena.alcance()) {
       this.caminho = [];
       this.arena.agir(0, onde);
-    } else if (tempo - this.ultimoPedido > ENTRE_CAMINHOS_MS) {
+    } else if (!this.soMarcado && tempo - this.ultimoPedido > ENTRE_CAMINHOS_MS) {
       this.ultimoPedido = tempo;
       this.irPara(onde, false);
     }

@@ -1,6 +1,6 @@
 import {
   type Acerto, afinar, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, ESPACOS, experienciaDoBicho, type Evento, type Ficha,
-  fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, habilidade, invulneravel, kitDaClasse, type Mapa, medirDano,
+  fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, habilidade, invulneravel, kitDaClasse, type Mapa, medirDano, type NomeDeHabilidade,
   type Numeros, numerosDe, type Ponto, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
 import type { Andarilho } from "./Andarilho.ts";
@@ -201,9 +201,15 @@ export class Luta {
   private ensinar(heroi: Heroi, bicho: Bicho) {
     const { ficha } = heroi;
     const quanto = Math.round(experienciaDoBicho(bicho.tipo, bicho.nivel, ficha.nivel) * (ficha.raca === "humano" ? 1.1 : 1));
+    this.premiar(heroi, quanto, bicho.posicao);
+  }
+
+  /** Soma experiência e, se couber, sobe de nível com a vida cheia. */
+  premiar(heroi: Heroi, quanto: number, onde: Ponto) {
+    const { ficha } = heroi;
     const depois = ganharExperiencia(ficha, quanto);
     if (depois === ficha) return;
-    this.eventos.push({ t: "experiencia", em: heroi.id, quanto, ...bicho.posicao });
+    this.eventos.push({ t: "experiencia", em: heroi.id, quanto, ...onde });
     this.mudarFicha(heroi, depois);
     if (depois.nivel === ficha.nivel) return;
     heroi.vida = heroi.numeros.vida;
@@ -437,7 +443,7 @@ export class Luta {
           forca, jaPegou: new Set(),
         };
         this.tirosDosHerois.push(tiro);
-        this.anunciarTiro(tiro, h.elemento, true);
+        this.anunciarTiro(tiro, h.elemento, true, nome);
       }
       return;
     }
@@ -518,8 +524,8 @@ export class Luta {
     return `e${this.numero}`;
   }
 
-  private anunciarTiro({ id, de, rumo: { x: rx, y: ry }, velocidade, distancia: d, inicio, origem }: Tiro, elemento: Elemento, amigo: boolean) {
-    this.eventos.push({ t: "projetil", id, de, vx: rx * velocidade, vy: ry * velocidade, distancia: d, elemento, inicio, amigo, ...origem });
+  private anunciarTiro({ id, de, rumo: { x: rx, y: ry }, velocidade, distancia: d, inicio, origem }: Tiro, elemento: Elemento, amigo: boolean, nome?: NomeDeHabilidade) {
+    this.eventos.push({ t: "projetil", ...(nome ? { habilidade: nome } : {}), id, de, vx: rx * velocidade, vy: ry * velocidade, distancia: d, elemento, inicio, amigo, ...origem });
   }
 
   private voarTiros(segundos: number) {

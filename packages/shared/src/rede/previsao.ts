@@ -25,6 +25,8 @@ export class Previsao {
   corpo: Corpo;
   /** Quantas vezes o servidor discordou. Só acontece quando algo de fora mexe na pessoa, como um empurrão. */
   correcoes = 0;
+  /** Vezes em que o lugar mudou porque algo novo aconteceu com a pessoa: ficou lenta, acelerou, caiu. É o esperado. */
+  ajustes = 0;
   /** O último passo teve direção, e não foi só espera. */
   andando = false;
   /** Chamado na hora em que um golpe próprio começa ou acerta, sem esperar o servidor. */
@@ -110,11 +112,14 @@ export class Previsao {
     this.seq = Math.max(this.seq, ultimo);
     let certo = doServidor;
     for (const entrada of this.pendentes) certo = darPasso(this.mapa, certo, entrada).corpo;
+    // O navegador não tem como adivinhar uma marca, uma bênção ou uma queda antes de o servidor contar.
+    const motivo = (["fator", "ritmo", "vivo", "classe"] as const).some((c) => certo[c] !== this.corpo[c]);
     const erro = { x: this.corpo.x - certo.x, y: this.corpo.y - certo.y };
     this.corpo = certo;
     const tamanho = Math.sqrt(erro.x * erro.x + erro.y * erro.y);
     if (tamanho <= TOLERANCIA) return;
-    this.correcoes += 1;
+    if (motivo) this.ajustes += 1;
+    else this.correcoes += 1;
     this.anterior = certo;
     this.desvio = tamanho > SALTO ? { x: 0, y: 0 } : { x: this.desvio.x + erro.x, y: this.desvio.y + erro.y };
   }

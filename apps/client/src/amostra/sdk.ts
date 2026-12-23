@@ -3,7 +3,7 @@
  * Entra no lugar de `@colyseus/sdk`: a "sala" roda dentro da página, com as mesmas regras do servidor.
  */
 import {
-  BATIDA_MS, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, fichaNova, lerEntradas, limparFala, Mensagem,
+  BATIDA_MS, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem,
   type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
@@ -78,7 +78,15 @@ class ValeLocal extends SalaBase {
     this.aparencia = codificarAparencia(vestirClasse(roupa, ficha.classe));
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
+    window.addEventListener("arrebol:subir-de-nivel", this.subir);
   }
+
+  /** Só aqui: experimentar as habilidades altas sem lutar por horas. No servidor de verdade isto não existe. */
+  private readonly subir = () => {
+    const { nivel, experiencia } = this.heroi.ficha;
+    const falta = experienciaPara(nivel) - experiencia;
+    if (Number.isFinite(falta)) this.luta.premiar(this.heroi, falta, this.corpo.posicao);
+  };
 
   override send(tipo: string, bruto?: unknown) {
     if (tipo === Mensagem.Andar) {
@@ -107,6 +115,7 @@ class ValeLocal extends SalaBase {
 
   override async leave() {
     clearInterval(this.relogio);
+    window.removeEventListener("arrebol:subir-de-nivel", this.subir);
     await super.leave();
   }
 

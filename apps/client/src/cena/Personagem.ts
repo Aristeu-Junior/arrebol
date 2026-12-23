@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import {
-  type Aparencia, type Arma, type Direcao, ESQUIVA, habilidade, kitDaArma, PASSO, type Ponto,
+  type Aparencia, type Classe, type Direcao, DURACAO_DO_PULO, ESQUIVA, habilidade, kitDaClasse, PASSO, type Ponto, PULO,
 } from "@arrebol/shared";
 import { chaveDe, COLUNAS, type Golpe, montarBoneco, type Movimento } from "../arte/boneco.ts";
 import { type Roupa, Vestiario } from "./Vestiario.ts";
@@ -17,6 +17,8 @@ const QUADRO_DO_ACERTO: Record<Exclude<Golpe, "queda">, number> = { corte: 3, es
 const QUEDA_MS = 520;
 const CLARAO_MS = 90;
 const ESQUIVA_MS = 230;
+const PULO_MS = DURACAO_DO_PULO * PASSO * 1000;
+const ALTURA_DO_PULO = 18;
 
 interface Pedido {
   aparencia: Aparencia;
@@ -70,6 +72,8 @@ export class Personagem {
   private clarao = 0;
   private esquivandoAte = 0;
   private ultimoRastro = 0;
+  private pulouEm = -Infinity;
+  private sombra: Phaser.GameObjects.Ellipse | null = null;
 
   constructor(private readonly cena: Phaser.Scene) {
     this.vestiario = vestiarioDe(cena);
@@ -91,22 +95,28 @@ export class Personagem {
   }
 
   /** Deixa o golpe da arma pronto, para o primeiro ataque já sair desenhado. */
-  aquecer() {
-    if (!this.vestida) return;
-    for (const nome of kitDaArma(this.vestida.arma)) this.folha(habilidade(nome).animacao);
+  aquecer(classe: Classe) {
+    for (const nome of kitDaClasse(classe)) this.folha(habilidade(nome).animacao);
   }
 
-  golpear(qual: number, arma: Arma, agora: number) {
+  /** `ritmo` acelera o golpe comum. */
+  golpear(qual: number, classe: Classe, agora: number, ritmo = 1) {
+    if (qual === PULO) {
+      this.pulouEm = agora;
+      return;
+    }
     if (qual === ESQUIVA) {
       this.golpe = null;
       this.esquivandoAte = agora + ESQUIVA_MS;
       return;
     }
-    const nome = kitDaArma(arma)[qual];
+    const nome = kitDaClasse(classe)[qual];
     if (!nome) return;
-    const { animacao, duracao, acerto } = habilidade(nome);
+    const { animacao, duracao, acerto, avanco } = habilidade(nome);
+    const umPasso = (PASSO * 1000) / (qual === 0 ? ritmo : 1);
+    if (avanco?.protege) this.esquivandoAte = agora + avanco.passos * umPasso;
     this.folha(animacao);
-    this.golpe = { movimento: animacao, inicio: agora, acerto: acerto * PASSO * 1000, dura: duracao * PASSO * 1000, gira: nome === "redemoinho" };
+    this.golpe = { movimento: animacao, inicio: agora, acerto: acerto * umPasso, dura: duracao * umPasso, gira: nome === "redemoinho" };
   }
 
   piscar(agora: number) {
@@ -127,14 +137,28 @@ export class Personagem {
       const coluna = andando ? 1 + (Math.floor(this.andado / PASSADA) % QUADROS_ANDANDO) : 9 + (agora % 1600 < 1150 ? 0 : 1);
       this.mostrar(this.roupa, LINHA[direcao] * COLUNAS + coluna);
     }
-    this.desenho.setPosition(Math.round(posicao.x), Math.round(posicao.y)).setDepth(posicao.y);
+    const noAr = (agora - this.pulouEm) / PULO_MS;
+    const altura = noAr < 1 ? Math.round(Math.sin(Math.PI * noAr) * ALTURA_DO_PULO) : 0;
+    this.sombrear(posicao, altura);
+    this.desenho.setPosition(Math.round(posicao.x), Math.round(posicao.y) - altura).setDepth(posicao.y);
     if (agora < this.clarao) this.desenho.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (this.desenho.isTinted) this.desenho.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     if (agora < this.esquivandoAte && agora - this.ultimoRastro > 40) this.deixarRastro(agora);
   }
 
+  /** No ar, a sombra fica no chão e encolhe: é ela que diz onde o personagem vai cair. */
+  private sombrear({ x, y }: Ponto, altura: number) {
+    if (altura === 0) {
+      this.sombra?.setVisible(false);
+      return;
+    }
+    this.sombra ??= this.cena.add.ellipse(0, 0, 24, 9, 0x17112b, 0.45);
+    this.sombra.setVisible(true).setPosition(Math.round(x), Math.round(y)).setDepth(y - 1).setScale(1 - altura / 50);
+  }
+
   destruir() {
     this.pedido += 1;
+    this.sombra?.destroy();
     this.desenho.destroy();
     this.largarFolhas();
     if (this.roupa) this.vestiario.largar(this.roupa.chave);

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { aparelhoNovo, bloco, chegar, comPersonagem, foto, letras, SENHA } from "./ajuda.ts";
+import { aparelhoNovo, bloco, chegar, comPersonagem, foto, letras, noMenu, SENHA } from "./ajuda.ts";
 
 async function abrirConta(page: Page) {
   await page.goto("/");
@@ -42,9 +42,11 @@ test("cria conta e personagem, joga, e em outro aparelho está tudo no lugar", a
   await page.keyboard.down("KeyA");
   await expect(async () => expect((await bloco(page))[0]).toBeLessThan(x0 - 4)).toPass({ timeout: 8000 });
   await page.keyboard.up("KeyA");
-  await page.getByRole("button", { name: "Aparência" }).click();
-  await page.getByRole("button", { name: "Arma: próximo" }).click();
-  const arma = await page.getByRole("group", { name: "Arma" }).locator(".escolha-valor").innerText();
+  await noMenu(page, "Aparência");
+  // Raça e arma são de nascença; roupa e corpo mudam quando quiser.
+  await expect(page.getByRole("group", { name: "Raça" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Corpo: próximo" }).click();
+  const corpo = await page.getByRole("group", { name: "Corpo", exact: true }).locator(".escolha-valor").innerText();
   await page.waitForTimeout(700);
   const onde = await bloco(page);
   expect(erros).toEqual([]);
@@ -59,8 +61,10 @@ test("cria conta e personagem, joga, e em outro aparelho está tudo no lugar", a
   await celular.page.getByRole("button", { name: "Entrar", exact: true }).click();
   await celular.page.getByRole("button", { name: `Jogar com ${nome}` }).click();
   await expect(celular.page.getByTestId("bloco")).toHaveText(`${onde[0]}, ${onde[1]}`);
-  await celular.page.getByRole("button", { name: "Aparência" }).click();
-  await expect(celular.page.getByRole("group", { name: "Arma" })).toContainText(arma);
+  await noMenu(celular.page, "Aparência");
+  await expect(celular.page.getByRole("group", { name: "Corpo", exact: true })).toContainText(corpo);
+  await celular.page.getByRole("button", { name: "Ficha" }).click();
+  await expect(celular.page.getByLabel("Ficha", { exact: true }).last()).toContainText("Mago");
   expect(celular.erros).toEqual([]);
   await celular.contexto.close();
 });

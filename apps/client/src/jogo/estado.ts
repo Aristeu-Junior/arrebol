@@ -1,7 +1,8 @@
-import { type Aparencia, type Fala, limparAparencia, type RespostaDaConta } from "@arrebol/shared";
+import { type Aparencia, type Classe, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 const CHAVE = "arrebol.aparencia";
+const CHAVE_DA_CLASSE = "arrebol.classe";
 const FALAS_GUARDADAS = 60;
 
 function lerAparencia(): Aparencia {
@@ -21,6 +22,8 @@ export interface LinhaDaConversa {
   minha: boolean;
 }
 
+export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "mapa" | "teclas";
+
 export interface EstadoDoJogo {
   tela: "titulo" | "carregando" | "mundo";
   /** null enquanto o servidor não respondeu quem é a pessoa. */
@@ -35,7 +38,9 @@ export interface EstadoDoJogo {
   pessoas: number;
   /** A conexão caiu e o jogo está tentando voltar. */
   voltando: boolean;
-  painel: "nenhum" | "espelho" | "creditos";
+  /** Classe, nível, experiência e atributos, como o servidor os conhece. */
+  ficha: Ficha;
+  painel: Painel;
   /** Nome do lugar em que o personagem está, ou null fora de qualquer lugar com nome. */
   lugar: string | null;
   bloco: { x: number; y: number };
@@ -50,6 +55,7 @@ export const jogo = criarLoja<EstadoDoJogo>({
   codigo: null,
   visitante: true,
   aparencia: lerAparencia(),
+  ficha: fichaNova("guardiao", "humano"),
   conversa: [],
   pessoas: 1,
   voltando: false,
@@ -65,9 +71,14 @@ export const jogo = criarLoja<EstadoDoJogo>({
 export function vestir(mudanca: Partial<Aparencia>) {
   const aparencia = limparAparencia({ ...jogo.ler().aparencia, ...mudanca });
   jogo.mudar({ aparencia });
-  if (!jogo.ler().visitante) return;
+  if (jogo.ler().visitante) guardarVisitante(aparencia, null);
+}
+
+/** O visitante mora só neste navegador. */
+export function guardarVisitante(aparencia: Aparencia, classe: Classe | null) {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(aparencia));
+    if (classe) localStorage.setItem(CHAVE_DA_CLASSE, classe);
   } catch {
     // Sem armazenamento, a aparência vale só até fechar a página.
   }
@@ -75,6 +86,19 @@ export function vestir(mudanca: Partial<Aparencia>) {
 
 /** Volta à roupa de visitante guardada neste navegador. */
 export const roupaDeVisitante = lerAparencia;
+
+/** Classe escolhida da última vez como visitante, ou null se é a primeira. */
+export function classeDeVisitante(): Classe | null {
+  try {
+    const guardada = localStorage.getItem(CHAVE_DA_CLASSE);
+    return ehClasse(guardada) ? guardada : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Como o personagem aparece de verdade: a arma é a da classe. */
+export const comoAparece = ({ aparencia, ficha }: Pick<EstadoDoJogo, "aparencia" | "ficha">) => vestirClasse(aparencia, ficha.classe);
 
 let numero = 0;
 export function anotarNaConversa(linha: Pick<Fala, "texto"> & { nome: string | null; minha?: boolean }) {

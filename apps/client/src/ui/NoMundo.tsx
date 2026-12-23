@@ -1,11 +1,17 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sons } from "../arte/som.ts";
-import { type EstadoDoJogo, jogo } from "../jogo/estado.ts";
+import { type Atributos, type Classe, pontosLivres, TRAJES } from "@arrebol/shared";
+import { comoAparece, type EstadoDoJogo, guardarVisitante, jogo, vestir, type Painel } from "../jogo/estado.ts";
+import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
 import type { ConexaoDoPortal } from "../rede/portal.ts";
 import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
 import { Espelho } from "./Espelho.tsx";
+import { Ficha } from "./Ficha.tsx";
+import { Habilidades } from "./Habilidades.tsx";
 import { Luta } from "./Luta.tsx";
+import { Mapa } from "./Mapa.tsx";
+import { Teclas } from "./Teclas.tsx";
 
 const TEMPO_DO_LETREIRO = 2800;
 
@@ -35,17 +41,25 @@ function Companhia({ portal, pessoas }: { portal: ConexaoDoPortal; pessoas: numb
   );
 }
 
-export function NoMundo({ estado, portal, aoSair, aoFalar, aoAgir }: {
-  estado: EstadoDoJogo;
-  portal: ConexaoDoPortal;
-  aoSair: () => void;
-  aoFalar: (texto: string) => void;
-  aoAgir: (qual: number) => void;
-}) {
-  const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando } = estado;
+/** O que a pessoa pede ao vale pelos menus. */
+export interface AcoesNoVale {
+  sair: () => void;
+  falar: (texto: string) => void;
+  agir: (qual: number) => void;
+  distribuir: (pontos: Partial<Atributos>) => void;
+  redistribuir: () => void;
+  trocarClasse: (classe: Classe) => void;
+}
+
+const PRINCIPAIS = [["ficha", "Ficha"], ["habilidades", "Habilidades"], ["mapa", "Mapa"]] as const;
+
+export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; portal: ConexaoDoPortal; acoes: AcoesNoVale }) {
+  const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando, ficha, visitante } = estado;
+  const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
+  const livres = pontosLivres(ficha);
   const [falando, setFalando] = useState(false);
   const [comSom, setComSom] = useState(sons.ligado);
-  const alternar = (qual: EstadoDoJogo["painel"]) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
+  const alternar = (qual: Painel) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
   const fechar = () => jogo.mudar({ painel: "nenhum" });
 
   useEffect(() => {
@@ -58,7 +72,8 @@ export function NoMundo({ estado, portal, aoSair, aoFalar, aoAgir }: {
         setFalando(true);
       }
       if (evento.key === "Escape") jogo.mudar({ painel: "nenhum" });
-      if (evento.key.toLowerCase() === "c") jogo.mudar({ painel: jogo.ler().painel === "espelho" ? "nenhum" : "espelho" });
+      const acao = acaoDa(evento.code);
+      if (acao === "ficha" || acao === "habilidades" || acao === "mapa") jogo.mudar({ painel: jogo.ler().painel === acao ? "nenhum" : acao });
     };
     // Um menu clicado com o mouse ficaria com o foco, e a barra de espaço o apertaria de novo no meio da luta.
     const aoClicar = (evento: MouseEvent) => {
@@ -83,26 +98,42 @@ export function NoMundo({ estado, portal, aoSair, aoFalar, aoAgir }: {
           <Companhia portal={portal} pessoas={pessoas} />
         </p>
         <nav className="botoes" aria-label="Menus">
+          {PRINCIPAIS.map(([qual, nome]) => (
+            <button key={qual} type="button" aria-pressed={painel === qual} aria-label={nome} title={`${nome} (${teclaDe(qual, atuais)})`} onClick={() => alternar(qual)}>
+              {nome}
+              {qual === "ficha" && livres > 0 && <span className="novidade">{livres}</span>}
+            </button>
+          ))}
           <button type="button" aria-pressed={falando} onClick={() => setFalando(!falando)}>
             Conversar
           </button>
-          <button type="button" aria-pressed={painel === "espelho"} onClick={() => alternar("espelho")}>
-            Aparência
-          </button>
-          <button type="button" aria-pressed={comSom} aria-label="Som" onClick={() => setComSom(sons.alternar())}>
-            {comSom ? "Som" : "Mudo"}
-          </button>
-          <button type="button" aria-pressed={painel === "creditos"} onClick={() => alternar("creditos")}>
-            Créditos
-          </button>
-          <button type="button" onClick={aoSair}>
-            Sair
+          <button type="button" aria-pressed={painel === "menu"} aria-expanded={painel === "menu"} onClick={() => alternar("menu")}>
+            Menu
           </button>
         </nav>
       </div>
+      {painel === "menu" && (
+        <div className="menu" role="group" aria-label="Menu">
+          <button type="button" onClick={() => alternar("espelho")}>
+            Aparência
+          </button>
+          <button type="button" className="so-com-mouse" onClick={() => alternar("teclas")}>
+            Teclas
+          </button>
+          <button type="button" aria-pressed={comSom} aria-label="Som" onClick={() => setComSom(sons.alternar())}>
+            {comSom ? "Som ligado" : "Som desligado"}
+          </button>
+          <button type="button" onClick={() => alternar("creditos")}>
+            Créditos
+          </button>
+          <button type="button" onClick={acoes.sair}>
+            Sair
+          </button>
+        </div>
+      )}
       {lugar && <Letreiro key={lugar} lugar={lugar} />}
-      <Luta aoAgir={aoAgir} />
-      <Conversa linhas={conversa} aberta={falando} aoAbrir={setFalando} aoFalar={aoFalar} />
+      <Luta ficha={ficha} aoAgir={acoes.agir} />
+      <Conversa linhas={conversa} aberta={falando} aoAbrir={setFalando} aoFalar={acoes.falar} />
       {voltando && (
         <p className="aviso" role="alert">
           A conexão caiu. Voltando para o vale...
@@ -110,13 +141,13 @@ export function NoMundo({ estado, portal, aoSair, aoFalar, aoAgir }: {
       )}
       {!jaAndou && !falando && painel === "nenhum" && (
         <p className="dica">
-          <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. Enter conversa, C abre a aparência.</span>
+          <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. {teclaDe("pulo", atuais)} pula, {teclaDe("mapa", atuais)} abre o mapa.</span>
           <span className="so-com-toque">Toque no chão para andar. Segure para continuar.</span>
         </p>
       )}
       {jaAndou && !jaLutou && !falando && painel === "nenhum" && (
         <p className="dica">
-          <span className="so-com-mouse">Clique num inimigo para lutar. Q, E e R são habilidades, espaço esquiva. Saia do vermelho no chão.</span>
+          <span className="so-com-mouse">Clique num inimigo para lutar. Habilidades em {teclaDe("h1", atuais)} a {teclaDe("h5", atuais)}, {teclaDe("esquiva", atuais)} esquiva. Saia do vermelho no chão.</span>
           <span className="so-com-toque">Toque num inimigo para lutar. Saia do vermelho no chão.</span>
         </p>
       )}
@@ -128,7 +159,25 @@ export function NoMundo({ estado, portal, aoSair, aoFalar, aoAgir }: {
           </button>
         </p>
       )}
-      {painel === "espelho" && <Espelho aparencia={aparencia} aoFechar={fechar} />}
+      {painel === "espelho" && <Espelho aparencia={comoAparece(estado)} comRaca={visitante} aoFechar={fechar} />}
+      {painel === "teclas" && <Teclas aoFechar={fechar} />}
+      {painel === "mapa" && <Mapa bloco={bloco} lugar={lugar} aoFechar={fechar} />}
+      {painel === "habilidades" && <Habilidades ficha={ficha} aoFechar={fechar} />}
+      {painel === "ficha" && (
+        <Ficha
+          ficha={ficha}
+          aparencia={comoAparece(estado)}
+          visitante={visitante}
+          aoDistribuir={acoes.distribuir}
+          aoRedistribuir={acoes.redistribuir}
+          aoTrocarClasse={(classe) => {
+            guardarVisitante(aparencia, classe);
+            vestir(TRAJES[classe].traje);
+            acoes.trocarClasse(classe);
+          }}
+          aoFechar={fechar}
+        />
+      )}
       {painel === "creditos" && <Creditos aoFechar={fechar} />}
     </div>
   );

@@ -1,11 +1,11 @@
 import { useState, useSyncExternalStore } from "react";
 import { FASE_ATUAL, NOME_DO_JOGO, type RespostaDaConta, TOTAL_DE_FASES } from "@arrebol/shared";
-import { jogo, roupaDeVisitante } from "../jogo/estado.ts";
+import { jogo } from "../jogo/estado.ts";
 import { conta } from "../rede/conta.ts";
 import type { ConexaoDoPortal } from "../rede/portal.ts";
 import type { Ingresso } from "../rede/vale.ts";
 import { CodigoDeResgate, PainelDaConta } from "./PainelDaConta.tsx";
-import { NovoPersonagem, Personagens } from "./Personagens.tsx";
+import { NovoPersonagem, NovoVisitante, Personagens } from "./Personagens.tsx";
 import { descreverConexao } from "./textos.ts";
 
 export function TelaInicial({ portal, resposta, codigo, carregando, erro, aoEntrar }: {
@@ -18,7 +18,7 @@ export function TelaInicial({ portal, resposta, codigo, carregando, erro, aoEntr
 }) {
   const conexao = useSyncExternalStore(portal.ouvir, portal.ler);
   const { titulo, detalhe } = descreverConexao(conexao);
-  const [porta, setPorta] = useState<"nenhuma" | "conta" | "personagens" | "novo">("nenhuma");
+  const [porta, setPorta] = useState<"nenhuma" | "conta" | "personagens" | "novo" | "visitante">("nenhuma");
   const fechar = () => setPorta("nenhuma");
 
   const minha = resposta?.conta ?? null;
@@ -27,7 +27,7 @@ export function TelaInicial({ portal, resposta, codigo, carregando, erro, aoEntr
     fechar();
     aoEntrar({ tipo: "personagem", pedirPasse: () => conta.pedirPasse(id) });
   };
-  const visitar = () => aoEntrar({ tipo: "visitante", aparencia: roupaDeVisitante() });
+  const visitar = () => setPorta("visitante");
 
   const principal = carregando
     ? { texto: "Abrindo o vale", fazer: () => undefined }
@@ -89,6 +89,15 @@ export function TelaInicial({ portal, resposta, codigo, carregando, erro, aoEntr
           {porta === "conta" && !minha && <PainelDaConta aoFechar={fechar} />}
           {porta === "personagens" && minha && (
             <Personagens minha={minha} aoFechar={fechar} aoCriar={() => setPorta("novo")} aoJogar={jogar} />
+          )}
+          {porta === "visitante" && (
+            <NovoVisitante
+              aoFechar={fechar}
+              aoJogar={(aparencia, classe) => {
+                fechar();
+                aoEntrar({ tipo: "visitante", aparencia, classe });
+              }}
+            />
           )}
           {porta === "novo" && minha && <NovoPersonagem aoFechar={fechar} aoCriar={() => setPorta("personagens")} />}
         </>

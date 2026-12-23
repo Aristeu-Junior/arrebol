@@ -62,10 +62,18 @@ describe("Previsao", () => {
     const antes = p.naTela();
     p.confirmar(6, { ...p.corpo, x: 290, y: 300 });
     expect(p.correcoes).toBe(1);
+    expect(p.ajustes).toBe(0);
     expect(p.posicao).toMatchObject({ x: 290, y: 300 });
     expect(Math.abs(p.naTela().x - antes.x)).toBeLessThan(3);
     p.avancar(1, para(0, 0));
     expect(p.naTela().x).toBeCloseTo(290, 0);
+  });
+
+  it("ficar lento muda o lugar, mas não conta como discordância", () => {
+    const p = new Previsao(mapa, em(300, 300));
+    p.avancar(0.3, para(1, 0));
+    p.confirmar(2, { ...em(304, 300), direcao: "direita", fator: 0.6 });
+    expect([p.ajustes, p.correcoes]).toEqual([1, 0]);
   });
 
   it("para de prever quando o servidor some por muito tempo", () => {

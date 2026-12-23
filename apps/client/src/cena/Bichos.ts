@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { type Direcao, type Elemento, ELEMENTOS, type Evento, fichaDe, type Ponto } from "@arrebol/shared";
+import { type Direcao, type Elemento, ELEMENTOS, type Evento, fichaDe, type Ponto, vidaDoBicho } from "@arrebol/shared";
 import { COR_DO_ELEMENTO } from "../arte/elementos.ts";
 import { desenharBoneco, desenharFogoFatuo, FATUO, QUADROS_DO_FATUO } from "../arte/criaturas.ts";
 import folhas from "../arte/gerado/bichos.json";
@@ -26,8 +26,14 @@ const temFolha = (tipo: string): tipo is keyof typeof FOLHAS => tipo in FOLHAS;
 
 export const elementosDe = (bits: number): Elemento[] => ELEMENTOS.filter((_, i) => bits & (1 << i));
 
+/** Do ponto de vista de quem joga: fácil, justo, difícil. */
+const corDoNivel = (dele: number, meu: number) => (dele - meu >= 3 ? "#ff7a6b" : dele - meu >= 1 ? "#ffd08a" : meu - dele >= 4 ? "#a894b0" : "#ffeccf");
+
 interface Desenhado {
   desenho: Phaser.GameObjects.Image;
+  /** Número do nível, por cima da cabeça. */
+  nivel: { texto: string; desenho: Phaser.GameObjects.Image } | null;
+  marcas: number;
   andado: number;
   anterior: Ponto;
   estado: BichoNaTela["estado"];
@@ -53,6 +59,9 @@ export class Bichos {
       if (!cena.textures.exists(`bicho-${tipo}`)) cena.load.spritesheet(`bicho-${tipo}`, endereco, { frameWidth: celula, frameHeight: celula });
     }
   }
+
+  /** Uma marca nova pegou num inimigo. */
+  aoMarcar: (onde: Ponto, elemento: Elemento) => void = () => undefined;
 
   constructor(
     private readonly cena: Phaser.Scene,
@@ -83,8 +92,8 @@ export class Bichos {
     let menor = Infinity;
     for (const [id, { pose, estado, tipo }] of this.vistos) {
       if (estado === "morto") continue;
-      const largo = fichaDe(tipo).raio + 10;
-      if (Math.abs(ponto.x - pose.x) > largo || ponto.y > pose.y + 8 || ponto.y < pose.y - 50) continue;
+      const largo = fichaDe(tipo).raio + 16;
+      if (Math.abs(ponto.x - pose.x) > largo || ponto.y > pose.y + 14 || ponto.y < pose.y - 56) continue;
       const longe = Math.hypot(ponto.x - pose.x, ponto.y - (pose.y - 20));
       if (longe < menor) [melhor, menor] = [id, longe];
     }
@@ -102,6 +111,14 @@ export class Bichos {
     return melhor;
   }
 
+  proximo(de: Ponto, alcance: number, atual: string | null): string | null {
+    const perto = [...this.vistos]
+      .filter(([, { estado, pose }]) => estado !== "morto" && Math.hypot(pose.x - de.x, pose.y - de.y) < alcance)
+      .sort(([, a], [, b]) => Math.hypot(a.pose.x - de.x, a.pose.y - de.y) - Math.hypot(b.pose.x - de.x, b.pose.y - de.y))
+      .map(([id]) => id);
+    return perto[(perto.indexOf(atual ?? "") + 1) % perto.length] ?? null;
+  }
+
   ferir({ em, quanto, de }: Extract<Evento, { t: "dano" }>, agora: number) {
     const d = this.desenhados.get(em);
     if (d) Object.assign(d, { clarao: agora + CLARAO_MS, feridoEm: agora });
@@ -111,9 +128,10 @@ export class Bichos {
   /** Devolve as luzes dos que brilham. */
   atualizar(agora: number, alvo: string | null): Luz[] {
     this.vistos = this.vale.verBichos(performance.now());
-    for (const [id, { desenho }] of this.desenhados) {
+    for (const [id, d] of this.desenhados) {
       if (this.vistos.has(id)) continue;
-      desenho.destroy();
+      d.desenho.destroy();
+      this.apagarNivel(d);
       this.desenhados.delete(id);
     }
     this.barras.clear();
@@ -127,26 +145,56 @@ export class Bichos {
       }
       this.desenhar(d, visto, agora);
       const { x, y } = visto.pose;
-      if (visto.estado === "morto") continue;
+      if (visto.estado === "morto") {
+        this.apagarNivel(d);
+        d.marcas = 0;
+        continue;
+      }
       if (visto.tipo === "fogo-fatuo") luzes.push({ x, y: y - 26, raio: 56, cor: "fogo", fase: x });
-      if (id === alvo) this.anel.lineStyle(1, 0xffd08a, 0.9).strokeEllipse(Math.round(x), Math.round(y) - 1, 34, 14);
-      const { vida } = fichaDe(visto.tipo);
-      if (visto.tipo !== "boneco" && (visto.vida < vida || id === alvo)) this.barra(x, y - (visto.tipo === "fogo-fatuo" ? 54 : 56), visto.vida / vida, 0xe2513f, visto.marcas);
+      if (id === alvo) this.anel.lineStyle(2, 0xffd08a, 1).strokeEllipse(Math.round(x), Math.round(y) - 1, 36, 16);
+      const vida = vidaDoBicho(visto.tipo, visto.nivel);
+      const alto = y - (visto.tipo === "fogo-fatuo" ? 54 : 56);
+      if (visto.tipo !== "boneco") {
+        if (visto.vida < vida || id === alvo || visto.marcas) this.barra(x, alto, visto.vida / vida, 0xe2513f, visto.marcas);
+        this.mostrarNivel(d, visto.nivel, x, alto);
+      }
+      const novas = visto.marcas & ~d.marcas;
+      d.marcas = visto.marcas;
+      if (novas) for (const elemento of elementosDe(novas)) this.aoMarcar(visto.pose, elemento);
     }
     this.contar(agora);
     return luzes;
   }
 
   /** Barra fina de vida, com um ponto da cor de cada marca. Serve também para as pessoas. */
-  barra(x: number, y: number, parte: number, cor: number, marcas: number) {
+  barra(x: number, y: number, parte: number, cor: number, marcas: number, escudo = 0) {
     const [bx, by, largura] = [Math.round(x) - 14, Math.round(y), 28];
     this.barras.fillStyle(0x17112b, 1).fillRect(bx - 1, by - 1, largura + 2, 5);
     this.barras.fillStyle(0x4a3264, 1).fillRect(bx, by, largura, 3);
     this.barras.fillStyle(cor, 1).fillRect(bx, by, Math.max(parte > 0 ? 1 : 0, Math.round(largura * parte)), 3);
+    if (escudo > 0) this.barras.fillStyle(0xbfe6ff, 1).fillRect(bx, by, Math.max(1, Math.round(largura * Math.min(1, escudo))), 1);
     elementosDe(marcas).forEach((elemento, i) => {
       this.barras.fillStyle(0x17112b, 1).fillRect(bx + i * 6 - 1, by - 7, 5, 5);
       this.barras.fillStyle(COR_DO_ELEMENTO[elemento], 1).fillRect(bx + i * 6, by - 6, 3, 3);
     });
+  }
+
+  private mostrarNivel(d: Desenhado, nivel: number, x: number, y: number) {
+    const cor = corDoNivel(nivel, this.vale.minha.nivel);
+    const texto = `${nivel}${cor}`;
+    if (d.nivel?.texto !== texto) {
+      this.apagarNivel(d);
+      const chave = `nivel:${texto}`;
+      // Poucos números e quatro cores: cada desenho serve para todos.
+      if (!this.cena.textures.exists(chave)) this.cena.textures.addCanvas(chave, desenharNome(String(nivel), cor));
+      d.nivel = { texto, desenho: this.cena.add.image(0, 0, chave).setOrigin(1, 0.5).setDepth(BARRAS + 1) };
+    }
+    d.nivel?.desenho.setPosition(Math.round(x) - 16, Math.round(y) + 1);
+  }
+
+  private apagarNivel(d: Desenhado) {
+    d.nivel?.desenho.destroy();
+    d.nivel = null;
   }
 
   destruir() {
@@ -160,7 +208,7 @@ export class Bichos {
       const { celula } = folhas.bichos[visto.tipo];
       desenho.setOrigin(0.5, ((celula - 64) / 2 + 61) / celula);
     } else desenho.setOrigin(0.5, visto.tipo === "boneco" ? 56 / 58 : 1);
-    const d: Desenhado = { desenho, andado: 0, anterior: visto.pose, estado: visto.estado, mudouEm: agora, nasceuEm: agora, clarao: 0, feridoEm: -Infinity };
+    const d: Desenhado = { desenho, nivel: null, marcas: visto.marcas, andado: 0, anterior: visto.pose, estado: visto.estado, mudouEm: agora, nasceuEm: agora, clarao: 0, feridoEm: -Infinity };
     this.desenhados.set(id, d);
     return d;
   }

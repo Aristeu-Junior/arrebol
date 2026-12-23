@@ -1,7 +1,7 @@
 import type { NomeDeHabilidade } from "@arrebol/shared";
 import { Pincel, type Ponto } from "./pincel.ts";
 
-export type NomeDeIcone = NomeDeHabilidade | "esquiva";
+export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "pulo";
 export const LADO_DO_ICONE = 20;
 
 const ACO = "#dfe3ee";
@@ -109,6 +109,134 @@ const DESENHOS: Readonly<Record<NomeDeIcone, (p: Pincel) => void>> = {
     p.poligono([[16, 4], [13, 11], [8, 13], [7, 11], [10, 7]], "#ffe28a");
     p.disco(6.5, 13.5, 5, "#6b3a2a");
     p.disco(5.6, 12.6, 2.6, "#a5603c");
+  },
+  "golpe-de-escudo"(p) {
+    p.poligono([[4, 3], [14, 3], [14, 11], [9, 17], [4, 11]], "#8a3b2a");
+    p.poligono([[6, 5], [12, 5], [12, 10], [9, 14], [6, 10]], "#e6b85c");
+    for (const [x, y] of [[16, 4], [17, 9], [15, 14]] as const) p.ret(x, y, 3, 1, "#ffe45e");
+  },
+  muralha(p) {
+    for (const [y, xs] of [[4, [2, 8, 14]], [9, [0, 5, 11, 16]], [14, [2, 8, 14]]] as const) for (const x of xs) p.ret(x, y, 5, 4, y === 9 ? "#8d93ab" : "#b9c0d8");
+  },
+  "grito-de-guerra"(p) {
+    p.poligono([[2, 8], [9, 4], [9, 15], [2, 12]], "#e6b85c");
+    p.ret(9, 3, 2, 13, "#ffeccf");
+    arco(p, 10, 10, 5, -50, 50, "#ffb347", 0.9);
+    arco(p, 10, 10, 8.5, -50, 50, "#ff8a3c", 0.9);
+  },
+  "passo-sombrio"(p) {
+    for (const [x, cor] of [[4, "#4a3264"], [8, "#7a4fb0"], [13, "#c79aff"]] as const) {
+      p.disco(x, 5, 2.6, cor);
+      p.poligono([[x - 2, 8], [x + 3, 8], [x + 1, 13], [x + 3, 18], [x, 18], [x - 1, 14], [x - 4, 17], [x - 4, 15]], cor);
+    }
+  },
+  "leque-de-facas"(p) {
+    for (const [x, y] of [[4, 4], [10, 2], [16, 4]] as const) {
+      p.traco([[10, 15], [x, y]], 1.2, 0.5, ACO);
+      p.disco(10, 16, 2, MADEIRA);
+    }
+  },
+  "lamina-envenenada"(p) {
+    lamina(p, "#d6ffb8", "#5fa83e");
+    for (const [x, y] of [[14, 11], [17, 14], [12, 15]] as const) p.disco(x, y, 1.6, "#9be86a");
+  },
+  "sede-de-sangue"(p) {
+    p.poligono([[10, 1], [15, 9], [16, 13], [10, 18], [4, 13], [5, 9]], "#c2243c");
+    p.disco(10, 13, 4.6, "#ff5a6e");
+    p.disco(8, 12, 1.4, "#ffd0d6");
+  },
+  execucao(p) {
+    p.traco([[10, 1], [10, 19]], 1.1, 1.1, MADEIRA);
+    p.poligono([[11, 2], [18, 4], [18, 11], [11, 10]], ACO);
+    p.poligono([[9, 2], [2, 4], [2, 11], [9, 10]], SOMBRA_DO_ACO);
+  },
+  armadilha(p) {
+    arco(p, 10, 12, 7.5, 180, 360, SOMBRA_DO_ACO, 1.1);
+    p.ret(2, 13, 16, 3, "#8d93ab");
+    for (const x of [3, 7, 11, 15]) p.poligono([[x, 13], [x + 3, 13], [x + 1.5, 7]], ACO);
+    p.disco(10, 15, 2, "#e6b85c");
+  },
+  "olho-de-aguia"(p) {
+    p.poligono([[1, 10], [6, 5], [14, 5], [19, 10], [14, 15], [6, 15]], "#ffeccf");
+    p.disco(10, 10, 4.4, "#e8a03c");
+    p.disco(10, 10, 2, "#17112b");
+    p.traco([[3, 3], [16, 3]], 1, 0.6, MADEIRA);
+  },
+  "corrente-de-raios"(p) {
+    p.traco([[2, 3], [7, 8], [5, 10], [11, 12], [9, 14], [17, 17]], 1.3, 1, "#ffe45e");
+    for (const [x, y] of [[2, 3], [8, 9], [17, 17]] as const) p.disco(x, y, 2.4, "#fffbe0");
+  },
+  "passo-do-vento"(p) {
+    arco(p, 12, 6, 3.4, 180, 420, "#dff5ff", 1);
+    p.traco([[1, 9.5], [13, 9.5]], 1, 1, "#dff5ff");
+    p.traco([[3, 13], [16, 13]], 1, 1, "#9fd4ee");
+    arco(p, 15, 15.4, 2.4, 270, 480, "#9fd4ee", 0.9);
+    p.traco([[1, 16.5], [9, 16.5]], 0.9, 0.9, "#dff5ff");
+  },
+  "lanca-de-luz"(p) {
+    p.poligono([[19, 1], [15, 9], [2, 18], [11, 5]], "#ffd84a");
+    p.poligono([[18, 2], [13, 8], [4, 16], [11, 7]], "#fffbe0");
+  },
+  prece(p) {
+    p.disco(10, 10, 8, "#3f7a35");
+    p.ret(8, 4, 4, 12, "#c9ffb8");
+    p.ret(4, 8, 12, 4, "#c9ffb8");
+  },
+  "escudo-de-fe"(p) {
+    p.poligono([[3, 3], [17, 3], [17, 10], [10, 18], [3, 10]], "#6fb4e8");
+    p.poligono([[5, 5], [15, 5], [15, 9], [10, 15], [5, 9]], "#dff5ff");
+    p.ret(9, 6, 2, 7, "#e6b85c");
+    p.ret(7, 8, 6, 2, "#e6b85c");
+  },
+  "chao-sagrado"(p) {
+    p.disco(10, 13, 9, "#b8862e", 5);
+    p.disco(10, 13, 7, "#fff3a8", 3.6);
+    p.disco(10, 13, 4, "#e6b85c", 2);
+    for (const x of [4, 10, 16]) p.ret(x - 0.5, x === 10 ? 1 : 4, 1, 5, "#ffd84a");
+  },
+  julgamento(p) {
+    p.poligono([[7, 0], [13, 0], [15, 15], [5, 15]], "#ffd84a");
+    p.poligono([[9, 0], [11, 0], [12, 15], [8, 15]], "#fffbe0");
+    p.disco(10, 16, 7.5, "#ffb347", 2.6);
+  },
+  nota(p) {
+    p.disco(6, 15, 3.4, "#f59ae0", 2.6);
+    p.ret(8, 3, 2, 12, "#f59ae0");
+    p.poligono([[9, 3], [16, 6], [16, 9], [9, 6]], "#f59ae0");
+  },
+  "acorde-cortante"(p) {
+    for (const [r, cor] of [[5, "#fff0fb"], [9, "#f59ae0"], [13, "#b25aa8"]] as const) arco(p, 3, 10, r, -48, 48, cor, 1.1);
+    p.disco(3, 10, 2, "#ffeccf");
+  },
+  marcha(p) {
+    for (const x of [3, 9, 15]) p.poligono([[x - 2, 4], [x + 1, 4], [x + 5, 10], [x + 1, 16], [x - 2, 16], [x + 2, 10]], x === 15 ? "#dffff8" : "#7fe0d0");
+  },
+  acalanto(p) {
+    p.disco(9, 10, 7.5, "#fff3a8");
+    p.disco(13, 7.6, 6.4, "#35264f");
+    for (const [x, y, l] of [[13, 3, 5], [15, 9, 3]] as const) {
+      p.ret(x, y, l, 1, "#ffeccf");
+      p.ret(x, y + 3, l, 1, "#ffeccf");
+      p.traco([[x + l - 1, y + 0.5], [x, y + 3]], 0.6, 0.6, "#ffeccf");
+    }
+  },
+  balada(p) {
+    p.disco(7, 13, 5.5, "#a5743f");
+    p.disco(7, 13, 2, "#3a2413");
+    p.traco([[10, 10], [17, 2]], 1.2, 1, "#e0b878");
+    p.ret(15, 1, 4, 3, "#8a5a2e");
+    p.traco([[5, 15], [16, 3]], 0.4, 0.4, "#ffeccf");
+  },
+  "grande-final"(p) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      p.traco([[10 + Math.cos(a) * 4, 10 + Math.sin(a) * 4], [10 + Math.cos(a) * 9, 10 + Math.sin(a) * 9]], 1.2, 0.5, i % 2 ? "#f59ae0" : "#ffe45e");
+    }
+    p.disco(10, 10, 4, "#fffbe0");
+  },
+  pulo(p) {
+    p.poligono([[10, 1], [16, 8], [12, 8], [12, 13], [8, 13], [8, 8], [4, 8]], "#8fe388");
+    p.disco(10, 17, 6, "#17112b", 1.6);
   },
   esquiva(p) {
     // Uma bota com riscos de vento.

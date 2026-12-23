@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { decodificarAparencia, type Ponto } from "@arrebol/shared";
 import { desenharBalao, desenharNome } from "../arte/letras.ts";
-import type { Arma } from "@arrebol/shared";
+import type { Classe } from "@arrebol/shared";
 import type { ConexaoDoVale, OutroNaTela } from "../rede/vale.ts";
 import { Personagem } from "./Personagem.ts";
 
@@ -68,8 +68,8 @@ export class Gente {
     private readonly vale: ConexaoDoVale,
   ) {}
 
-  golpear(id: string, qual: number, arma: Arma) {
-    this.vizinhos.get(id)?.personagem.golpear(qual, arma, performance.now());
+  golpear(id: string, qual: number, classe: Classe) {
+    this.vizinhos.get(id)?.personagem.golpear(qual, classe, performance.now());
   }
 
   piscar(id: string) {
@@ -80,7 +80,7 @@ export class Gente {
     return this.vale.verOutros(performance.now()).get(id)?.pose ?? null;
   }
 
-  atualizar(eu: Ponto, barra: (x: number, y: number, parte: number, marcas: number) => void) {
+  atualizar(eu: Ponto, aoVer: (onde: Ponto, visto: OutroNaTela) => void) {
     const agora = performance.now();
     const vistos = this.vale.verOutros(agora);
     for (const [id, vizinho] of this.vizinhos) if (!vistos.has(id)) this.tirar(id, vizinho);
@@ -88,10 +88,10 @@ export class Gente {
     for (const [id, visto] of vistos) {
       const vizinho = this.vizinhos.get(id) ?? this.receber(id, visto);
       if (visto.aparencia !== vizinho.vestida) this.vestir(vizinho, visto.aparencia);
-      if (visto.nome !== vizinho.comoSeChama) this.batizar(vizinho, visto);
+      if (`${visto.nome} ${visto.nivel}` !== vizinho.comoSeChama) this.batizar(vizinho, visto);
       const { x, y, direcao, andando } = visto.pose;
       vizinho.personagem.atualizar({ x, y }, direcao, andando, agora, visto.vida > 0);
-      if (visto.vida > 0 && visto.vida < 100) barra(x, y - ALTURA_DO_NOME - 22, visto.vida / 100, visto.marcas);
+      if (visto.vida > 0) aoVer({ x, y }, visto);
       vizinho.nome.por({ x, y: y - ALTURA_DO_NOME });
       // Quem caiu e ainda pode voltar fica meio apagado.
       const alfa = visto.ausente ? 0.45 : 1;
@@ -110,8 +110,8 @@ export class Gente {
 
   private receber(id: string, visto: OutroNaTela): Vizinho {
     const personagem = new Personagem(this.cena);
-    const nome = new Letreiro(this.cena, desenharNome(visto.nome, corDe(visto)), PROFUNDIDADE.nome);
-    const vizinho = { personagem, nome, comoSeChama: visto.nome, vestida: "" };
+    const nome = new Letreiro(this.cena, desenharNome(`${visto.nome}  Nv ${visto.nivel}`, corDe(visto)), PROFUNDIDADE.nome);
+    const vizinho = { personagem, nome, comoSeChama: `${visto.nome} ${visto.nivel}`, vestida: "" };
     this.vizinhos.set(id, vizinho);
     return vizinho;
   }
@@ -129,8 +129,8 @@ export class Gente {
 
   private batizar(vizinho: Vizinho, visto: OutroNaTela) {
     vizinho.nome.destruir();
-    vizinho.nome = new Letreiro(this.cena, desenharNome(visto.nome, corDe(visto)), PROFUNDIDADE.nome);
-    vizinho.comoSeChama = visto.nome;
+    vizinho.nome = new Letreiro(this.cena, desenharNome(`${visto.nome}  Nv ${visto.nivel}`, corDe(visto)), PROFUNDIDADE.nome);
+    vizinho.comoSeChama = `${visto.nome} ${visto.nivel}`;
   }
 
   private tirar(id: string, { personagem, nome }: Vizinho) {

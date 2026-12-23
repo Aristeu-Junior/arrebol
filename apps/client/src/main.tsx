@@ -33,8 +33,13 @@ createRoot(interfaceDoJogo).render(
       if (cenario) void cenario.entrar(ingresso);
       else jogo.mudar({ erro: "Este navegador não conseguiu ligar os gráficos (WebGL). Tente outro navegador." });
     }}
-    aoSair={() => cenario?.sair()}
-    aoFalar={(texto) => vale.falar(texto)}
-    aoAgir={(qual) => cenario?.agir(qual)}
+    acoes={{
+      sair: () => cenario?.sair(),
+      falar: (texto) => vale.falar(texto),
+      agir: (qual) => cenario?.agir(qual),
+      distribuir: (pontos) => vale.distribuir(pontos),
+      redistribuir: () => vale.redistribuir(),
+      trocarClasse: (classe) => vale.trocarClasse(classe),
+    }}
   />,
 );

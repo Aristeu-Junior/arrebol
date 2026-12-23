@@ -39,6 +39,7 @@ function resumo() {
     dentro: robos.filter((r) => r.vale.situacao === "dentro").length,
     quedas: soma((r) => r.quedas),
     correcoes: soma((r) => r.vale.eu?.correcoes ?? 0),
+    ajustes: soma((r) => r.vale.eu?.ajustes ?? 0),
     passosSemResposta: Math.max(...robos.map((r) => r.vale.eu?.aguardando ?? 0)),
     blocosAndados: Math.round(soma((r) => r.andado) / 32),
     ...(values.luta ? { vitorias: soma((r) => r.vitorias), derrotas: soma((r) => r.derrotas), danoSofrido: soma((r) => r.danoSofrido) } : {}),

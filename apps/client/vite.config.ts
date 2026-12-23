@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 
 const BUSCA =
-  "Arrebol, RPG de ação em pixel art 2D visto de cima, em português. Versão de teste para jogar sozinho: a pessoa anda por um vale de outono, escolhe roupa e arma, luta com javalis, draugr e fogos-fátuos, usa habilidades e esquiva dos golpes marcados em vermelho no chão. Funciona com teclado e mouse ou com toque.";
+  "Arrebol, RPG de ação em pixel art 2D visto de cima, em português. Versão de teste para jogar sozinho: a pessoa anda por um vale de outono, escolhe entre seis classes e cinco raças, sobe de nível, luta com javalis, draugr e fogos-fátuos, usa habilidades e esquiva dos golpes marcados em vermelho no chão. Funciona com teclado e mouse ou com toque.";
 
 /** `vite build --mode amostra`: o jogo inteiro numa página, sem servidor. */
 const amostra: UserConfig = {

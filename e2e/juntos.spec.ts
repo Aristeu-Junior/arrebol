@@ -50,9 +50,9 @@ test("escrever não faz o personagem andar nem abre menus", async ({ browser }) 
   const antes = await bloco(page);
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Sua fala")).toBeFocused();
-  await page.keyboard.type("cada wasd cabe dddddddddd", { delay: 40 });
+  await page.keyboard.type("cada wasd cabe km 12345 dddddddddd", { delay: 40 });
   expect(await bloco(page)).toEqual(antes);
-  await expect(page.getByRole("heading", { name: "Aparência" })).toHaveCount(0);
+  await expect(page.locator("aside.painel")).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Sua fala")).toHaveCount(0);
   await page.keyboard.down("KeyD");

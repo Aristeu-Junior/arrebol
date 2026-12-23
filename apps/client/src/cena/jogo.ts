@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { decodificarAparencia, ERRO_VERSAO } from "@arrebol/shared";
-import { anotarNaConversa, jogo as estado, roupaDeVisitante } from "../jogo/estado.ts";
+import { anotarNaConversa, jogo as estado } from "../jogo/estado.ts";
 import { atualizarConta } from "../rede/conta.ts";
 import type { ConexaoDoVale, Ingresso } from "../rede/vale.ts";
 import { Mundo } from "./Mundo.ts";
@@ -85,7 +85,7 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
     async entrar(ingresso: Ingresso) {
       if (estado.ler().tela !== "titulo") return;
       const visitante = ingresso.tipo === "visitante";
-      estado.mudar({ tela: "carregando", erro: null, visitante, ...(visitante ? { aparencia: roupaDeVisitante() } : {}) });
+      estado.mudar({ tela: "carregando", erro: null, visitante, ...(visitante ? { aparencia: ingresso.aparencia } : {}) });
       try {
         await vale.entrar(ingresso);
       } catch (erro) {
@@ -100,6 +100,7 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
         return;
       }
       if (!visitante) estado.mudar({ aparencia: decodificarAparencia(vale.aparencia) });
+      estado.mudar({ ficha: vale.ficha });
       medida = NO_MUNDO;
       ajustar();
       phaser.scene.stop("titulo");

@@ -1,4 +1,4 @@
-import { type Aparencia, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, OPCOES, type Parte, RACAS, TRAJES } from "@arrebol/shared";
+import { type Aparencia, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, DONS, OPCOES, type Parte, RACAS } from "@arrebol/shared";
 import paletas from "../arte/gerado/paletas.json";
 import { NOME_DA_COR } from "./nomes.ts";
 
@@ -8,8 +8,6 @@ const PECAS: readonly (readonly [Parte, string])[] = [
   ["pernas", "Pernas"],
   ["pes", "Pés"],
   ["capa", "Capa"],
-  ["arma", "Arma"],
-  ["escudo", "Escudo"],
 ];
 
 function Escolha({ rotulo, valor, opcoes, aoMudar }: {
@@ -66,10 +64,12 @@ function Cores({ rotulo, valor, cores, paleta, aoMudar }: {
   );
 }
 
-/** Todas as escolhas de aparência. `comPecas` mostra também cada peça de roupa em separado. */
-export function EditorDeAparencia({ aparencia, comPecas, aoMudar }: {
+/** Todas as escolhas de aparência. `comPecas` mostra também cada peça de roupa em separado. A arma vem da classe. */
+export function EditorDeAparencia({ aparencia, comPecas, comRaca = true, aoMudar }: {
   aparencia: Aparencia;
   comPecas: boolean;
+  /** Personagem salvo não troca de raça. */
+  comRaca?: boolean;
   aoMudar: (mudanca: Partial<Aparencia>) => void;
 }) {
   const raca = RACAS[aparencia.raca];
@@ -77,14 +77,14 @@ export function EditorDeAparencia({ aparencia, comPecas, aoMudar }: {
   const nomesDasRacas = Object.fromEntries(Object.entries(RACAS).map(([id, { nome }]) => [id, nome]));
   return (
     <>
-      <div className="trajes" role="group" aria-label="Trajes prontos">
-        {Object.entries(TRAJES).map(([id, { nome, traje }]) => (
-          <button key={id} type="button" onClick={() => aoMudar(traje)}>
-            {nome}
-          </button>
-        ))}
-      </div>
-      <Escolha rotulo="Raça" valor={aparencia.raca} opcoes={nomesDasRacas} aoMudar={mudar("raca")} />
+      {comRaca && (
+        <>
+          <Escolha rotulo="Raça" valor={aparencia.raca} opcoes={nomesDasRacas} aoMudar={mudar("raca")} />
+          <p className="dom">
+            <strong>{DONS[aparencia.raca].nome}</strong> {DONS[aparencia.raca].descricao}
+          </p>
+        </>
+      )}
       <Escolha rotulo="Corpo" valor={aparencia.corpo} opcoes={CORPOS} aoMudar={mudar("corpo")} />
       <Cores rotulo="Pele" valor={aparencia.pele} cores={raca.peles} paleta="pele" aoMudar={mudar("pele")} />
       {raca.cabelo && (

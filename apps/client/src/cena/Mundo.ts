@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { alcanceDaArma, BLOCO, ESQUIVA, type Evento, habilidade, invulneravel, kitDaArma, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidade, invulneravel, kitDaClasse, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
@@ -7,12 +7,12 @@ import enderecoDoCenario from "../arte/gerado/cenario.png?url";
 import { carregarLetras } from "../arte/letras.ts";
 import { Pincel } from "../arte/pincel.ts";
 import { sons } from "../arte/som.ts";
-import { jogo } from "../jogo/estado.ts";
+import { comoAparece, jogo } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Bichos, elementosDe } from "./Bichos.ts";
 import { Controles } from "./Controles.ts";
-import { Efeitos } from "./Efeitos.ts";
+import { type Abencoado, Efeitos } from "./Efeitos.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
@@ -75,11 +75,13 @@ export class Mundo extends Phaser.Scene {
     this.marca = this.add.image(0, 0, this.desenharMarca()).setDepth(PROFUNDIDADE.marca).setVisible(false);
     this.bichos = new Bichos(this, this.vale);
     this.efeitos = new Efeitos(this, this.vale);
+    this.bichos.aoMarcar = (onde, elemento) => this.efeitos.marca(onde, elemento);
     const arena = {
       inimigoEm: (ponto: Ponto) => this.bichos.em(ponto),
+      proximo: (de: Ponto, alcance: number, atual: string | null) => this.bichos.proximo(de, alcance, atual),
       maisPerto: (de: Ponto, alcance: number) => this.bichos.maisPerto(de, alcance),
       onde: (id: string) => this.bichos.onde(id),
-      alcance: () => alcanceDaArma(this.vale.eu?.corpo.arma ?? "nada"),
+      alcance: () => alcanceDaClasse(this.vale.minha.classe),
       agir: (qual: number, mira: Ponto) => this.vale.agir(qual, mira),
     };
     this.controles = new Controles(this, this.mapa, arena, (p) => this.mostrarMarca(p));
@@ -92,8 +94,8 @@ export class Mundo extends Phaser.Scene {
     this.game.events.on("agir", pedir);
     this.vale.aoAgir = (acerto) => {
       if (acerto.fase === "comeco") {
-        this.heroi.golpear(acerto.qual, acerto.arma, performance.now());
-        if (acerto.qual !== ESQUIVA) jogo.mudar({ jaLutou: true });
+        this.heroi.golpear(acerto.qual, acerto.classe, performance.now(), this.vale.eu?.corpo.ritmo);
+        if (acerto.qual < ESPACOS) jogo.mudar({ jaLutou: true });
       }
       this.efeitos.meuGolpe(acerto);
     };
@@ -104,9 +106,9 @@ export class Mundo extends Phaser.Scene {
 
     const heroi = new Personagem(this);
     this.heroi = heroi;
-    let vestida = jogo.ler().aparencia;
+    let vestida = comoAparece(jogo.ler());
     const vestir = () =>
-      this.heroi.vestir(vestida).then(() => heroi.aquecer()).catch((erro: unknown) => {
+      this.heroi.vestir(vestida).then(() => heroi.aquecer(this.vale.minha.classe)).catch((erro: unknown) => {
         console.error(erro);
         jogo.mudar({ erro: "Uma peça do personagem não carregou. Tente trocar de novo." });
       });
@@ -118,8 +120,8 @@ export class Mundo extends Phaser.Scene {
       if (heroi === this.heroi && heroi.desenho.scene) this.gente = new Gente(this, this.vale);
     });
     this.pararDeOuvir = jogo.ouvir(() => {
-      const nova = jogo.ler().aparencia;
-      if (nova === vestida) return;
+      const nova = comoAparece(jogo.ler());
+      if (codificarAparencia(nova) === codificarAparencia(vestida)) return;
       vestida = nova;
       void vestir();
     });
@@ -127,6 +129,7 @@ export class Mundo extends Phaser.Scene {
       this.pararDeOuvir?.();
       this.gente?.destruir();
       this.game.events.off("agir", pedir);
+      this.controles.destruir();
       this.vale.aoAgir = () => undefined;
       this.vale.aoAcontecer = () => undefined;
       this.bichos.destruir();
@@ -154,7 +157,14 @@ export class Mundo extends Phaser.Scene {
     this.enquadrarHeroi();
     const alvo = this.alvoDaTela(agora);
     const brilhos = [...this.bichos.atualizar(agora, alvo), ...this.efeitos.atualizar(delta)];
-    this.gente?.atualizar(this.posicao, (x, y, parte, marcas) => this.bichos.barra(x, y, parte, 0x8fe388, marcas));
+    const { minha } = this.vale;
+    const comHalo: Abencoado[] = eu?.corpo.vivo ? [{ onde: this.posicao, bencaos: minha.bencaos, escudo: minha.escudo / minha.vidaMaxima }] : [];
+    this.gente?.atualizar(this.posicao, ({ x, y }, visto) => {
+      const { vida, vidaMaxima, escudo, bencaos, marcas } = visto;
+      if (vida < vidaMaxima || escudo > 0) this.bichos.barra(x, y - 70, vida / vidaMaxima, 0x8fe388, marcas, escudo / vidaMaxima);
+      if (bencaos || escudo) comHalo.push({ onde: { x, y }, bencaos, escudo: escudo / vidaMaxima });
+    });
+    this.efeitos.halos(comHalo, agora);
     this.mostrarLuta(agora, alvo);
     this.revelarHeroi(delta);
     this.quadrosDaAgua.forEach((camada, i) => camada.setVisible(Math.floor(tempo / 620) % 2 === i));
@@ -165,6 +175,7 @@ export class Mundo extends Phaser.Scene {
     jogo.mudar({
       lugar: zonaEm(this.mapa, this.posicao.x, this.posicao.y)?.nome ?? null,
       pessoas: Math.max(1, this.vale.pessoas),
+      ficha: this.vale.ficha,
       ...(andou && !jogo.ler().jaAndou ? { jaAndou: true } : {}),
     });
     const bloco = { x: Math.floor(this.posicao.x / BLOCO), y: Math.floor(this.posicao.y / BLOCO) };
@@ -174,7 +185,7 @@ export class Mundo extends Phaser.Scene {
 
   private acontecer(evento: Evento) {
     const agora = performance.now();
-    if (evento.t === "golpe" && evento.de !== this.vale.id) this.gente?.golpear(evento.de, evento.qual, evento.arma);
+    if (evento.t === "golpe" && evento.de !== this.vale.id) this.gente?.golpear(evento.de, evento.qual, evento.classe);
     if (evento.t === "dano") {
       const emMim = evento.em === this.vale.id;
       const onde = emMim ? this.posicao : (this.bichos.onde(evento.em) ?? this.gente?.onde(evento.em) ?? evento);
@@ -217,20 +228,24 @@ export class Mundo extends Phaser.Scene {
       this.controles.alvo = null;
       this.ultimoAlvo = null;
     }
-    const recargas = kitDaArma(corpo.arma).map((nome, i) => {
-      const falta = (corpo.recargas[i] ?? 0) / habilidade(nome).recarga;
+    const recargas = kitDaClasse(corpo.classe).map((nome, i) => {
+      const falta = Math.min(1, (corpo.recargas[i] ?? 0) / (habilidade(nome).recarga * corpo.presteza));
       // Em degraus, para a tela só redesenhar quando algo muda de verdade.
       return i === 0 ? 0 : Math.ceil(falta * 24) / 24;
     });
     const antes = luta.ler();
-    const marcas = elementosDe(this.vale.marcas);
+    const { minha } = this.vale;
+    const marcas = elementosDe(minha.marcas);
+    const bencaos = bencaosDe(minha.bencaos);
     const visto = idDoAlvo ? this.bichos.ver(idDoAlvo) : null;
     const mesmoAlvo = antes.alvo?.id === idDoAlvo && antes.alvo?.vida === visto?.vida;
     luta.mudar({
-      vida: this.vale.vida, folego: Math.round(corpo.folego / 2) * 2, arma: corpo.arma, levantaEm: this.levantaEm,
+      vida: minha.vida, vidaMaxima: minha.vidaMaxima, escudo: minha.escudo, folego: Math.round(corpo.folego / 2) * 2, classe: corpo.classe, nivel: minha.nivel,
+      abertos: corpo.abertos, presteza: corpo.presteza, levantaEm: this.levantaEm,
       ...(recargas.some((r, i) => r !== antes.recargas[i]) ? { recargas } : {}),
       ...(marcas.join() === antes.marcas.join() ? {} : { marcas }),
-      ...(mesmoAlvo ? {} : { alvo: idDoAlvo && visto ? { id: idDoAlvo, tipo: visto.tipo, vida: visto.vida } : null }),
+      ...(bencaos.join() === antes.bencaos.join() ? {} : { bencaos }),
+      ...(mesmoAlvo ? {} : { alvo: idDoAlvo && visto ? { id: idDoAlvo, tipo: visto.tipo, nivel: visto.nivel, vida: visto.vida } : null }),
     });
   }
 

@@ -33,9 +33,14 @@ Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale
 | --- | --- | --- |
 | Andar | WASD, setas ou clique no chão | Toque no chão |
 | Lutar | Clique no inimigo; andando com WASD, o clique bate para onde aponta | Toque no inimigo ou no botão grande |
-| Habilidades | Q, E e R | Botões menores |
-| Esquivar | Espaço | Botão da bota |
+| Habilidades | 1 a 5, ou Q, E, R, T e G; botão direito usa a primeira | Botões menores |
+| Esquivar | Shift ou V | Botão da bota |
+| Pular | Espaço | Botão da seta |
+| Trocar de alvo | Tab | Toque em outro inimigo |
+| Ficha, habilidades e mapa | C, K e M | Botões do alto |
 | Conversar | Enter | Conversar |
+
+No computador, as teclas podem ser trocadas em Menu, Teclas.
 
 Saia da área vermelha antes que ela encha.
 

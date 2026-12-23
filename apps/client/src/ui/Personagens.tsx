@@ -1,9 +1,11 @@
 import { useState } from "react";
 import {
-  type Aparencia, limparAparencia, MAXIMO_DE_PERSONAGENS, type MinhaConta, type PersonagemDaConta, RACAS, sortearAparencia, TAMANHO_DO_NOME,
+  type Aparencia, type Classe, CLASSES, FICHAS, limparAparencia, MAXIMO_DE_PERSONAGENS, type MinhaConta, type PersonagemDaConta, RACAS, sortearAparencia, TAMANHO_DO_NOME, TRAJES,
 } from "@arrebol/shared";
 import { conta } from "../rede/conta.ts";
+import { classeDeVisitante, guardarVisitante, roupaDeVisitante } from "../jogo/estado.ts";
 import { EditorDeAparencia } from "./EditorDeAparencia.tsx";
+import { EscolhaDeClasse } from "./EscolhaDeClasse.tsx";
 import { Miniatura } from "./Miniatura.tsx";
 import { Falha, Porta, useEnvio } from "./Porta.tsx";
 import { Retrato } from "./Retrato.tsx";
@@ -47,7 +49,7 @@ function Confirmar({ pergunta, rotulo, tipo, aoApagar, aoDesistir }: {
 
 function Cartao({ personagem, aoJogar }: { personagem: PersonagemDaConta; aoJogar: () => void }) {
   const [apagando, setApagando] = useState(false);
-  const { id, nome, nivel, aparencia, lugar } = personagem;
+  const { id, nome, nivel, classe, aparencia, lugar } = personagem;
   if (apagando) {
     return (
       <li>
@@ -67,7 +69,7 @@ function Cartao({ personagem, aoJogar }: { personagem: PersonagemDaConta; aoJoga
       <div>
         <strong>{nome}</strong>
         <span>
-          {RACAS[aparencia.raca].nome} · Nível {nivel}
+          {FICHAS[classe].nome} {RACAS[aparencia.raca].nome.toLowerCase()} · Nível {nivel}
         </span>
         <span>{lugar ?? "Ainda não entrou no vale"}</span>
       </div>
@@ -131,22 +133,50 @@ export function Personagens({ minha, aoFechar, aoCriar, aoJogar }: {
   );
 }
 
+/** Classe e aparência escolhidas juntas: trocar de classe troca o traje. */
+function useCriacao(inicial: () => { classe: Classe; aparencia: Aparencia }) {
+  const [{ classe, aparencia }, setEscolha] = useState(inicial);
+  return {
+    classe,
+    aparencia,
+    trocarClasse: (nova: Classe) => setEscolha((e) => ({ classe: nova, aparencia: limparAparencia({ ...e.aparencia, ...TRAJES[nova].traje }) })),
+    mudar: (m: Partial<Aparencia>) => setEscolha((e) => ({ ...e, aparencia: limparAparencia({ ...e.aparencia, ...m }) })),
+    sortear: () => setEscolha((e) => ({ ...e, aparencia: sortearAparencia(Math.random, e.classe) })),
+  };
+}
+type Criacao = ReturnType<typeof useCriacao>;
+
+function Escolhas({ criacao }: { criacao: Criacao }) {
+  const { classe, aparencia, trocarClasse, mudar, sortear } = criacao;
+  return (
+    <>
+      <div className="criacao">
+        <Retrato aparencia={aparencia} />
+        <button type="button" className="simples" onClick={sortear}>
+          Sortear
+        </button>
+      </div>
+      <EscolhaDeClasse classe={classe} aoEscolher={trocarClasse} />
+      <EditorDeAparencia aparencia={aparencia} comPecas={false} aoMudar={mudar} />
+    </>
+  );
+}
+
+const umaClasse = (): Classe => CLASSES[Math.floor(Math.random() * CLASSES.length)] ?? "guardiao";
+
 export function NovoPersonagem({ aoFechar, aoCriar }: { aoFechar: () => void; aoCriar: () => void }) {
   const [nome, setNome] = useState("");
-  const [aparencia, setAparencia] = useState<Aparencia>(() => sortearAparencia());
+  const criacao = useCriacao(() => {
+    const classe = umaClasse();
+    return { classe, aparencia: sortearAparencia(Math.random, classe) };
+  });
   const { enviando, erro, enviar } = useEnvio(async () => {
-    await conta.criarPersonagem(nome, aparencia);
+    await conta.criarPersonagem(nome, criacao.aparencia, criacao.classe);
     aoCriar();
   });
   return (
     <Porta titulo="Novo personagem" aoFechar={aoFechar}>
       <form className="formulario" onSubmit={enviar}>
-        <div className="criacao">
-          <Retrato aparencia={aparencia} />
-          <button type="button" className="simples" onClick={() => setAparencia(sortearAparencia())}>
-            Sortear
-          </button>
-        </div>
         <label>
           Nome
           <input
@@ -157,9 +187,9 @@ export function NovoPersonagem({ aoFechar, aoCriar }: { aoFechar: () => void; ao
             required
             onChange={(e) => setNome(e.target.value)}
           />
-          <small>É assim que os outros vão ver você. Não dá para mudar depois.</small>
+          <small>É assim que os outros vão ver você. Nome, classe e raça não mudam depois.</small>
         </label>
-        <EditorDeAparencia aparencia={aparencia} comPecas={false} aoMudar={(m) => setAparencia((a) => limparAparencia({ ...a, ...m }))} />
+        <Escolhas criacao={criacao} />
         <div className="pe-fixo">
           <Falha erro={erro} />
           <button type="submit" className="entrar" disabled={enviando}>
@@ -167,6 +197,33 @@ export function NovoPersonagem({ aoFechar, aoCriar }: { aoFechar: () => void; ao
           </button>
         </div>
       </form>
+    </Porta>
+  );
+}
+
+/** Quem joga sem conta também escolhe classe e raça antes de entrar. */
+export function NovoVisitante({ aoFechar, aoJogar }: { aoFechar: () => void; aoJogar: (aparencia: Aparencia, classe: Classe) => void }) {
+  const criacao = useCriacao(() => {
+    const classe = classeDeVisitante();
+    return classe ? { classe, aparencia: roupaDeVisitante() } : { classe: "guardiao", aparencia: limparAparencia({ ...roupaDeVisitante(), ...TRAJES.guardiao.traje }) };
+  });
+  return (
+    <Porta titulo="Quem é você?" aoFechar={aoFechar}>
+      <div className="formulario">
+        <Escolhas criacao={criacao} />
+        <div className="pe-fixo">
+          <button
+            type="button"
+            className="entrar"
+            onClick={() => {
+              guardarVisitante(criacao.aparencia, criacao.classe);
+              aoJogar(criacao.aparencia, criacao.classe);
+            }}
+          >
+            Entrar no vale
+          </button>
+        </div>
+      </div>
     </Porta>
   );
 }
