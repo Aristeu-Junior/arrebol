@@ -1,0 +1,219 @@
+import type { Mapa } from "../mundo/mapa.ts";
+import { andar, type Direcao, olhar, type Ponto, VELOCIDADE } from "../mundo/movimento.ts";
+import { type Acao, type Entrada, intencaoDe, PASSO } from "../rede/entrada.ts";
+import { rumo } from "./formas.ts";
+import { CLASSES, type Classe } from "../aparencia.ts";
+import { espacosAbertos, kitDaClasse, type Numeros } from "./classes.ts";
+import { habilidade } from "./habilidades.ts";
+
+/** De 0 a 5 são os golpes da classe; depois vêm a esquiva e o pulo. */
+export const ESPACOS = 6;
+export const ESQUIVA = 6;
+export const PULO = 7;
+export const TOTAL_DE_ACOES = 8;
+/** Passos no ar. */
+export const DURACAO_DO_PULO = 28;
+export const FOLEGO_MAXIMO = 100;
+export const FOLEGO_DA_ESQUIVA = 38;
+const FOLEGO_POR_PASSO = 26 / 60;
+/** Passos sem recuperar fôlego depois de esquivar. */
+const ESPERA_DO_FOLEGO = 36;
+const IMPULSO_DA_ESQUIVA = { passos: 13, velocidade: 310 };
+
+interface Impulso {
+  passos: number;
+  /** Pixels por segundo. */
+  vx: number;
+  vy: number;
+  protege: boolean;
+}
+
+interface Golpe {
+  qual: number;
+  /** Quanto do movimento já foi; com ritmo alto, anda mais que um por passo. */
+  passo: number;
+  tempo: number;
+  mx: number;
+  my: number;
+  visto: number;
+  /** Onde a pessoa estava ao começar. */
+  dx: number;
+  dy: number;
+}
+
+/**
+ * Tudo o que decide o próximo movimento de alguém. O navegador e o servidor passam as
+ * mesmas entradas por `darPasso` e chegam ao mesmo lugar.
+ */
+export interface Corpo {
+  x: number;
+  y: number;
+  direcao: Direcao;
+  classe: Classe;
+  /** Quantos espaços da barra o nível já abriu. */
+  abertos: number;
+  vivo: boolean;
+  /** Quanto anda, por causa de gelo e afins. Só o servidor muda. */
+  fator: number;
+  /** Velocidade do golpe comum, do fôlego voltando e das recargas. Só o servidor muda. */
+  ritmo: number;
+  alento: number;
+  presteza: number;
+  /** Passos que faltam para tocar o chão. */
+  pulo: number;
+  /** Passos ainda atordoado. */
+  preso: number;
+  folego: number;
+  esperaDoFolego: number;
+  impulso: Impulso | null;
+  golpe: Golpe | null;
+  /** Passos que faltam para cada golpe da classe. */
+  recargas: number[];
+}
+
+export interface Acerto {
+  /** `comeco` serve para os outros verem o movimento; `acerto` é quando o golpe vale. */
+  fase: "comeco" | "acerto";
+  qual: number;
+  classe: Classe;
+  mira: Ponto;
+  /** De onde o golpe saiu, para as investidas. */
+  de: Ponto;
+  /** Instante do servidor que estava na tela de quem bateu, neste passo. */
+  visto: number;
+}
+
+export const corpoNovo = ({ x, y }: Ponto, classe: Classe, abertos = ESPACOS): Corpo => ({
+  x, y, direcao: "baixo", classe, abertos, vivo: true, fator: 1, ritmo: 1, alento: 1, presteza: 1, pulo: 0, preso: 0, folego: FOLEGO_MAXIMO, esperaDoFolego: 0,
+  impulso: null, golpe: null, recargas: Array.from({ length: ESPACOS }, () => 0),
+});
+
+/** Aplica no corpo o que a ficha diz. */
+export const afinar = (corpo: Corpo, classe: Classe, nivel: number, { ritmo, alento, recarga }: Numeros): Corpo => ({
+  ...corpo, classe, abertos: espacosAbertos(nivel), ritmo, alento, presteza: recarga,
+});
+
+export const invulneravel = (corpo: Corpo): boolean => corpo.impulso?.protege ?? false;
+
+/** Ainda há algo contando tempo: o navegador precisa continuar mandando passos mesmo parado. */
+export const inquieto = (c: Corpo): boolean =>
+  c.vivo && (c.impulso !== null || c.golpe !== null || c.preso > 0 || c.pulo > 0 || c.folego < FOLEGO_MAXIMO || c.recargas.some((r) => r > 0));
+
+const direcaoDaMira = (mira: Ponto, atual: Direcao) => olhar(rumo(mira), atual);
+
+/** Daria para esta ação começar agora? */
+export function podeAgir(c: Corpo, qual: number): boolean {
+  if (!c.vivo || c.preso > 0) return false;
+  if (qual === ESQUIVA) return c.folego >= FOLEGO_DA_ESQUIVA && !c.impulso?.protege;
+  if (qual === PULO) return c.pulo === 0 && !c.golpe && !c.impulso;
+  return qual < c.abertos && !c.golpe && !c.impulso && c.recargas[qual] === 0;
+}
+
+function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto | null {
+  if (!podeAgir(c, qual)) return null;
+  const mira = { x: mx, y: my };
+  const acerto = { fase: "comeco", qual, classe: c.classe, mira, de: { x: c.x, y: c.y }, visto } as const;
+  if (qual === ESQUIVA) {
+    // Esquiva para onde está andando; parado, para longe da mira.
+    const para = rumo(x !== 0 || y !== 0 ? { x, y } : { x: -mx, y: -my });
+    const { passos, velocidade } = IMPULSO_DA_ESQUIVA;
+    c.folego -= FOLEGO_DA_ESQUIVA;
+    c.esperaDoFolego = ESPERA_DO_FOLEGO;
+    c.golpe = null;
+    c.impulso = { passos, vx: para.x * velocidade, vy: para.y * velocidade, protege: true };
+    c.direcao = direcaoDaMira(para, c.direcao);
+    return acerto;
+  }
+  if (qual === PULO) {
+    c.pulo = DURACAO_DO_PULO;
+    return acerto;
+  }
+  const nome = kitDaClasse(c.classe)[qual];
+  if (!nome) return null;
+  const { recarga, avanco } = habilidade(nome);
+  c.golpe = { qual, passo: 0, tempo: 0, mx, my, visto, dx: c.x, dy: c.y };
+  // O golpe comum depende do ritmo; as habilidades, da presteza.
+  const espera = Math.round(qual === 0 ? recarga / c.ritmo : recarga * c.presteza);
+  c.recargas = c.recargas.map((r, i) => (i === qual ? espera : r));
+  c.direcao = direcaoDaMira(mira, c.direcao);
+  if (avanco) {
+    const para = rumo(mira);
+    c.impulso = { passos: avanco.passos, vx: para.x * avanco.velocidade, vy: para.y * avanco.velocidade, protege: avanco.protege ?? false };
+  }
+  return acerto;
+}
+
+/** Vive um passo de 1/60 de segundo. Não muda o corpo recebido. */
+export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: Corpo; acertos: Acerto[] } {
+  if (!antes.vivo) return { corpo: antes, acertos: [] };
+  const c: Corpo = { ...antes, recargas: antes.recargas.map((r) => Math.max(0, r - 1)) };
+  if (c.esperaDoFolego > 0) c.esperaDoFolego -= 1;
+  else c.folego = Math.min(FOLEGO_MAXIMO, c.folego + FOLEGO_POR_PASSO * c.alento);
+  if (c.pulo > 0) c.pulo -= 1;
+  if (c.preso > 0) {
+    c.preso -= 1;
+    c.golpe = null;
+    c.impulso = null;
+    return { corpo: c, acertos: [] };
+  }
+
+  const acertos: Acerto[] = [];
+  const intencao = intencaoDe(entrada);
+  const comeco = entrada.acao && agir(c, intencao, entrada.acao);
+  if (comeco) acertos.push(comeco);
+
+  let andando = 1;
+  if (c.golpe) {
+    const nome = kitDaClasse(c.classe)[c.golpe.qual];
+    const h = nome && habilidade(nome);
+    const antesDele = c.golpe.passo;
+    const golpe = { ...c.golpe, passo: antesDele + (c.golpe.qual === 0 ? c.ritmo : 1), tempo: c.golpe.tempo + 1 };
+    c.golpe = h && golpe.passo < h.duracao ? golpe : null;
+    andando = h ? h.andando : 1;
+    if (h && antesDele < h.acerto && golpe.passo >= h.acerto) {
+      acertos.push({
+        fase: "acerto", qual: golpe.qual, classe: c.classe, mira: { x: golpe.mx, y: golpe.my }, de: { x: golpe.dx, y: golpe.dy },
+        visto: golpe.visto + golpe.tempo * PASSO * 1000,
+      });
+    }
+  }
+
+  if (c.impulso) {
+    const { passos, vx, vy } = c.impulso;
+    const velocidade = Math.sqrt(vx * vx + vy * vy);
+    const depois = andar(mapa, c, { x: vx / velocidade, y: vy / velocidade }, PASSO, velocidade);
+    c.x = depois.x;
+    c.y = depois.y;
+    c.impulso = passos > 1 ? { ...c.impulso, passos: passos - 1 } : null;
+  } else {
+    const depois = andar(mapa, c, intencao, PASSO, VELOCIDADE * c.fator * andando);
+    c.x = depois.x;
+    c.y = depois.y;
+    if (!c.golpe) c.direcao = olhar(intencao, c.direcao);
+  }
+  return { corpo: c, acertos };
+}
+
+/** Lista curta de números: o JSON guarda todas as casas, e a previsão bate exatamente. */
+export function codificarCorpo(c: Corpo): string {
+  const { impulso: i, golpe: g } = c;
+  return JSON.stringify([
+    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.preso, c.folego, c.esperaDoFolego, c.recargas,
+    i && [i.passos, i.vx, i.vy, Number(i.protege)], g && [g.qual, g.passo, g.tempo, g.mx, g.my, g.visto, g.dx, g.dy],
+  ]);
+}
+
+const DIRECAO: readonly Direcao[] = ["cima", "esquerda", "baixo", "direita"];
+
+/** Só lê o que o próprio servidor escreveu. */
+export function decodificarCorpo(texto: string): Corpo {
+  const [x, y, d, classe, abertos, vivo, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas, i, g] = JSON.parse(texto);
+  return {
+    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas,
+    impulso: i && { passos: i[0], vx: i[1], vy: i[2], protege: i[3] === 1 },
+    golpe: g && { qual: g[0], passo: g[1], tempo: g[2], mx: g[3], my: g[4], visto: g[5], dx: g[6], dy: g[7] },
+  };
+}
+
+/** Quanto se espera caído antes de levantar na praça. */
+export const SEGUNDOS_CAIDO = 5;

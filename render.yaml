@@ -1,0 +1,19 @@
+# Receita da hospedagem gratuita no Render (https://render.com).
+# O servidor entrega o jogo e também cuida da conexão em tempo real.
+services:
+  - type: web
+    name: arrebol
+    runtime: node
+    plan: free
+    region: virginia # a região do Render mais próxima do Brasil
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/status
+    autoDeployTrigger: checksPass # só publica o que passou nos testes
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Endereço do Postgres. Em branco, o jogo abre só para visitantes.
+      - key: DATABASE_URL
+        sync: false
