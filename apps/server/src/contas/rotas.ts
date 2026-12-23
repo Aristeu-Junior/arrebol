@@ -71,7 +71,7 @@ export function rotasDaConta(servicos: ServicosDaConta): Router {
   // Folgados por endereço, porque uma escola inteira pode sair pelo mesmo; apertados por conta.
   const porEndereco = new Porteiro(60, 20);
   const porConta = new Porteiro(10, 1);
-  const cadastros = new Porteiro(20, 0.5);
+  const cadastros = new Porteiro(40, 1);
 
   rotas.use((_req, res, seguir) => {
     res.setHeader("Cache-Control", "no-store");

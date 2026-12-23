@@ -3,7 +3,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, strictPort: true },
+  // As contas usam cookie, então precisam sair do mesmo endereço da página.
+  server: { port: 5173, strictPort: true, proxy: { "/api": "http://localhost:2567" } },
   build: {
     target: "es2022",
     // As imagens viajam como arquivos, para o navegador guardar e não inchar o código.

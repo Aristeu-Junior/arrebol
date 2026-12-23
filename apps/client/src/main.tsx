@@ -29,8 +29,8 @@ window.addEventListener("pagehide", () => {
 createRoot(interfaceDoJogo).render(
   <Interface
     portal={new ConexaoDoPortal()}
-    aoEntrar={() => {
-      if (cenario) void cenario.entrar();
+    aoEntrar={(ingresso) => {
+      if (cenario) void cenario.entrar(ingresso);
       else jogo.mudar({ erro: "Este navegador não conseguiu ligar os gráficos (WebGL). Tente outro navegador." });
     }}
     aoSair={() => cenario?.sair()}

@@ -6,9 +6,11 @@ MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de t
 
 ![Várias pessoas no vale](docs/juntos.png)
 
+![Escolha de personagem](docs/personagem.png)
+
 ![Tela inicial](docs/tela-inicial.png)
 
-**Andamento:** fase 3 de 24. Veja [docs/fases.md](docs/fases.md).
+**Andamento:** fase 4 de 24. Veja [docs/fases.md](docs/fases.md).
 
 ## Rodar no seu computador
 
@@ -19,7 +21,9 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173. Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale, rode `npm run robos` em outro terminal.
+Abra http://localhost:5173. As contas criadas aqui ficam na pasta `.dados`, só no seu computador. Apague a pasta para começar do zero.
+
+Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale, rode `npm run robos` em outro terminal.
 
 ## Comandos
 
@@ -40,6 +44,7 @@ Abra http://localhost:5173. Abra em duas janelas para ver um personagem na tela 
 | `apps/server` | O servidor do jogo: Node.js e Colyseus |
 | `packages/shared` | Regras e mensagens que os dois lados usam |
 | `ferramentas/arte` | Catálogo e montador das artes livres |
+| `ferramentas/copia` | Cópia de segurança do banco |
 | `e2e` | Testes no navegador |
 
 ## Arte
@@ -48,6 +53,6 @@ Personagens e cenário são do projeto Liberated Pixel Cup, com crédito a cada 
 
 ## Colocar no ar
 
-O arquivo `render.yaml` publica o jogo no plano gratuito do Render. Depois da primeira vez, toda mudança que entra na `main` e passa nos testes vai ao ar sozinha.
+O passo a passo está em [docs/no-ar.md](docs/no-ar.md). Depois da primeira vez, toda mudança que entra na `main` e passa nos testes vai ao ar sozinha.
 
 No plano gratuito o servidor dorme após 15 minutos sem ninguém e leva cerca de um minuto para acordar.

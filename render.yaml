@@ -14,3 +14,6 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Endereço do Postgres. Em branco, o jogo abre só para visitantes.
+      - key: DATABASE_URL
+        sync: false

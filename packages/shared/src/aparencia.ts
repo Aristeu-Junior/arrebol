@@ -141,3 +141,19 @@ export function decodificarAparencia(texto: unknown): Aparencia {
   const valores = texto.split(".");
   return limparAparencia(Object.fromEntries(ORDEM.map((chave, i) => [chave, valores[i]])));
 }
+
+/** Um personagem ao acaso, sempre com um traje que combina. */
+export function sortearAparencia(acaso: () => number = Math.random): Aparencia {
+  const um = <T>(lista: readonly T[]): T => lista[Math.floor(acaso() * lista.length)] as T;
+  const raca = um(Object.keys(RACAS)) as Raca;
+  return limparAparencia({
+    ...um(Object.values(TRAJES)).traje,
+    raca,
+    corpo: um(Object.keys(CORPOS)),
+    pele: um<string>(RACAS[raca].peles),
+    cabelo: um(Object.keys(OPCOES.cabelo)),
+    barba: um(["nada", "nada", ...Object.keys(OPCOES.barba)]),
+    corDoCabelo: um(CORES_DE_CABELO),
+    corDoTecido: um(CORES_DE_TECIDO),
+  });
+}

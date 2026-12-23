@@ -191,35 +191,64 @@ button {
   gap: 14px;
 }
 
-.chegada input,
-.conversa input {
+/* Caixas de texto e botões sem destaque, iguais no jogo todo. */
+:is(.conversa, .formulario) input:not([type="checkbox"]) {
   min-width: 0;
   border: 0;
   border-radius: 0;
-  background: var(--placa);
+  background: var(--noite);
   color: var(--texto);
   font: inherit;
   box-shadow: 0 0 0 4px var(--borda);
 }
 
-.chegada input {
-  width: 210px;
-  padding: 8px 14px 10px;
-  font-size: 26px;
-  text-align: center;
-}
-
-:is(.chegada, .conversa) input::placeholder {
+.conversa input::placeholder {
   color: var(--quieto);
   opacity: 1;
 }
 
-:is(.chegada, .conversa) input:focus {
+:is(.conversa, .formulario) input:not([type="checkbox"]):focus {
   outline: none;
   box-shadow: 0 0 0 4px var(--brilho);
 }
 
-:is(.entrar, .conversa button, .botoes button, .painel button, .aviso button, .painel a):focus-visible {
+.simples,
+.perigo {
+  padding: 8px 18px 10px;
+  border: 0;
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.simples:hover {
+  background: #4a3264;
+  color: var(--brilho);
+}
+
+.perigo {
+  background: var(--ruim);
+  color: var(--noite);
+  box-shadow: 0 0 0 4px var(--noite);
+}
+
+.discreto {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--quieto);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.discreto:hover {
+  color: var(--brilho);
+}
+
+.chegada .simples {
+  font-size: 24px;
+}
+
+:is(.entrar, .simples, .perigo, .discreto, .conversa button, .botoes button, .painel button, .aviso button, .painel a):focus-visible {
   outline: 4px solid var(--texto);
   outline-offset: 3px;
 }
@@ -598,6 +627,219 @@ button {
   }
 }
 
+/* Janelas da tela inicial. */
+.porta {
+  inset: 0;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.porta:not([open]) {
+  display: none;
+}
+
+.porta::backdrop {
+  background: #17112bb8;
+}
+
+.porta p {
+  margin: 0;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formulario label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formulario input:not([type="checkbox"]) {
+  margin: 0 4px;
+  padding: 8px 12px 9px;
+  font-size: 22px;
+}
+
+.formulario small,
+.nota {
+  font-size: 18px;
+  color: var(--quieto);
+}
+
+.formulario .marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.marcar input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--brilho);
+}
+
+.porta .entrar {
+  align-self: center;
+  font-size: 24px;
+}
+
+.abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 4px 8px;
+}
+
+.abas button {
+  padding: 6px 8px 8px;
+  border: 0;
+  background: #35264f;
+}
+
+.abas button[aria-pressed="true"] {
+  background: #4a3264;
+  color: var(--brilho);
+  box-shadow: 0 4px 0 0 var(--brilho);
+}
+
+.falha {
+  padding: 8px 12px;
+  background: #4a1f36;
+  box-shadow: 0 0 0 4px var(--ruim);
+}
+
+.formulario .falha {
+  margin: 0 4px;
+}
+
+.codigo {
+  padding: 14px 8px;
+  background: var(--noite);
+  color: var(--brilho);
+  font-size: clamp(20px, 6.4vw, 28px);
+  text-align: center;
+  user-select: all;
+}
+
+.lado-a-lado {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: 6px 0;
+}
+
+.cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartoes li {
+  background: #35264f;
+}
+
+.cartao {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 0;
+}
+
+.cartao > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cartao strong {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--brilho);
+  overflow-wrap: anywhere;
+}
+
+.cartao span {
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--quieto);
+}
+
+.cartao .cartao-botoes {
+  align-items: center;
+  gap: 6px;
+}
+
+.cartao .entrar {
+  padding: 4px 16px 7px;
+  font-size: 22px;
+}
+
+.miniatura {
+  /* 1,5 não seria inteiro: a figura de 64 aparece no tamanho 1 com o excesso cortado ou no 2. */
+  width: 128px;
+  height: 128px;
+  margin: -36px -24px -12px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.confirmar {
+  padding: 12px;
+}
+
+.da-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.da-conta span {
+  flex-basis: 100%;
+  color: var(--quieto);
+}
+
+/* Fica à vista enquanto as escolhas rolam por trás. */
+.pe-fixo {
+  position: sticky;
+  bottom: -18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 -16px -18px;
+  padding: 14px 16px 18px;
+  background: var(--placa);
+  box-shadow:
+    0 -4px 0 0 #35264f,
+    0 18px 0 0 var(--placa);
+}
+
+.painel-corpo > .simples {
+  margin: 4px;
+}
+
+.criacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
 @media (max-width: 640px) {
   .mundo:has(> .dica, > .aviso) .conversa {
     bottom: 120px;
@@ -615,7 +857,7 @@ button {
     top: 124px;
     font-size: 32px;
   }
-  .painel {
+  .painel:not(.porta) {
     top: auto;
     bottom: 0;
     left: 4px;

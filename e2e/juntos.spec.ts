@@ -1,21 +1,16 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { chegar as chegarNoVale, comPersonagem } from "./ajuda.ts";
 import { abrirTunel } from "../apps/server/robos/atraso.ts";
 
 const foto = (page: Page, nome: string) => page.screenshot({ path: `test-results/${nome}-${test.info().project.name}.png` });
 const bloco = async (page: Page) => (await page.getByTestId("bloco").innerText()).split(",").map(Number) as [number, number];
 
-async function chegar(browser: Browser, nome: string, endereco = "/") {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } = test.info().project.use;
-  const contexto = await browser.newContext({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL });
-  const page = await contexto.newPage();
-  const erros: string[] = [];
-  page.on("pageerror", (erro) => erros.push(erro.message));
-  await page.goto(endereco);
-  await page.getByLabel("Seu nome").fill(nome);
-  await page.getByRole("button", { name: "Entrar no vale" }).click();
-  await expect(page.getByTestId("bloco")).toBeVisible();
-  return { page, erros, contexto };
+/** Conta, personagem e mundo, já andando. */
+async function chegar(browser: Browser, nome: string, endereco = "") {
+  const aparelho = await comPersonagem(browser, nome, endereco);
+  await chegarNoVale(aparelho.page);
+  return aparelho;
 }
 
 /** Sai como quem fecha a aba; fechar o contexto direto seria uma queda de internet. */
@@ -37,9 +32,9 @@ test("duas pessoas se veem e conversam", async ({ browser }) => {
   const beto = await chegar(browser, "Beto");
   await expect(ana.page.getByTestId("pessoas")).toContainText("2 pessoas");
   await dizer(beto.page, "Oi, Ana! Vamos ver a cachoeira?");
-  await expect(ana.page.getByRole("log")).toContainText("Beto: Oi, Ana! Vamos ver a cachoeira?");
+  await expect(ana.page.getByRole("log")).toContainText(`${beto.nome}: Oi, Ana! Vamos ver a cachoeira?`);
   await dizer(ana.page, "Bora");
-  await expect(beto.page.getByRole("log")).toContainText("Ana: Bora");
+  await expect(beto.page.getByRole("log")).toContainText(`${ana.nome}: Bora`);
   await ana.page.waitForTimeout(700);
   await foto(ana.page, "conversa");
 
@@ -64,18 +59,6 @@ test("escrever não faz o personagem andar nem abre menus", async ({ browser }) 
   await expect(async () => expect((await bloco(page))[0]).toBeGreaterThan(antes[0] + 1)).toPass({ timeout: 8000 });
   await page.keyboard.up("KeyD");
   await contexto.close();
-});
-
-test("nome impossível é recusado com explicação, e o nome bom fica guardado", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Seu nome").fill("7");
-  await page.getByRole("button", { name: "Entrar no vale" }).click();
-  await expect(page.getByRole("alert")).toContainText("pelo menos uma letra");
-  await page.getByLabel("Seu nome").fill("Zé d'Água");
-  await page.getByRole("button", { name: "Entrar no vale" }).click();
-  await expect(page.getByTestId("bloco")).toBeVisible();
-  await page.goto("/");
-  await expect(page.getByLabel("Seu nome")).toHaveValue("Zé d'Água");
 });
 
 test("a internet cai e a pessoa volta para o mesmo lugar", async ({ browser }) => {

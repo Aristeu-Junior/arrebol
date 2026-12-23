@@ -1,4 +1,4 @@
-import { acharCaminho, type Aparencia, BLOCO, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, limparAparencia, OPCOES, type Ponto, RACAS, TRAJES } from "@arrebol/shared";
+import { acharCaminho, BLOCO, type Ponto, sortearAparencia } from "@arrebol/shared";
 import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
 
 const FALAS = [
@@ -9,21 +9,6 @@ const QUADRO_MS = 1000 / 30;
 const LONGE = 14 * BLOCO;
 
 const um = <T>(lista: readonly T[]): T => lista[Math.floor(Math.random() * lista.length)] as T;
-const chaves = (objeto: object) => Object.keys(objeto);
-
-export function roupaAoAcaso(): Aparencia {
-  const raca = um(chaves(RACAS)) as keyof typeof RACAS;
-  return limparAparencia({
-    ...um(Object.values(TRAJES)).traje,
-    raca,
-    corpo: um(chaves(CORPOS)),
-    pele: um(RACAS[raca].peles),
-    cabelo: um(chaves(OPCOES.cabelo)),
-    corDoCabelo: um(CORES_DE_CABELO),
-    corDoTecido: um(CORES_DE_TECIDO),
-  });
-}
-
 /** Um jogador de mentira: escolhe um lugar, vai até lá, descansa, às vezes fala. */
 export class Robo {
   readonly vale: ConexaoDoVale;
@@ -44,7 +29,7 @@ export class Robo {
   }
 
   async entrar() {
-    await this.vale.entrar({ tipo: "visitante", aparencia: roupaAoAcaso() });
+    await this.vale.entrar({ tipo: "visitante", aparencia: sortearAparencia() });
     let antes = performance.now();
     this.relogio = setInterval(() => {
       const agora = performance.now();

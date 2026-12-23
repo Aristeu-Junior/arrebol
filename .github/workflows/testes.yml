@@ -15,7 +15,15 @@ concurrency:
 jobs:
   testes:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      # Os testes locais usam um Postgres embutido; aqui eles rodam no de verdade, como no ar.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +33,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+        env:
+          BANCO_DE_TESTE: postgres://postgres@localhost:5432/postgres
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -36,3 +46,26 @@ jobs:
             test-results/
             playwright-report/
           retention-days: 7
+
+  # A cópia diária só roda na main e com os segredos; aqui se prova que o roteiro dela funciona.
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: postgres:18
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres@postgres:5432/postgres
+      SENHA_DA_COPIA: só para o teste
+    steps:
+      - run: apt-get update -qq && apt-get install -yqq gnupg ca-certificates git >/dev/null
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          psql "$DATABASE_URL" -qc "create schema arrebol; create table arrebol.contas as select 1 as id; create table arrebol.personagens as select generate_series(1, 3) as id"
+          ferramentas/copia/copiar.sh copias | tee saida
+          grep -q "1 contas e 3 personagens" saida

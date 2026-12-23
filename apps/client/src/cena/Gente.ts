@@ -8,6 +8,8 @@ import { Personagem } from "./Personagem.ts";
 const PROFUNDIDADE = { nome: 1_100_000, balao: 1_200_000 } as const;
 const ALTURA_DO_NOME = 48;
 const COR_DO_NOME = "#ffeccf";
+const COR_DO_VISITANTE = "#bda3bb";
+const corDe = (visto: OutroNaTela) => (visto.visitante ? COR_DO_VISITANTE : COR_DO_NOME);
 const MARGEM_DO_BALAO = 3;
 
 let numero = 0;
@@ -73,7 +75,7 @@ export class Gente {
     for (const [id, visto] of vistos) {
       const vizinho = this.vizinhos.get(id) ?? this.receber(id, visto);
       if (visto.aparencia !== vizinho.vestida) this.vestir(vizinho, visto.aparencia);
-      if (visto.nome !== vizinho.comoSeChama) this.batizar(vizinho, visto.nome);
+      if (visto.nome !== vizinho.comoSeChama) this.batizar(vizinho, visto);
       const { x, y, direcao, andando } = visto.pose;
       vizinho.personagem.atualizar({ x, y }, direcao, andando, tempo);
       vizinho.nome.por({ x, y: y - ALTURA_DO_NOME });
@@ -94,7 +96,7 @@ export class Gente {
 
   private receber(id: string, visto: OutroNaTela): Vizinho {
     const personagem = new Personagem(this.cena);
-    const nome = new Letreiro(this.cena, desenharNome(visto.nome, COR_DO_NOME), PROFUNDIDADE.nome);
+    const nome = new Letreiro(this.cena, desenharNome(visto.nome, corDe(visto)), PROFUNDIDADE.nome);
     const vizinho = { personagem, nome, comoSeChama: visto.nome, vestida: "" };
     this.vizinhos.set(id, vizinho);
     return vizinho;
@@ -111,10 +113,10 @@ export class Gente {
     });
   }
 
-  private batizar(vizinho: Vizinho, nome: string) {
+  private batizar(vizinho: Vizinho, visto: OutroNaTela) {
     vizinho.nome.destruir();
-    vizinho.nome = new Letreiro(this.cena, desenharNome(nome, COR_DO_NOME), PROFUNDIDADE.nome);
-    vizinho.comoSeChama = nome;
+    vizinho.nome = new Letreiro(this.cena, desenharNome(visto.nome, corDe(visto)), PROFUNDIDADE.nome);
+    vizinho.comoSeChama = visto.nome;
   }
 
   private tirar(id: string, { personagem, nome }: Vizinho) {

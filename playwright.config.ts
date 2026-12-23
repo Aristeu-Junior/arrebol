@@ -17,7 +17,7 @@ export default defineConfig({
   webServer: {
     command: "node apps/server/dist/index.js",
     url: `http://localhost:${PORTA}/api/status`,
-    env: { PORT: String(PORTA) },
+    env: { PORT: String(PORTA), BANCO_EMBUTIDO: "memoria" },
     reuseExistingServer: false,
   },
 });

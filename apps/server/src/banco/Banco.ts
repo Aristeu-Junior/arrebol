@@ -26,7 +26,8 @@ export function bancoPostgres(endereco: string): Banco {
     // Sem conexões paradas, o banco gratuito pode dormir quando ninguém joga.
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 15_000,
-    statement_timeout: 15_000,
+    // Contado aqui e não no banco: os intermediários de conexão recusam limites pedidos na abertura.
+    query_timeout: 15_000,
   });
   // O banco pode fechar uma conexão parada a qualquer momento; sem isto, o servidor inteiro cairia junto.
   piscina.on("error", (erro) => console.warn("Uma conexão parada com o banco se fechou.", erro.message));

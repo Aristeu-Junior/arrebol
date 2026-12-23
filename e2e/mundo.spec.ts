@@ -11,7 +11,7 @@ function vigiarErros(page: Page): string[] {
 
 async function entrar(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Entrar no vale" }).click();
+  await page.getByRole("button", { name: "Jogar sem conta" }).click();
   await expect(page.getByTestId("bloco")).toBeVisible();
   await expect(page.getByTestId("bloco")).not.toHaveText("0, 0");
 }
@@ -72,8 +72,8 @@ test("mudar o tamanho da janela não tira o personagem do lugar", async ({ page 
   await page.waitForTimeout(900);
   expect(await bloco(page)).toEqual(antes);
   await page.getByRole("button", { name: "Sair" }).click();
-  await expect(page.getByRole("button", { name: "Entrar no vale" })).toBeEnabled();
-  await page.getByRole("button", { name: "Entrar no vale" }).click();
+  await expect(page.getByRole("button", { name: "Jogar sem conta" })).toBeEnabled();
+  await page.getByRole("button", { name: "Jogar sem conta" }).click();
   await expect(page.getByTestId("bloco")).toBeVisible();
   expect(erros).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, codificarAparencia, decodificarAparencia, limparAparencia, RACAS, TRAJES } from "./index.ts";
+import { APARENCIA_PADRAO, codificarAparencia, decodificarAparencia, limparAparencia, sortearAparencia, RACAS, TRAJES } from "./index.ts";
 
 describe("limparAparencia", () => {
   it("devolve o padrão para lixo", () => {
@@ -40,4 +40,10 @@ describe("aparência na rede", () => {
   it("transforma lixo no padrão", () => {
     for (const lixo of [null, 7, "", "a.b.c", "x".repeat(5000)]) expect(decodificarAparencia(lixo)).toEqual(APARENCIA_PADRAO);
   });
+});
+
+it("o sorteio usa todas as raças e nunca sai algo inválido", () => {
+  const sorteadas = Array.from({ length: 200 }, () => sortearAparencia());
+  expect(new Set(sorteadas.map((a) => a.raca)).size).toBe(Object.keys(RACAS).length);
+  for (const a of sorteadas) expect(limparAparencia(a)).toEqual(a);
 });

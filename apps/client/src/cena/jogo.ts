@@ -1,7 +1,8 @@
 import * as Phaser from "phaser";
-import { ERRO_VERSAO } from "@arrebol/shared";
-import { anotarNaConversa, jogo as estado } from "../jogo/estado.ts";
-import type { ConexaoDoVale } from "../rede/vale.ts";
+import { decodificarAparencia, ERRO_VERSAO } from "@arrebol/shared";
+import { anotarNaConversa, jogo as estado, roupaDeVisitante } from "../jogo/estado.ts";
+import { atualizarConta } from "../rede/conta.ts";
+import type { ConexaoDoVale, Ingresso } from "../rede/vale.ts";
 import { Mundo } from "./Mundo.ts";
 import { COR_DE_FUNDO, TelaDeTitulo } from "./TelaDeTitulo.ts";
 import { enquadrar, type Medida, NO_MUNDO, NO_TITULO } from "./zoom.ts";
@@ -57,6 +58,8 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
       ajustar();
       phaser.scene.stop("mundo");
       phaser.scene.start("titulo");
+      // O servidor guarda o personagem logo depois da saída; um instante e a lista já vem certa.
+      setTimeout(() => void atualizarConta(), 600);
     }
     estado.mudar({ tela: "titulo", painel: "nenhum", lugar: null, voltando: false, conversa: [], erro });
   };
@@ -79,21 +82,24 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
   });
 
   return {
-    async entrar() {
-      const { tela, nome, aparencia } = estado.ler();
-      if (tela !== "titulo") return;
-      estado.mudar({ tela: "carregando", erro: null });
+    async entrar(ingresso: Ingresso) {
+      if (estado.ler().tela !== "titulo") return;
+      const visitante = ingresso.tipo === "visitante";
+      estado.mudar({ tela: "carregando", erro: null, visitante, ...(visitante ? { aparencia: roupaDeVisitante() } : {}) });
       try {
-        await vale.entrar(nome, aparencia);
+        await vale.entrar(ingresso);
       } catch (erro) {
         console.warn("Não entrou no vale.", erro);
         mostrarTitulo(
           (erro as { code?: number }).code === ERRO_VERSAO
             ? "Saiu uma versão nova do jogo. Recarregue a página para continuar."
-            : "O servidor não abriu a porta do vale. Tente de novo em alguns segundos.",
+            : (erro as { definitivo?: boolean }).definitivo
+              ? (erro as Error).message
+              : "O servidor não abriu a porta do vale. Tente de novo em alguns segundos.",
         );
         return;
       }
+      if (!visitante) estado.mudar({ aparencia: decodificarAparencia(vale.aparencia) });
       medida = NO_MUNDO;
       ajustar();
       phaser.scene.stop("titulo");

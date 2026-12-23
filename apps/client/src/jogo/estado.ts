@@ -1,8 +1,7 @@
-import { type Aparencia, type Fala, limparAparencia, limparNome } from "@arrebol/shared";
+import { type Aparencia, type Fala, limparAparencia, type RespostaDaConta } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 const CHAVE = "arrebol.aparencia";
-const CHAVE_DO_NOME = "arrebol.nome";
 const FALAS_GUARDADAS = 60;
 
 function lerAparencia(): Aparencia {
@@ -11,14 +10,6 @@ function lerAparencia(): Aparencia {
   } catch {
     // Navegador sem armazenamento, ou dado estragado: começa do padrão.
     return limparAparencia(null);
-  }
-}
-
-function lerNome(): string {
-  try {
-    return limparNome(localStorage.getItem(CHAVE_DO_NOME)) ?? "";
-  } catch {
-    return "";
   }
 }
 
@@ -32,7 +23,12 @@ export interface LinhaDaConversa {
 
 export interface EstadoDoJogo {
   tela: "titulo" | "carregando" | "mundo";
-  nome: string;
+  /** null enquanto o servidor não respondeu quem é a pessoa. */
+  conta: RespostaDaConta | null;
+  /** Código de resgate recém-criado, até a pessoa dizer que guardou. */
+  codigo: string | null;
+  /** Está no vale sem conta: nada fica guardado no servidor. */
+  visitante: boolean;
   aparencia: Aparencia;
   conversa: readonly LinhaDaConversa[];
   /** Quantas pessoas estão neste vale. */
@@ -49,7 +45,9 @@ export interface EstadoDoJogo {
 
 export const jogo = criarLoja<EstadoDoJogo>({
   tela: "titulo",
-  nome: lerNome(),
+  conta: null,
+  codigo: null,
+  visitante: true,
   aparencia: lerAparencia(),
   conversa: [],
   pessoas: 1,
@@ -61,10 +59,11 @@ export const jogo = criarLoja<EstadoDoJogo>({
   erro: null,
 });
 
-/** Até a fase 4 trazer as contas, a aparência fica guardada neste navegador. */
+/** A roupa do personagem vai para o servidor pela conexão; a do visitante fica neste navegador. */
 export function vestir(mudanca: Partial<Aparencia>) {
   const aparencia = limparAparencia({ ...jogo.ler().aparencia, ...mudanca });
   jogo.mudar({ aparencia });
+  if (!jogo.ler().visitante) return;
   try {
     localStorage.setItem(CHAVE, JSON.stringify(aparencia));
   } catch {
@@ -72,15 +71,8 @@ export function vestir(mudanca: Partial<Aparencia>) {
   }
 }
 
-/** Guarda o nome para a próxima visita. Contas de verdade chegam na fase 4. */
-export function chamarSe(nome: string) {
-  jogo.mudar({ nome });
-  try {
-    localStorage.setItem(CHAVE_DO_NOME, nome);
-  } catch {
-    // Sem armazenamento, o nome vale só até fechar a página.
-  }
-}
+/** Volta à roupa de visitante guardada neste navegador. */
+export const roupaDeVisitante = lerAparencia;
 
 let numero = 0;
 export function anotarNaConversa(linha: Pick<Fala, "texto"> & { nome: string | null; minha?: boolean }) {
