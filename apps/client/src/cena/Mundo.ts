@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidade, fichaDe, invulneravel, kitDaClasse, MARCAS, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
@@ -100,7 +100,7 @@ export class Mundo extends Phaser.Scene {
     this.game.events.on("agir", pedir);
     this.vale.aoAgir = (acerto) => {
       if (acerto.fase === "comeco") {
-        this.heroi.golpear(acerto.qual, acerto.classe, performance.now(), this.vale.eu?.corpo.ritmo);
+        this.heroi.golpear(acerto.qual, acerto.habilidade, performance.now(), this.vale.eu?.corpo.ritmo);
         if (acerto.qual < ESPACOS) jogo.mudar({ jaLutou: true });
       }
       this.efeitos.meuGolpe(acerto);
@@ -200,7 +200,7 @@ export class Mundo extends Phaser.Scene {
 
   private acontecer(evento: Evento) {
     const agora = performance.now();
-    if (evento.t === "golpe" && evento.de !== this.vale.id) this.gente?.golpear(evento.de, evento.qual, evento.classe);
+    if (evento.t === "golpe" && evento.de !== this.vale.id) this.gente?.golpear(evento.de, evento.qual, evento.habilidade);
     if (evento.t === "dano") {
       const emMim = evento.em === this.vale.id;
       const onde = emMim ? this.posicao : (this.bichos.onde(evento.em) ?? this.gente?.onde(evento.em) ?? evento);
@@ -255,8 +255,8 @@ export class Mundo extends Phaser.Scene {
       this.controles.alvo = null;
       this.ultimoAlvo = null;
     }
-    const recargas = kitDaClasse(corpo.classe).map((nome, i) => {
-      const falta = Math.min(1, (corpo.recargas[i] ?? 0) / (habilidade(nome).recarga * corpo.presteza));
+    const recargas = corpo.barra.map((_, i) => {
+      const falta = Math.min(1, (corpo.recargas[i] ?? 0) / ((habilidadeDoCorpo(corpo, i)?.recarga ?? 1) * corpo.presteza));
       // Em degraus, para a tela só redesenhar quando algo muda de verdade.
       return i === 0 ? 0 : Math.ceil(falta * 24) / 24;
     });

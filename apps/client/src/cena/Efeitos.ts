@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import {
-  type Acerto, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, kitDaClasse, MARCAS, type NomeDeHabilidade,
+  type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, MARCAS, type NomeDeHabilidade,
   type Ponto, PULO, rumo, rumosDoTiro, voo,
 } from "@arrebol/shared";
 import { carimbar } from "../arte/carimbos.ts";
@@ -11,7 +11,7 @@ import { ajustes } from "../jogo/ajustes.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
 import type { Ameaca } from "./Bichos.ts";
 import {
-  abencoado, almas, anel, type Camadas, derrota, desenharQueda, escapou, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
+  abencoado, almas, anel, BRILHAM, type Camadas, derrota, desenharCampo, desenharQueda, desenharTiro, escapou, espinhos, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
 } from "./golpes.ts";
 import type { Luz } from "./Penumbra.ts";
 
@@ -50,17 +50,19 @@ interface Tiro {
   elemento: Elemento;
   /** Vazio nos tiros de inimigo. */
   habilidade?: NomeDeHabilidade | undefined;
+  /** Cor do caminho de quem atirou. */
+  tom?: number | undefined;
   /** No relógio de quem o anima: o da página, para os próprios; o do servidor, para os outros. */
   inicio: number;
   meu: boolean;
   amigo: boolean;
 }
 
-/** Armadilha ou chão sagrado, até acabar ou alguém pisar. */
+/** Armadilha, chão sagrado, nuvem: até acabar ou alguém pisar. */
 interface Campo {
   id: string;
   onde: Ponto;
-  tipo: "armadilha" | "campo";
+  habilidade: NomeDeHabilidade;
   raio: number;
   inicio: number;
   fim: number;
@@ -68,6 +70,7 @@ interface Campo {
 
 interface Raio {
   pontos: Ponto[];
+  cor: number;
   inicio: number;
 }
 
@@ -167,12 +170,12 @@ export class Efeitos {
   }
 
   /** O próprio golpe aparece na hora; o servidor só confirma o dano. */
-  meuGolpe({ fase, qual, classe, mira, de }: Acerto) {
+  meuGolpe({ fase, qual, habilidade: nome, mira, de }: Acerto) {
     const aqui = { ...this.eu };
     if (qual >= ESPACOS) return this.som(qual === ESQUIVA ? "esquiva" : "pulo", aqui);
-    const nome = kitDaClasse(classe)[qual];
     if (!nome) return;
-    const h = habilidade(nome);
+    const { classe, caminhos } = this.vale.ficha;
+    const h = habilidadeDe(classe, caminhos, nome);
     if (fase === "acerto") this.mostrarGolpe(nome, h, aqui, mira, de, this.vale.id ?? "");
   }
 
@@ -187,6 +190,12 @@ export class Efeitos {
     return () => this.vale.verOutros(performance.now()).get(id)?.pose ?? senao;
   }
 
+  /** Cor do caminho da árvore de alguém, para o golpe comum dizer de longe quem ele é. */
+  private tomDe(quem: string): number | undefined {
+    const { classe, caminho } = (quem === this.vale.id ? this.vale.minha : this.vale.verOutros(performance.now()).get(quem)) ?? { classe: "guardiao", caminho: 0 };
+    return ARVORES[classe][caminho - 1]?.cor;
+  }
+
   private mostrarGolpe(nome: NomeDeHabilidade, h: Habilidade, aqui: Ponto, mira: Ponto, de: Ponto, quem: string) {
     const { alcance, elemento } = h;
     const meu = quem === this.vale.id;
@@ -196,14 +205,15 @@ export class Efeitos {
     // O que cai do céu só faz o próprio som quando chega ao chão.
     this.som(!queda && temSom(nome) ? nome : comum, aqui, meu ? 1 : 0.35);
     this.vez += 1;
-    this.fazer(gestoDe(nome, { aqui, de, mira, segue: this.seguir(quem, aqui), vez: this.vez }), meu);
+    const tom = this.tomDe(quem);
+    this.fazer(gestoDe(nome, { aqui, de, mira, segue: this.seguir(quem, aqui), vez: this.vez, ...(tom ? { tom } : {}) }), meu);
     // Os tiros e as quedas dos outros chegam pelo servidor, com a distância certa.
     if (!meu) return;
     if (alcance.tipo === "projetil") {
       for (const { x, y } of rumosDoTiro(mira, alcance.quantos, alcance.leque)) {
         this.tiros.push({
           habilidade: nome, id: null, origem: aqui, vx: x * alcance.velocidade, vy: y * alcance.velocidade, distancia: voo(this.vale.mapa, aqui, { x, y }, alcance.distancia),
-          elemento, inicio: agora, meu: true, amigo: true,
+          elemento, inicio: agora, meu: true, amigo: true, tom,
         });
       }
     } else if (alcance.tipo === "alvo") {
@@ -235,7 +245,7 @@ export class Efeitos {
         if (e.de === vale.id) return;
         if (e.qual === PULO) return;
         if (e.qual === ESQUIVA) return this.som("esquiva", onde, 0.5);
-        const nome = kitDaClasse(e.classe)[e.qual];
+        const nome = e.habilidade;
         if (!nome) return;
         const h = habilidade(nome);
         const mira = { x: e.mx, y: e.my };
@@ -273,7 +283,7 @@ export class Efeitos {
         const meu = e.de === vale.id ? this.tiros.find((t) => t.meu && t.id === null) : undefined;
         if (meu) meu.id = e.id;
         else if (e.de !== vale.id) {
-          this.tiros.push({ habilidade: e.habilidade, id: e.id, origem: onde, vx: e.vx, vy: e.vy, distancia: e.distancia, elemento: e.elemento, inicio: e.inicio, meu: false, amigo: e.amigo });
+          this.tiros.push({ habilidade: e.habilidade, id: e.id, origem: onde, vx: e.vx, vy: e.vy, distancia: e.distancia, elemento: e.elemento, inicio: e.inicio, meu: false, amigo: e.amigo, tom: e.amigo ? this.tomDe(e.de) : undefined });
           if (!e.amigo) this.som("magia", onde, 0.7);
         }
         return;
@@ -310,12 +320,23 @@ export class Efeitos {
         return;
       }
       case "corrente":
-        this.raios.push({ pontos: e.pontos, inicio: performance.now() });
-        this.som("raio", onde);
+        this.raios.push({ pontos: e.pontos, inicio: performance.now(), cor: e.habilidade === "praga" ? 0xb98aff : 0xffe45e });
+        if (e.habilidade !== "praga") this.som("raio", onde);
         return;
       case "campo":
-        this.campos.push({ id: e.id, onde, tipo: e.tipo, raio: e.raio, inicio: e.inicio, fim: e.fim });
+        this.campos.push({ id: e.id, onde, habilidade: e.habilidade, raio: e.raio, inicio: e.inicio, fim: e.fim });
         return;
+      case "devolveu":
+        this.fazer(espinhos(this.seguir(e.de, onde), onde), e.de === vale.id);
+        if (e.de === vale.id) this.ensinar("Devolveu!", "#ffa05a", { x: e.x, y: e.y - 28 });
+        return;
+      case "explodiu": {
+        const meu = e.de === vale.id;
+        this.fazer(impactoDaQueda(e.habilidade, onde, e.raio), meu);
+        this.som("explosao", onde, meu ? 0.8 : 0.3);
+        if (meu) this.tremer(2);
+        return;
+      }
       case "experiencia":
         this.fazer(almas(onde, () => this.heroi), true, 180);
         this.cena.time.delayedCall(820, () => {
@@ -580,39 +601,14 @@ export class Efeitos {
   private desenharCampos() {
     const la = this.vale.agoraLa();
     this.campos = this.campos.filter((c) => la < c.fim);
-    const g = this.chao;
-    for (const { onde: { x, y }, tipo, raio, inicio, fim } of this.campos) {
-      const [cx, cy] = [Math.round(x), Math.round(y)];
-      if (tipo === "armadilha") {
-        // Duas arcadas de dentes abertas.
-        g.fillStyle(0x17112b, 0.5).fillEllipse(cx, cy, 30, 16);
-        g.lineStyle(2, 0x8d93ab, 1).strokeEllipse(cx, cy, 26, 12);
-        for (let i = 0; i < 8; i++) {
-          const a = (i / 8) * Math.PI * 2 + 0.2;
-          const [dx, dy] = [Math.cos(a) * 13, Math.sin(a) * 6];
-          g.fillStyle(0xdfe3ee, 1).fillTriangle(cx + dx - 2, cy + dy, cx + dx + 2, cy + dy, cx + dx * 0.7, cy + dy * 0.7 - 6);
-        }
-        g.fillStyle(0xe6b85c, 1).fillRect(cx - 2, cy - 2, 4, 3);
-        continue;
-      }
-      const falta = (fim - la) / (fim - inicio);
-      const pulso = this.calmo ? 0.5 : (la % 1000) / 1000;
-      g.fillStyle(0xfff3a8, 0.16).fillCircle(cx, cy, raio);
-      g.lineStyle(2, 0xffd84a, 0.9).strokeCircle(cx, cy, raio);
-      // Uma onda a cada batida do chão, e o anel de dentro mostra quanto tempo resta.
-      g.lineStyle(1, 0xfffbe0, 1 - pulso).strokeCircle(cx, cy, raio * pulso);
-      g.lineStyle(3, 0xffd84a, 0.8).beginPath();
-      g.arc(cx, cy, raio * 0.55, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * falta);
-      g.strokePath();
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
-        g.fillStyle(0xffd84a, 0.9).fillRect(Math.round(cx + Math.cos(a) * raio * 0.78) - 2, Math.round(cy + Math.sin(a) * raio * 0.78) - 2, 4, 4);
-      }
+    const camadas = { chao: this.chao, ar: this.brilho };
+    for (const { onde, habilidade: nome, raio, inicio, fim } of this.campos) {
+      desenharCampo(camadas, nome, onde, raio, Math.min(1, (fim - la) / (fim - inicio)), this.calmo ? 300 : la);
     }
   }
 
   private desenharRaios(agora: number) {
-    this.raios = this.raios.filter(({ pontos, inicio }) => {
+    this.raios = this.raios.filter(({ pontos, inicio, cor }) => {
       const t = (agora - inicio) / RAIO_MS;
       if (t >= 1) return false;
       for (let i = 1; i < pontos.length; i++) {
@@ -627,7 +623,7 @@ export class Efeitos {
             Math.round(a.x + ((b.x - a.x) * k) / passos + (Math.random() - 0.5) * solta), Math.round(a.y - 20 + ((b.y - a.y) * k) / passos + (Math.random() - 0.5) * solta),
           );
         });
-        this.brilho.lineStyle(5, 0xffe45e, 0.35 * (1 - t)).strokePoints(linha);
+        this.brilho.lineStyle(5, cor, 0.5 * (1 - t)).strokePoints(linha);
         this.brilho.lineStyle(2, 0xfffbe0, 1 - t * 0.6).strokePoints(linha);
       }
       return true;
@@ -695,11 +691,10 @@ export class Efeitos {
       const cor = COR_DO_ELEMENTO[tiro.elemento];
       const g = tiro.meu || !tiro.amigo ? this.brilho : this.deOutros.ar;
       const nome = tiro.habilidade;
-      const atras = (d: number, lado = 0): Ponto => ({ x: x - dx * d - dy * lado, y: y - dy * d + dx * lado });
       if (!nome) {
         // Tiro de inimigo: bola de fogo com um anel cor de perigo, e a sombra no chão para medir onde passa.
         const pulso = Math.floor(agora / 70) % 2;
-        for (const d of [26, 19, 12]) carimbar(g, "chama", atras(d).x, atras(d).y, cor, 0.9 - d / 40, 1, 0xfff3a8);
+        for (const d of [26, 19, 12]) carimbar(g, "chama", x - dx * d, y - dy * d, cor, 0.9 - d / 40, 1, 0xfff3a8);
         g.fillStyle(PERIGO, 1).fillCircle(x, y, 8 + pulso);
         g.fillStyle(cor, 1).fillCircle(x, y, 6);
         g.fillStyle(0xfffbe0, 1).fillCircle(x, y, 3);
@@ -707,42 +702,8 @@ export class Efeitos {
         luzes.push({ x, y, raio: 46, cor: "fogo", fase: 0 });
         return true;
       }
-      if (nome === "flecha" || nome === "salto-de-tres-flechas" || nome === "flecha-de-gelo") {
-        const gelo = nome === "flecha-de-gelo";
-        g.lineStyle(2, 0x7a4a25, 1).lineBetween(atras(16).x, atras(16).y, x, y);
-        for (const lado of [-3, 3]) g.lineStyle(2, gelo ? 0xbfeaff : nome === "flecha" ? 0xe6e2da : 0xffd84a, 1).lineBetween(atras(19, lado).x, atras(19, lado).y, atras(14).x, atras(14).y);
-        risco(g, atras(8), { x: x + dx * 3, y: y + dy * 3 }, gelo ? 5 : 3, gelo ? 0x7fd4ff : 0xe6e2da, 1);
-        risco(g, atras(54), atras(16), gelo ? 3 : 2, gelo ? 0x7fd4ff : 0xffffff, 0.4);
-        if (gelo) for (const [i, d] of [22, 34, 46].entries()) carimbar(g, "floco", atras(d, i % 2 ? 4 : -4).x, atras(d, i % 2 ? 4 : -4).y, 0xbfeaff, 0.9 - i * 0.25);
-      } else if (nome === "lanca-de-gelo") {
-        risco(g, atras(40), { x: x + dx * 8, y: y + dy * 8 }, 8, 0x4fa8e0, 1);
-        risco(g, atras(32), { x: x + dx * 6, y: y + dy * 6 }, 4, 0xe8f8ff, 1);
-        for (const [i, d] of [38, 54, 70].entries()) carimbar(g, "floco", atras(d, i % 2 ? 7 : -7).x, atras(d, i % 2 ? 7 : -7).y, 0x9fdcff, 0.9 - i * 0.25);
-      } else if (nome === "lanca-de-luz") {
-        risco(g, atras(64), { x: x + dx * 8, y: y + dy * 8 }, 6, 0xffd84a, 0.9);
-        risco(g, atras(46), { x: x + dx * 8, y: y + dy * 8 }, 3, 0xffffff, 1);
-        for (const lado of [-1, 1]) risco(g, atras(20, lado * 11), atras(4), 2, 0xfff3a8, 0.9);
-        luzes.push({ x, y, raio: 54, cor: "fogo", fase: 0 });
-      } else if (nome === "leque-de-facas") {
-        // Gira enquanto voa.
-        const a = agora / 45;
-        const ponta = { x: x + Math.cos(a) * 9, y: y + Math.sin(a) * 9 };
-        risco(g, { x: x - Math.cos(a) * 3, y: y - Math.sin(a) * 3 }, ponta, 3, 0xe8edff, 1);
-        g.lineStyle(3, 0x8a3b2a, 1).lineBetween(x - Math.cos(a) * 3, y - Math.sin(a) * 3, x - Math.cos(a) * 7, y - Math.sin(a) * 7);
-        risco(g, atras(26), atras(6), 2, 0xffffff, 0.35);
-      } else if (nome === "nota") {
-        const pulo = Math.round(Math.sin(agora / 60) * 4);
-        for (const [i, d] of [16, 28].entries()) carimbar(g, "nota", atras(d).x, atras(d).y - pulo, 0xf59ae0, 0.5 - i * 0.2);
-        carimbar(g, "notas", x + 1, y + pulo + 1, 0x17112b, 0.9, 2, 0x17112b);
-        carimbar(g, "notas", x, y + pulo, 0xf59ae0, 1, 2);
-      } else {
-        // Faísca: um zigue-zague que muda a cada quadro.
-        const linha = [0, 7, 14, 21, 28].map((d, i) => atras(d - 4, i === 0 ? 0 : (Math.random() - 0.5) * 13)).map((p) => new Phaser.Math.Vector2(Math.round(p.x), Math.round(p.y)));
-        g.lineStyle(4, 0xffe45e, 0.6).strokePoints(linha);
-        g.lineStyle(2, 0xffffff, 1).strokePoints(linha);
-        carimbar(g, "brilho", x, y, 0xffe45e, 1);
-        luzes.push({ x, y, raio: 40, cor: "fogo", fase: 0 });
-      }
+      desenharTiro(g, nome, { x, y }, { x: dx, y: dy }, agora, segundos * velocidade, tiro.tom);
+      if (BRILHAM.includes(nome)) luzes.push({ x, y, raio: 48, cor: "fogo", fase: 0 });
       return true;
     });
     return luzes;

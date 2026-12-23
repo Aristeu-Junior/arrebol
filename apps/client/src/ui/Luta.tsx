@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidade, kitDaClasse, MARCAS, NIVEL_DO_ESPACO, PULO, vidaDoBicho,
+  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidadeDe, MARCAS, NIVEL_DO_ESPACO, PULO, vidaDoBicho,
 } from "@arrebol/shared";
 import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import type { NomeDeIcone } from "../arte/icones.ts";
@@ -122,7 +122,7 @@ function Efeito({ nome, segundos, cor, ruim, descricao }: { nome: string; segund
 
 /** Vida, fôlego, habilidades e alvo. */
 export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) => void }) {
-  const { vida, vidaMaxima, escudo, folego, classe, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm, derrubadoPor } = useSyncExternalStore(luta.ouvir, luta.ler);
+  const { vida, vidaMaxima, escudo, folego, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm, derrubadoPor } = useSyncExternalStore(luta.ouvir, luta.ler);
   const falta = experienciaPara(ficha.nivel);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const tecla = (qual: number) => (qual === 0 ? "Clique" : teclaDe(ACAO_DO_ESPACO[qual] ?? "golpe", atuais));
@@ -181,8 +181,8 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
         )}
       </div>
       <div className="casas" role="toolbar" aria-label="Golpes" data-caido={levantaEm !== null}>
-        {kitDaClasse(classe).map((nome, qual) => {
-          const h = habilidade(nome);
+        {ficha.barra.map((nome, qual) => {
+          const h = habilidadeDe(ficha.classe, ficha.caminhos, nome);
           const falta = recargas[qual] ?? 0;
           return (
             <Casa key={nome} qual={qual} nome={nome} titulo={`${h.nome}. ${h.descricao}`} tecla={tecla(qual)} falta={falta}

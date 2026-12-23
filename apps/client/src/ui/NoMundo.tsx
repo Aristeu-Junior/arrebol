@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sons } from "../arte/som.ts";
-import { type Atributos, type Classe, pontosLivres, TRAJES } from "@arrebol/shared";
+import { type Atributos, type Classe, type NomeDeHabilidade, pontosLivres, talentosLivres, TRAJES } from "@arrebol/shared";
 import { comoAparece, type EstadoDoJogo, guardarVisitante, jogo, vestir, type Painel } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
@@ -50,6 +50,9 @@ export interface AcoesNoVale {
   agir: (qual: number) => void;
   distribuir: (pontos: Partial<Atributos>) => void;
   redistribuir: () => void;
+  aprender: (caminho: number) => void;
+  esquecer: () => void;
+  montarBarra: (barra: readonly NomeDeHabilidade[]) => void;
   trocarClasse: (classe: Classe) => void;
 }
 
@@ -59,7 +62,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando, ficha, visitante } = estado;
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const { lutando } = useSyncExternalStore(luta.ouvir, luta.ler);
-  const livres = pontosLivres(ficha);
+  const novidades: Partial<Record<Painel, number>> = { ficha: pontosLivres(ficha), habilidades: talentosLivres(ficha) };
   const [falando, setFalando] = useState(false);
   const [comSom, setComSom] = useState(sons.ligado);
   const alternar = (qual: Painel) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
@@ -104,7 +107,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
           {PRINCIPAIS.map(([qual, nome]) => (
             <button key={qual} type="button" aria-pressed={painel === qual} aria-label={nome} title={`${nome} (${teclaDe(qual, atuais)})`} onClick={() => alternar(qual)}>
               {nome}
-              {qual === "ficha" && livres > 0 && <span className="novidade">{livres}</span>}
+              {(novidades[qual] ?? 0) > 0 && <span className="novidade">{novidades[qual]}</span>}
             </button>
           ))}
           <button type="button" aria-pressed={falando} onClick={() => setFalando(!falando)}>
@@ -169,7 +172,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       {painel === "ajustes" && <Ajustes aoFechar={fechar} />}
       {painel === "teclas" && <Teclas aoFechar={fechar} />}
       {painel === "mapa" && <Mapa bloco={bloco} lugar={lugar} aoFechar={fechar} />}
-      {painel === "habilidades" && <Habilidades ficha={ficha} aoFechar={fechar} />}
+      {painel === "habilidades" && <Habilidades ficha={ficha} aoAprender={acoes.aprender} aoEsquecer={acoes.esquecer} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
       {painel === "ficha" && (
         <Ficha
           ficha={ficha}

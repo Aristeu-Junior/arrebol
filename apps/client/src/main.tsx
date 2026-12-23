@@ -39,6 +39,9 @@ createRoot(interfaceDoJogo).render(
       agir: (qual) => cenario?.agir(qual),
       distribuir: (pontos) => vale.distribuir(pontos),
       redistribuir: () => vale.redistribuir(),
+      aprender: (caminho) => vale.aprender(caminho),
+      esquecer: () => vale.esquecer(),
+      montarBarra: (barra) => vale.montarBarra(barra),
       trocarClasse: (classe) => vale.trocarClasse(classe),
     }}
   />,

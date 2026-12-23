@@ -1,7 +1,6 @@
 import * as Phaser from "phaser";
-import { decodificarAparencia, type Ponto } from "@arrebol/shared";
+import { decodificarAparencia, type NomeDeHabilidade, type Ponto } from "@arrebol/shared";
 import { desenharBalao, desenharNome } from "../arte/letras.ts";
-import type { Classe } from "@arrebol/shared";
 import type { ConexaoDoVale, OutroNaTela } from "../rede/vale.ts";
 import { Personagem } from "./Personagem.ts";
 
@@ -68,8 +67,8 @@ export class Gente {
     private readonly vale: ConexaoDoVale,
   ) {}
 
-  golpear(id: string, qual: number, classe: Classe) {
-    this.vizinhos.get(id)?.personagem.golpear(qual, classe, performance.now());
+  golpear(id: string, qual: number, nome: NomeDeHabilidade | null) {
+    this.vizinhos.get(id)?.personagem.golpear(qual, nome, performance.now());
   }
 
   piscar(id: string) {

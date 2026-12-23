@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CLASSES, FICHAS, type NomeDeHabilidade } from "@arrebol/shared";
-import { caiDoCeu, type Camadas, desenharQueda, gestoDe, impactoDaQueda } from "./golpes.ts";
+import { ARVORES, CLASSES, FICHAS, habilidade, type NomeDeHabilidade } from "@arrebol/shared";
+import { temSom } from "../arte/som.ts";
+import { caiDoCeu, type Camadas, desenharCampo, desenharQueda, desenharTiro, gestoDe, impactoDaQueda } from "./golpes.ts";
 
 /** Um papel que só anota o que foi desenhado. */
 function papel() {
@@ -8,7 +9,9 @@ function papel() {
   const g: unknown = new Proxy({}, { get: (_, nome) => (...a: unknown[]) => (feito.push(`${String(nome)} ${JSON.stringify(a)}`), g) });
   return { feito, camadas: { chao: g, ar: g } as Camadas };
 }
-const todas = [...new Set(CLASSES.flatMap((c) => FICHAS[c].kit))] as NomeDeHabilidade[];
+const daArvore = CLASSES.flatMap((c) => ARVORES[c].flatMap(({ talentos }) => talentos.flatMap((t) => t.abre ?? [])));
+const todas = [...new Set([...CLASSES.flatMap((c) => FICHAS[c].kit), ...daArvore])] as NomeDeHabilidade[];
+const doTipo = (tipo: string) => todas.filter((nome) => habilidade(nome).alcance.tipo === tipo);
 const cena = { aqui: { x: 100, y: 100 }, de: { x: 60, y: 100 }, mira: { x: 50, y: 0 }, segue: () => ({ x: 100, y: 100 }), vez: 0 };
 
 const desenhoDe = (nome: NomeDeHabilidade) => {
@@ -29,7 +32,40 @@ describe("golpes", () => {
       expect(vistos.get(desenho), nome).toBeUndefined();
       vistos.set(desenho, nome);
     }
-    expect(vistos.size).toBe(36);
+    expect(vistos.size).toBe(54);
+  });
+
+  it("o golpe comum muda de cor conforme o caminho", () => {
+    for (const nome of CLASSES.map((c) => FICHAS[c].kit[0] ?? "soco")) {
+      const cores = [undefined, 0x9be86a, 0xff5a6e].map((tom) => {
+        const p = papel();
+        gestoDe(nome, { ...cena, ...(tom ? { tom } : {}) })?.desenhar(p.camadas, 0.3);
+        return p.feito.join("\n");
+      });
+      expect(new Set(cores).size, nome).toBe(3);
+    }
+  });
+
+  it("cada tiro e cada área que fica no chão se distingue dos outros", () => {
+    const tiros = doTipo("projetil").map((nome) => {
+      const p = papel();
+      desenharTiro(p.camadas.ar, nome, { x: 100, y: 100 }, { x: 1, y: 0 }, 1000);
+      expect(p.feito.join(), nome).not.toContain("null");
+      return p.feito.join("\n");
+    });
+    // As três flechas do salto são flechas de ponta dourada.
+    expect(new Set(tiros).size).toBe(tiros.length);
+    const campos = [...doTipo("campo"), ...doTipo("armadilha")].map((nome) => {
+      const p = papel();
+      desenharCampo(p.camadas, nome, { x: 100, y: 100 }, 60, 0.5, 1234);
+      expect(p.feito.join(), nome).not.toContain("null");
+      return p.feito.join("\n");
+    });
+    expect(new Set(campos).size).toBe(5);
+  });
+
+  it("as habilidades da árvore têm som próprio", () => {
+    expect(daArvore.filter((nome) => !temSom(nome))).toEqual([]);
   });
 
   it("nenhum desenho pede um número quebrado ou infinito, do começo ao fim", () => {
