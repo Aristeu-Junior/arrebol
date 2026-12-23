@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  type Acao, BICHOS, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, type TipoDeBicho,
+  type Acao, BICHOS, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, SEGUNDOS_CAIDO, type TipoDeBicho, VIDA_MAXIMA,
 } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
-import { Luta, SEGUNDOS_CAIDO, VIDA_MAXIMA } from "../src/mundo/Luta.ts";
+import { Luta } from "../src/mundo/Luta.ts";
 
 const BATIDA = 50;
 const construtor = new Construtor(80, 80);

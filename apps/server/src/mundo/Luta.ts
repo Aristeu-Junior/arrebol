@@ -1,13 +1,13 @@
 import {
-  type Acerto, CELULA, celulaBloqueada, CHANCE_DE_CRITICO, corpoNovo, type Covil, dentro, type Elemento, ESQUIVA, type Evento, type Forma,
-  type Habilidade, habilidade, invulneravel, kitDaArma, type Mapa, medirDano, type Ponto, rumo, Terreno, terrenoEm, type Zona,
+  type Acerto, CHANCE_DE_CRITICO, corpoNovo, type Covil, dentro, type Elemento, ESQUIVA, type Evento, type Forma, SEGUNDOS_CAIDO,
+  type Habilidade, habilidade, invulneravel, kitDaArma, type Mapa, medirDano, type Ponto, rumo, rumosDoTiro, VIDA_MAXIMA, voo, type Zona,
 } from "@arrebol/shared";
 import type { Andarilho } from "./Andarilho.ts";
 import { Bicho, naArea, type Preparo } from "./Bicho.ts";
 import { Marcas } from "./Marcas.ts";
 
-export const VIDA_MAXIMA = 100;
-export const SEGUNDOS_CAIDO = 5;
+
+
 /** Raio dos pés de uma pessoa, para saber se um golpe pegou. */
 const RAIO_DO_HEROI = 7;
 /** Quanto no passado um golpe pode valer. Cobre uma internet ruim sem premiar quem mente. */
@@ -77,17 +77,6 @@ interface Queda {
 }
 
 const distancia = (a: Ponto, b: Ponto) => Math.hypot(a.x - b.x, a.y - b.y);
-
-/** Paredes, árvores e pedras param um tiro; água não. */
-function barraTiro(mapa: Mapa, x: number, y: number): boolean {
-  const [cx, cy] = [Math.floor(x / CELULA), Math.floor(y / CELULA)];
-  return celulaBloqueada(mapa, cx, cy) && terrenoEm(mapa, (cx + 1) >> 1, (cy + 1) >> 1) !== Terreno.Agua;
-}
-
-function voo(mapa: Mapa, origem: Ponto, { x, y }: Ponto, maximo: number): number {
-  for (let d = 10; d < maximo; d += 6) if (barraTiro(mapa, origem.x + x * d, origem.y - 4 + y * d)) return d;
-  return maximo;
-}
 
 /** Toda a luta de um mapa. Não conhece rede nem tela: recebe passos e devolve acontecimentos. */
 export class Luta {
@@ -251,11 +240,8 @@ export class Luta {
     const atraso = this.agora - instante;
 
     if (alcance.tipo === "projetil") {
-      const { quantos = 1, leque = 0, velocidade, raio, distancia: maximo } = alcance;
-      const reto = rumo(mira);
-      for (let i = 0; i < quantos; i++) {
-        const angulo = quantos > 1 ? ((i / (quantos - 1) - 0.5) * leque * Math.PI) / 180 : 0;
-        const para = { x: reto.x * Math.cos(angulo) - reto.y * Math.sin(angulo), y: reto.x * Math.sin(angulo) + reto.y * Math.cos(angulo) };
+      const { velocidade, raio, distancia: maximo } = alcance;
+      for (const para of rumosDoTiro(mira, alcance.quantos, alcance.leque)) {
         const tiro: TiroDeHeroi = {
           id: this.novoId(), origem: aqui, rumo: para, velocidade, raio, distancia: voo(this.mapa, aqui, para, maximo), inicio: this.agora, de: heroi.id,
           habilidade: h, causa, atraso, jaPegou: new Set(),

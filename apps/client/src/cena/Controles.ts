@@ -1,30 +1,56 @@
 import * as Phaser from "phaser";
-import { acharCaminho, type Mapa, type Ponto } from "@arrebol/shared";
+import { acharCaminho, type Direcao, ESQUIVA, type Mapa, type Ponto } from "@arrebol/shared";
 
 const PERTO = 3;
+/** Depois de usar as teclas de andar, o clique no chão ataca em vez de andar, por este tempo. */
+const MODO_TECLADO_MS = 6000;
+/** Distância em que a mira do toque e do teclado gruda num inimigo. */
+const ALCANCE_DA_AJUDA = 270;
+const ENTRE_CAMINHOS_MS = 280;
 
 /** Enquanto se escreve numa caixa de texto, as letras não mexem o personagem. */
 const escrevendo = () => document.activeElement instanceof HTMLInputElement;
 
-/** Junta teclado, clique e toque numa coisa só: para que lado o personagem quer ir. */
+const PARA_ONDE: Record<Direcao, Ponto> = { cima: { x: 0, y: -1 }, baixo: { x: 0, y: 1 }, esquerda: { x: -1, y: 0 }, direita: { x: 1, y: 0 } };
+
+export interface Arena {
+  /** Inimigo debaixo de um ponto do mundo. */
+  inimigoEm: (ponto: Ponto) => string | null;
+  maisPerto: (de: Ponto, alcance: number) => string | null;
+  /** Onde o inimigo está, ou null se morreu ou sumiu. */
+  onde: (id: string) => Ponto | null;
+  /** Até onde o golpe comum da arma chega. */
+  alcance: () => number;
+  agir: (qual: number, mira: Ponto) => void;
+}
+
+/** Junta teclado, clique e toque: para que lado o personagem quer ir e que golpe quer dar. */
 export class Controles {
-  private readonly teclas: Record<"cima" | "baixo" | "esquerda" | "direita", Phaser.Input.Keyboard.Key[]>;
+  /** Inimigo que a pessoa escolheu. Corre até ele e bate sozinho até ele cair ou ela fazer outra coisa. */
+  alvo: string | null = null;
+  private readonly teclas: Record<"cima" | "baixo" | "esquerda" | "direita" | "golpe", Phaser.Input.Keyboard.Key[]>;
   private caminho: Ponto[] = [];
   private melhorDistancia = Infinity;
   private semAvancar = 0;
   private ultimoPedido = 0;
-  private clicado: Ponto | null = null;
+  private ultimaTecla = -Infinity;
+  private clicado: { ponto: Ponto; direito: boolean } | null = null;
+  /** O botão está preso num ataque, e não numa caminhada. */
+  private atacando = false;
+  private direcao: Direcao = "baixo";
 
   constructor(
     private readonly cena: Phaser.Scene,
     private readonly mapa: Mapa,
+    private readonly arena: Arena,
     private readonly aoMarcar: (ponto: Ponto) => void,
   ) {
+    cena.input.mouse?.disableContextMenu();
     // Um clique rápido começa e acaba entre dois quadros: guarda o ponto para não perdê-lo.
     cena.input.on(Phaser.Input.Events.POINTER_DOWN, (ponteiro: Phaser.Input.Pointer) => {
-      this.clicado = { x: ponteiro.worldX, y: ponteiro.worldY };
+      this.clicado = { ponto: { x: ponteiro.worldX, y: ponteiro.worldY }, direito: ponteiro.rightButtonDown() };
     });
-    const { W, A, S, D, UP, DOWN, LEFT, RIGHT } = Phaser.Input.Keyboard.KeyCodes;
+    const { W, A, S, D, UP, DOWN, LEFT, RIGHT, J, ONE, TWO, THREE, Q, E, R, SPACE } = Phaser.Input.Keyboard.KeyCodes;
     const tecla = (codigo: number) => {
       const nova = cena.input.keyboard?.addKey(codigo, false);
       if (!nova) throw new Error("Teclado indisponível.");
@@ -35,46 +61,129 @@ export class Controles {
       baixo: [tecla(S), tecla(DOWN)],
       esquerda: [tecla(A), tecla(LEFT)],
       direita: [tecla(D), tecla(RIGHT)],
+      golpe: [tecla(J)],
     };
+    const acoes = [[Q, 1], [ONE, 1], [E, 2], [TWO, 2], [R, 3], [THREE, 3], [SPACE, ESQUIVA]] as const;
+    for (const [codigo, qual] of acoes) {
+      tecla(codigo).on(Phaser.Input.Keyboard.Events.DOWN, (_: unknown, evento: KeyboardEvent) => {
+        if (!escrevendo() && !evento.ctrlKey && !evento.metaKey) this.pedir(qual);
+      });
+    }
   }
+
+  private posicao: Ponto = { x: 0, y: 0 };
 
   private apertada(nome: keyof Controles["teclas"]) {
     return this.teclas[nome].some((t) => t.isDown);
   }
 
-  irPara(de: Ponto, ate: Ponto) {
-    const caminho = acharCaminho(this.mapa, de, ate);
+  /** Um golpe do kit ou a esquiva, pela tecla ou pelo botão na tela. */
+  pedir(qual: number) {
+    this.arena.agir(qual, this.mira());
+  }
+
+  /** Com mouse, mira no cursor. Com toque ou só teclado, no inimigo escolhido ou no mais perto. */
+  private mira(): Ponto {
+    const ponteiro = this.cena.input.activePointer;
+    const comMouse = !ponteiro.wasTouch && window.matchMedia("(pointer: fine)").matches && ponteiro.moveTime > 0;
+    if (comMouse) {
+      ponteiro.updateWorldPoint(this.cena.cameras.main);
+      return { x: ponteiro.worldX, y: ponteiro.worldY };
+    }
+    const id = this.alvo ?? this.arena.maisPerto(this.posicao, ALCANCE_DA_AJUDA);
+    const { x, y } = PARA_ONDE[this.direcao];
+    return (id && this.arena.onde(id)) || { x: this.posicao.x + x * 60, y: this.posicao.y + y * 60 };
+  }
+
+  private irPara(ate: Ponto, marcar = true) {
+    const caminho = acharCaminho(this.mapa, this.posicao, ate);
     this.caminho = caminho ?? [];
     this.melhorDistancia = Infinity;
     this.semAvancar = 0;
     const fim = caminho?.at(-1);
-    if (fim) this.aoMarcar(fim);
+    if (fim && marcar) this.aoMarcar(fim);
   }
 
-  ler(posicao: Ponto, tempo: number, delta: number): Ponto {
-    const teclado = escrevendo() ? { x: 0, y: 0 } : {
+  private parar() {
+    this.caminho = [];
+    this.alvo = null;
+  }
+
+  /** Lê tudo uma vez por passo e devolve para que lado andar. */
+  ler(posicao: Ponto, direcao: Direcao, tempo: number, delta: number): Ponto {
+    this.posicao = posicao;
+    this.direcao = direcao;
+    const ocupado = escrevendo();
+    const teclado = ocupado ? { x: 0, y: 0 } : {
       x: Number(this.apertada("direita")) - Number(this.apertada("esquerda")),
       y: Number(this.apertada("baixo")) - Number(this.apertada("cima")),
     };
-    if (teclado.x !== 0 || teclado.y !== 0) {
-      this.caminho = [];
-      this.clicado = null;
-      return teclado;
+    const andandoPeloTeclado = teclado.x !== 0 || teclado.y !== 0;
+    if (andandoPeloTeclado) {
+      this.ultimaTecla = tempo;
+      this.parar();
     }
+    this.lerPonteiro(tempo);
+    if (!ocupado && this.apertada("golpe")) this.arena.agir(0, this.mira());
+    if (andandoPeloTeclado) return teclado;
+    if (this.alvo) this.perseguir(this.alvo, tempo);
+    return this.seguirCaminho(delta);
+  }
 
+  private lerPonteiro(tempo: number) {
+    const ponteiro = this.cena.input.activePointer;
+    const modoTeclado = tempo - this.ultimaTecla < MODO_TECLADO_MS;
     if (this.clicado) {
-      this.irPara(posicao, this.clicado);
+      const { ponto, direito } = this.clicado;
       this.clicado = null;
       this.ultimoPedido = tempo;
+      const inimigo = this.arena.inimigoEm(ponto);
+      this.atacando = direito || modoTeclado || inimigo !== null;
+      if (direito || modoTeclado) {
+        this.caminho = [];
+        this.arena.agir(0, ponto);
+      } else if (inimigo) {
+        this.caminho = [];
+        this.alvo = inimigo;
+      } else {
+        this.parar();
+        this.irPara(ponto);
+      }
     }
-    // Segurar o botão ou o dedo faz o personagem seguir o ponteiro.
-    const ponteiro = this.cena.input.activePointer;
-    if (ponteiro.isDown && ponteiro.downElement === this.cena.game.canvas && tempo - this.ultimoPedido > 220) {
+    if (!ponteiro.isDown || ponteiro.downElement !== this.cena.game.canvas) {
+      this.atacando = false;
+      return;
+    }
+    if (this.atacando) {
+      if (this.alvo) return;
+      // Segurar o botão continua batendo para onde o ponteiro estiver.
+      ponteiro.updateWorldPoint(this.cena.cameras.main);
+      this.arena.agir(0, { x: ponteiro.worldX, y: ponteiro.worldY });
+    } else if (tempo - this.ultimoPedido > 220) {
+      // Segurar o botão ou o dedo no chão faz o personagem seguir o ponteiro.
       this.ultimoPedido = tempo;
       ponteiro.updateWorldPoint(this.cena.cameras.main);
-      this.irPara(posicao, { x: ponteiro.worldX, y: ponteiro.worldY });
+      this.irPara({ x: ponteiro.worldX, y: ponteiro.worldY });
     }
+  }
 
+  private perseguir(id: string, tempo: number) {
+    const onde = this.arena.onde(id);
+    if (!onde) {
+      this.parar();
+      return;
+    }
+    if (Math.hypot(onde.x - this.posicao.x, onde.y - this.posicao.y) <= this.arena.alcance()) {
+      this.caminho = [];
+      this.arena.agir(0, onde);
+    } else if (tempo - this.ultimoPedido > ENTRE_CAMINHOS_MS) {
+      this.ultimoPedido = tempo;
+      this.irPara(onde, false);
+    }
+  }
+
+  private seguirCaminho(delta: number): Ponto {
+    const { posicao } = this;
     while (this.caminho[0] && Math.hypot(this.caminho[0].x - posicao.x, this.caminho[0].y - posicao.y) < PERTO) {
       this.caminho.shift();
       this.melhorDistancia = Infinity;

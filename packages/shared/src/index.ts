@@ -16,6 +16,7 @@ export * from "./combate/elementos.ts";
 export * from "./combate/eventos.ts";
 export * from "./combate/formas.ts";
 export * from "./combate/habilidades.ts";
+export * from "./combate/tiros.ts";
 export * from "./conta.ts";
 export * from "./protocolo.ts";
 export * from "./rede/entrada.ts";

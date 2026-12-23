@@ -9,7 +9,7 @@ function preparar(guardar: number) {
   let montadas = 0;
   let aoMesmoTempo = 0;
   let pico = 0;
-  const vestiario = new Vestiario({
+  const vestiario = new Vestiario<Aparencia>({
     guardar,
     chaveDe: (a) => a.corDoTecido,
     montar: async (a) => {
@@ -19,7 +19,7 @@ function preparar(guardar: number) {
       aoMesmoTempo -= 1;
       if ((a.corDoTecido as string) === "falha") throw new Error("sem internet");
       guardadas.add(a.corDoTecido);
-      return { chave: a.corDoTecido, celula: 64 };
+      return { chave: a.corDoTecido, celula: 64, quadros: 1 };
     },
     jogarFora: (chave) => guardadas.delete(chave),
   });

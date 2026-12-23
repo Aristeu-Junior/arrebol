@@ -4,13 +4,13 @@ import {
   ALCANCE_DA_VOZ, BATIDA_MS, cabe, codificarAparencia, codificarCorpo, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, DIRECOES, ERRO_PASSE, ERRO_VERSAO, ESCALA_DA_POSICAO,
   ESTADOS_DO_BICHO, type Evento, refugioDoPousoAlto, TIPOS_DE_BICHO,
   type Fala, lerEntradas, limparFala, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
-  SUBSTITUIDO,
+  SUBSTITUIDO, VIDA_MAXIMA,
 } from "@arrebol/shared";
 import type { Contas, PersonagemAberto } from "../contas/Contas.ts";
 import type { Passe, Passes } from "../contas/Passes.ts";
 import { Andarilho } from "../mundo/Andarilho.ts";
 import type { Bicho } from "../mundo/Bicho.ts";
-import { type Heroi, Luta, VIDA_MAXIMA } from "../mundo/Luta.ts";
+import { type Heroi, Luta } from "../mundo/Luta.ts";
 import type { Presencas } from "../mundo/Presencas.ts";
 
 /** Como este mapa é chamado no banco. */

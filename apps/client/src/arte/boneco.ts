@@ -12,19 +12,33 @@ const CORPO = 64;
 /** Fileiras tiradas das pernas e do tronco para encurtar o anão, contadas a partir do topo do quadro. */
 const CORTES_DO_ANAO = [57, 54, 51, 45, 42];
 
+/** Movimentos de luta. Cada um é uma folha à parte, montada só quando alguém precisa. */
+export const GOLPES = {
+  corte: { quadros: 6, linhas: 4 },
+  estocada: { quadros: 8, linhas: 4 },
+  disparo: { quadros: 13, linhas: 4 },
+  /** Cair só existe de frente. */
+  queda: { quadros: 6, linhas: 1 },
+} as const;
+export type Golpe = keyof typeof GOLPES;
+export type Movimento = "andar" | Golpe;
+
 interface Camada {
   z: number;
   arquivo: string;
   celula: number;
   material?: string | null;
   base?: string;
+  golpes: Partial<Record<Golpe, { arquivo: string; celula: number }>>;
 }
 
 export interface Boneco {
   chave: string;
   canvas: HTMLCanvasElement;
-  /** Lado de cada quadro: 64, ou 128 quando a arma sai do quadro comum. */
+  /** Lado de cada quadro: 64, ou mais quando a arma sai do quadro comum. */
   celula: number;
+  quadros: number;
+  linhas: number;
 }
 
 const imagens = new Map<string, Promise<HTMLImageElement>>();
@@ -73,11 +87,11 @@ function pintar(ctx: CanvasRenderingContext2D, camada: Camada, aparencia: Aparen
 }
 
 /** O anão é o mesmo corpo com algumas fileiras a menos; assim toda roupa já serve nele. */
-function encurtar(original: HTMLCanvasElement, celula: number): HTMLCanvasElement {
+function encurtar(original: HTMLCanvasElement, celula: number, linhas: number): HTMLCanvasElement {
   const { canvas, ctx } = folha(original.width, original.height);
   const margem = (celula - CORPO) / 2;
   const cortes = CORTES_DO_ANAO.map((y) => y + margem);
-  for (let linha = 0; linha < LINHAS; linha++) {
+  for (let linha = 0; linha < linhas; linha++) {
     let destino = celula - 1;
     for (let y = celula - 1; y >= 0; y--) {
       if (cortes.includes(y)) continue;
@@ -88,21 +102,27 @@ function encurtar(original: HTMLCanvasElement, celula: number): HTMLCanvasElemen
   return canvas;
 }
 
-export const chaveDe = (a: Aparencia) => `boneco:${Object.values(a).join(".")}`;
+export const chaveDe = (a: Aparencia, movimento: Movimento = "andar") => `boneco:${movimento}:${Object.values(a).join(".")}`;
 
-export async function montarBoneco(aparencia: Aparencia): Promise<Boneco> {
+export async function montarBoneco(aparencia: Aparencia, movimento: Movimento = "andar"): Promise<Boneco> {
   const todas = fichas as unknown as Record<string, { m: Camada[]; f: Camada[] }>;
+  const { quadros, linhas } = movimento === "andar" ? { quadros: COLUNAS, linhas: LINHAS } : GOLPES[movimento];
   const camadas = pecasDe(aparencia)
     .flatMap((peca) => {
       const ficha = todas[peca];
       if (!ficha) throw new Error(`Peça desconhecida: ${peca}`);
       return ficha[aparencia.corpo];
     })
+    .flatMap((camada) => {
+      if (movimento === "andar") return [camada];
+      const golpe = camada.golpes[movimento];
+      return golpe ? [{ ...camada, ...golpe }] : [];
+    })
     .sort((a, b) => a.z - b.z);
   const prontas = await Promise.all(camadas.map((camada) => carregar(camada.arquivo)));
 
   const celula = Math.max(...camadas.map((c) => c.celula));
-  const final = folha(celula * COLUNAS, celula * LINHAS);
+  const final = folha(celula * quadros, celula * linhas);
   camadas.forEach((camada, i) => {
     const imagem = prontas[i];
     if (!imagem) return;
@@ -114,13 +134,13 @@ export async function montarBoneco(aparencia: Aparencia): Promise<Boneco> {
       final.ctx.drawImage(canvas, 0, 0);
       return;
     }
-    for (let l = 0; l < LINHAS; l++) {
-      for (let c = 0; c < COLUNAS; c++) {
+    for (let l = 0; l < linhas; l++) {
+      for (let c = 0; c < quadros; c++) {
         const lado = camada.celula;
         final.ctx.drawImage(canvas, c * lado, l * lado, lado, lado, c * celula + margem, l * celula + margem, lado, lado);
       }
     }
   });
-  const canvas = aparencia.raca === "anao" ? encurtar(final.canvas, celula) : final.canvas;
-  return { chave: chaveDe(aparencia), canvas, celula };
+  const canvas = aparencia.raca === "anao" ? encurtar(final.canvas, celula, linhas) : final.canvas;
+  return { chave: chaveDe(aparencia, movimento), canvas, celula, quadros, linhas };
 }

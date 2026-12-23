@@ -1,14 +1,18 @@
 import * as Phaser from "phaser";
-import { BLOCO, type Mapa, PASSO, type Ponto, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { alcanceDaArma, BLOCO, type Evento, habilidade, invulneravel, kitDaArma, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
 import enderecoDoCenario from "../arte/gerado/cenario.png?url";
 import { carregarLetras } from "../arte/letras.ts";
 import { Pincel } from "../arte/pincel.ts";
+import { sons } from "../arte/som.ts";
 import { jogo } from "../jogo/estado.ts";
+import { luta } from "../jogo/luta.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
+import { Bichos, elementosDe } from "./Bichos.ts";
 import { Controles } from "./Controles.ts";
+import { Efeitos } from "./Efeitos.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
@@ -20,6 +24,11 @@ export class Mundo extends Phaser.Scene {
   private vale!: ConexaoDoVale;
   private mapa!: Mapa;
   private gente: Gente | null = null;
+  private bichos!: Bichos;
+  private efeitos!: Efeitos;
+  private levantaEm: number | null = null;
+  private ultimoAlvo: { id: string; em: number } | null = null;
+  private mostradoEm = 0;
   private heroi!: Personagem;
   private controles!: Controles;
   private penumbra!: Penumbra;
@@ -41,6 +50,8 @@ export class Mundo extends Phaser.Scene {
     this.mapa = vale.mapa;
     this.posicao = vale.eu?.naTela() ?? this.mapa.nascer;
     this.gente = null;
+    this.levantaEm = null;
+    this.ultimoAlvo = null;
     this.luzes = [];
     this.copas = [];
     this.quadrosDaAgua = [];
@@ -49,6 +60,7 @@ export class Mundo extends Phaser.Scene {
   preload() {
     if (!this.textures.exists("blocos")) this.load.image("blocos", enderecoDosBlocos);
     if (!this.textures.exists("cenario")) this.load.image("cenario", enderecoDoCenario);
+    Bichos.preload(this);
     this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, () => {
       this.game.events.emit("mundo-falhou", "Não consegui carregar o mundo. Confira a internet e tente de novo.");
     });
@@ -61,14 +73,37 @@ export class Mundo extends Phaser.Scene {
     this.criarObjetos();
     this.criarFolhas();
     this.marca = this.add.image(0, 0, this.desenharMarca()).setDepth(PROFUNDIDADE.marca).setVisible(false);
-    this.controles = new Controles(this, this.mapa, (p) => this.mostrarMarca(p));
+    this.bichos = new Bichos(this, this.vale);
+    this.efeitos = new Efeitos(this, this.vale);
+    const arena = {
+      inimigoEm: (ponto: Ponto) => this.bichos.em(ponto),
+      maisPerto: (de: Ponto, alcance: number) => this.bichos.maisPerto(de, alcance),
+      onde: (id: string) => this.bichos.onde(id),
+      alcance: () => alcanceDaArma(this.vale.eu?.corpo.arma ?? "nada"),
+      agir: (qual: number, mira: Ponto) => this.vale.agir(qual, mira),
+    };
+    this.controles = new Controles(this, this.mapa, arena, (p) => this.mostrarMarca(p));
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, () => sons.acordar());
+    this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, () => sons.acordar());
+    const pedir = (qual: number) => {
+      sons.acordar();
+      this.controles.pedir(qual);
+    };
+    this.game.events.on("agir", pedir);
+    this.vale.aoAgir = (acerto) => {
+      if (acerto.fase === "comeco") this.heroi.golpear(acerto.qual, acerto.arma, performance.now());
+      this.efeitos.meuGolpe(acerto);
+    };
+    this.vale.aoAcontecer = (eventos) => {
+      for (const evento of eventos) this.acontecer(evento);
+    };
     this.penumbra = new Penumbra(this);
 
     const heroi = new Personagem(this);
     this.heroi = heroi;
     let vestida = jogo.ler().aparencia;
     const vestir = () =>
-      this.heroi.vestir(vestida).catch((erro: unknown) => {
+      this.heroi.vestir(vestida).then(() => heroi.aquecer()).catch((erro: unknown) => {
         console.error(erro);
         jogo.mudar({ erro: "Uma peça do personagem não carregou. Tente trocar de novo." });
       });
@@ -88,6 +123,11 @@ export class Mundo extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pararDeOuvir?.();
       this.gente?.destruir();
+      this.game.events.off("agir", pedir);
+      this.vale.aoAgir = () => undefined;
+      this.vale.aoAcontecer = () => undefined;
+      this.bichos.destruir();
+      this.efeitos.destruir();
       heroi.destruir();
       this.penumbra.destruir();
     });
@@ -99,19 +139,24 @@ export class Mundo extends Phaser.Scene {
     const antes = this.posicao;
     const { eu } = this.vale;
     if (eu) {
-      this.vale.avancar(delta / 1000, () => this.controles.ler(eu.posicao, tempo, PASSO * 1000));
+      this.vale.avancar(delta / 1000, () => this.controles.ler(eu.posicao, eu.direcao, tempo, PASSO * 1000));
       this.posicao = eu.naTela();
     }
     const andou = Math.hypot(this.posicao.x - antes.x, this.posicao.y - antes.y) > 0.1;
-    this.heroi.atualizar(this.posicao, eu?.direcao ?? "baixo", andou, tempo);
+    const agora = performance.now();
+    this.heroi.atualizar(this.posicao, eu?.direcao ?? "baixo", andou, agora, eu?.corpo.vivo ?? true);
+    this.heroi.desenho.setAlpha(eu && invulneravel(eu.corpo) ? 0.7 : 1);
     if (!eu?.andando) this.marca.setVisible(false);
 
     this.enquadrarHeroi();
-    this.gente?.atualizar(this.posicao, tempo);
+    const alvo = this.alvoDaTela(agora);
+    const brilhos = [...this.bichos.atualizar(agora, alvo), ...this.efeitos.atualizar(delta)];
+    this.gente?.atualizar(this.posicao, (x, y, parte, marcas) => this.bichos.barra(x, y, parte, 0x8fe388, marcas));
+    this.mostrarLuta(agora, alvo);
     this.revelarHeroi(delta);
     this.quadrosDaAgua.forEach((camada, i) => camada.setVisible(Math.floor(tempo / 620) % 2 === i));
     this.penumbra.desenhar(
-      [...this.luzes, { x: this.posicao.x, y: this.posicao.y - 24, raio: 70, cor: "pessoa", fase: 0 }],
+      [...this.luzes, ...brilhos, { x: this.posicao.x, y: this.posicao.y - 24, raio: 70, cor: "pessoa", fase: 0 }],
       tempo,
     );
     jogo.mudar({
@@ -122,6 +167,64 @@ export class Mundo extends Phaser.Scene {
     const bloco = { x: Math.floor(this.posicao.x / BLOCO), y: Math.floor(this.posicao.y / BLOCO) };
     const atual = jogo.ler().bloco;
     if (bloco.x !== atual.x || bloco.y !== atual.y) jogo.mudar({ bloco });
+  }
+
+  private acontecer(evento: Evento) {
+    const agora = performance.now();
+    if (evento.t === "golpe" && evento.de !== this.vale.id) this.gente?.golpear(evento.de, evento.qual, evento.arma);
+    if (evento.t === "dano") {
+      const emMim = evento.em === this.vale.id;
+      const onde = emMim ? this.posicao : (this.bichos.onde(evento.em) ?? this.gente?.onde(evento.em) ?? evento);
+      this.efeitos.dano(evento, onde);
+      if (emMim) this.heroi.piscar(agora);
+      else {
+        this.bichos.ferir(evento, agora);
+        this.gente?.piscar(evento.em);
+      }
+      if (evento.de === this.vale.id) this.ultimoAlvo = { id: evento.em, em: agora };
+      return;
+    }
+    if (evento.t === "morte") {
+      const eu = evento.quem === this.vale.id;
+      this.efeitos.som(eu ? "caiu" : "derrota", evento);
+      this.efeitos.estourar({ x: evento.x, y: evento.y - 18 }, 0xffb545, 22);
+      if (eu) {
+        this.levantaEm = agora + SEGUNDOS_CAIDO * 1000;
+        this.efeitos.tremer(6);
+      }
+      return;
+    }
+    this.efeitos.receber(evento);
+  }
+
+  /** Inimigo mostrado no alto: o escolhido ou, por uns segundos, o último em que se bateu. */
+  private alvoDaTela(agora: number): string | null {
+    if (this.controles.alvo) return this.controles.alvo;
+    const { ultimoAlvo } = this;
+    return ultimoAlvo && agora - ultimoAlvo.em < 4000 && this.bichos.onde(ultimoAlvo.id) ? ultimoAlvo.id : null;
+  }
+
+  private mostrarLuta(agora: number, idDoAlvo: string | null) {
+    const { eu } = this.vale;
+    if (!eu || agora - this.mostradoEm < 50) return;
+    this.mostradoEm = agora;
+    const { corpo } = eu;
+    if (corpo.vivo) this.levantaEm = null;
+    const recargas = kitDaArma(corpo.arma).map((nome, i) => {
+      const falta = (corpo.recargas[i] ?? 0) / habilidade(nome).recarga;
+      // Em degraus, para a tela só redesenhar quando algo muda de verdade.
+      return i === 0 ? 0 : Math.ceil(falta * 24) / 24;
+    });
+    const antes = luta.ler();
+    const marcas = elementosDe(this.vale.marcas);
+    const visto = idDoAlvo ? this.bichos.ver(idDoAlvo) : null;
+    const mesmoAlvo = antes.alvo?.id === idDoAlvo && antes.alvo?.vida === visto?.vida;
+    luta.mudar({
+      vida: this.vale.vida, folego: Math.round(corpo.folego / 2) * 2, arma: corpo.arma, levantaEm: this.levantaEm,
+      ...(recargas.some((r, i) => r !== antes.recargas[i]) ? { recargas } : {}),
+      ...(marcas.join() === antes.marcas.join() ? {} : { marcas }),
+      ...(mesmoAlvo ? {} : { alvo: idDoAlvo && visto ? { id: idDoAlvo, tipo: visto.tipo, vida: visto.vida } : null }),
+    });
   }
 
   private criarRecortes() {
@@ -190,10 +293,11 @@ export class Mundo extends Phaser.Scene {
     const camera = this.cameras.main;
     const limite = (centro: number, tela: number, mundo: number) =>
       tela >= mundo ? Math.round((mundo - tela) / 2) : Math.round(Phaser.Math.Clamp(centro - tela / 2, 0, mundo - tela));
+    const tremor = this.efeitos.desvioDaCamera();
     // Câmera e personagem arredondam a mesma posição; assim um não treme em relação ao outro.
     camera.setScroll(
-      limite(Math.round(this.posicao.x), camera.width, this.mapa.largura * BLOCO),
-      limite(Math.round(this.posicao.y) - 20, camera.height, this.mapa.altura * BLOCO),
+      limite(Math.round(this.posicao.x), camera.width, this.mapa.largura * BLOCO) + tremor.x,
+      limite(Math.round(this.posicao.y) - 20, camera.height, this.mapa.altura * BLOCO) + tremor.y,
     );
   }
 

@@ -1,15 +1,14 @@
-import type { Aparencia } from "@arrebol/shared";
-
 export interface Roupa {
   chave: string;
   celula: number;
+  quadros: number;
 }
 
-interface Opcoes {
+interface Opcoes<Pedido> {
   /** Quantas roupas sem uso ficam prontas para quem voltar a aparecer. */
   guardar: number;
-  chaveDe: (aparencia: Aparencia) => string;
-  montar: (aparencia: Aparencia) => Promise<Roupa>;
+  chaveDe: (pedido: Pedido) => string;
+  montar: (pedido: Pedido) => Promise<Roupa>;
   jogarFora: (chave: string) => void;
 }
 
@@ -17,21 +16,21 @@ interface Opcoes {
 const AO_MESMO_TEMPO = 4;
 
 /** Uma imagem por roupa, dividida por todos que a vestem. */
-export class Vestiario {
+export class Vestiario<Pedido> {
   private readonly prontas = new Map<string, { roupa: Promise<Roupa>; usos: number }>();
   /** Sem uso, da mais antiga para a mais nova. */
   private readonly soltas = new Set<string>();
   private readonly fila: (() => void)[] = [];
   private montando = 0;
 
-  constructor(private readonly opcoes: Opcoes) {}
+  constructor(private readonly opcoes: Opcoes<Pedido>) {}
 
   /** Cada `pegar` que der certo pede um `largar` depois. */
-  async pegar(aparencia: Aparencia): Promise<Roupa> {
-    const chave = this.opcoes.chaveDe(aparencia);
+  async pegar(pedido: Pedido): Promise<Roupa> {
+    const chave = this.opcoes.chaveDe(pedido);
     let vaga = this.prontas.get(chave);
     if (!vaga) {
-      vaga = { roupa: this.montar(aparencia), usos: 0 };
+      vaga = { roupa: this.montar(pedido), usos: 0 };
       this.prontas.set(chave, vaga);
     }
     vaga.usos += 1;
@@ -56,11 +55,11 @@ export class Vestiario {
     }
   }
 
-  private async montar(aparencia: Aparencia): Promise<Roupa> {
+  private async montar(pedido: Pedido): Promise<Roupa> {
     if (this.montando >= AO_MESMO_TEMPO) await new Promise<void>((ok) => this.fila.push(ok));
     this.montando += 1;
     try {
-      return await this.opcoes.montar(aparencia);
+      return await this.opcoes.montar(pedido);
     } finally {
       this.montando -= 1;
       this.fila.shift()?.();

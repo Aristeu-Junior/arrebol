@@ -183,3 +183,7 @@ export function decodificarCorpo(texto: string): Corpo {
     golpe: g && { qual: g[0], passo: g[1], mx: g[2], my: g[3], visto: g[4], dx: g[5], dy: g[6] },
   };
 }
+
+export const VIDA_MAXIMA = 100;
+/** Quanto se espera caído antes de levantar na praça. */
+export const SEGUNDOS_CAIDO = 5;

@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { decodificarAparencia, type Ponto } from "@arrebol/shared";
 import { desenharBalao, desenharNome } from "../arte/letras.ts";
+import type { Arma } from "@arrebol/shared";
 import type { ConexaoDoVale, OutroNaTela } from "../rede/vale.ts";
 import { Personagem } from "./Personagem.ts";
 
@@ -67,7 +68,19 @@ export class Gente {
     private readonly vale: ConexaoDoVale,
   ) {}
 
-  atualizar(eu: Ponto, tempo: number) {
+  golpear(id: string, qual: number, arma: Arma) {
+    this.vizinhos.get(id)?.personagem.golpear(qual, arma, performance.now());
+  }
+
+  piscar(id: string) {
+    this.vizinhos.get(id)?.personagem.piscar(performance.now());
+  }
+
+  onde(id: string): Ponto | null {
+    return this.vale.verOutros(performance.now()).get(id)?.pose ?? null;
+  }
+
+  atualizar(eu: Ponto, barra: (x: number, y: number, parte: number, marcas: number) => void) {
     const agora = performance.now();
     const vistos = this.vale.verOutros(agora);
     for (const [id, vizinho] of this.vizinhos) if (!vistos.has(id)) this.tirar(id, vizinho);
@@ -77,7 +90,8 @@ export class Gente {
       if (visto.aparencia !== vizinho.vestida) this.vestir(vizinho, visto.aparencia);
       if (visto.nome !== vizinho.comoSeChama) this.batizar(vizinho, visto);
       const { x, y, direcao, andando } = visto.pose;
-      vizinho.personagem.atualizar({ x, y }, direcao, andando, tempo);
+      vizinho.personagem.atualizar({ x, y }, direcao, andando, agora, visto.vida > 0);
+      if (visto.vida > 0 && visto.vida < 100) barra(x, y - ALTURA_DO_NOME - 22, visto.vida / 100, visto.marcas);
       vizinho.nome.por({ x, y: y - ALTURA_DO_NOME });
       // Quem caiu e ainda pode voltar fica meio apagado.
       const alfa = visto.ausente ? 0.45 : 1;
