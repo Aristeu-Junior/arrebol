@@ -1,3 +1,4 @@
+import { TOTAL_DE_ACOES } from "../combate/corpo.ts";
 import type { Ponto } from "../mundo/movimento.ts";
 
 /**
@@ -14,10 +15,9 @@ const MAXIMO_POR_LOTE = 30;
 const FORCA = 127;
 /** A mira é a distância de quem mira até o ponto, em pixels inteiros. */
 const MIRA_MAXIMA = 600;
-const TOTAL_DE_ACOES = 5;
 
 export interface Acao {
-  /** De 0 a 3, golpes do kit; 4, esquiva. */
+  /** De 0 a 5, golpes da classe; depois, esquiva e pulo. */
   qual: number;
   mx: number;
   my: number;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  type Acao, BICHOS, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, SEGUNDOS_CAIDO, type TipoDeBicho, VIDA_MAXIMA,
+  type Acao, BICHOS, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, SEGUNDOS_CAIDO, type TipoDeBicho,
 } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 import { Luta } from "../src/mundo/Luta.ts";
@@ -15,9 +15,10 @@ class Jogador {
   seq = 1;
   intencao: Ponto = { x: 0, y: 0 };
   proxima: Omit<Acao, "visto"> | null = null;
-  constructor(readonly arena: Arena, readonly id: string, onde: Ponto, arma: "espada" | "arco" | "cajado" | "maca" = "espada", readonly atraso = 0) {
-    this.corpo = new Andarilho(mapa, onde, arma);
-    arena.luta.entrar(id, this.corpo);
+  constructor(readonly arena: Arena, readonly id: string, onde: Ponto, classe: Classe = "guardiao", readonly atraso = 0, raca: Raca = "orc", nivel = 1) {
+    this.corpo = new Andarilho(mapa, onde, classe);
+    // Orc não muda número nenhum enquanto tem vida.
+    arena.luta.entrar(id, this.corpo, { ...fichaNova(classe, raca), nivel });
   }
   get heroi() {
     const h = this.arena.luta.herois.get(this.id);
@@ -44,11 +45,11 @@ class Arena {
   luta: Luta;
   eventos: Evento[] = [];
   jogadores: Jogador[] = [];
-  constructor(bichos: { tipo: TipoDeBicho; x: number; y: number }[], refugio: { x: number; y: number; largura: number; altura: number } | null = null) {
+  constructor(bichos: { tipo: TipoDeBicho; x: number; y: number; nivel?: number }[], refugio: { x: number; y: number; largura: number; altura: number } | null = null) {
     // Sorte sempre no meio: sem crítico e sem variação.
-    this.luta = new Luta(mapa, bichos, refugio, () => 0.5);
+    this.luta = new Luta(mapa, bichos.map((b) => ({ nivel: 1, ...b })), refugio, () => 0.5);
   }
-  jogador(...a: [string, Ponto, ("espada" | "arco" | "cajado" | "maca")?, number?]) {
+  jogador(...a: [string, Ponto, Classe?, number?, Raca?, number?]) {
     const j = new Jogador(this, ...a);
     this.jogadores.push(j);
     return j;
@@ -111,7 +112,7 @@ describe("bater", () => {
     arena.passar(0.1);
     for (let i = 0; i < 20; i++) arena.luta.provocar(arena.bicho.id, "isca");
     // O javali sobe correndo e passa na frente de Ana.
-    const ana = arena.jogador("ana", { x: 960, y: 1040 }, "espada", 200);
+    const ana = arena.jogador("ana", { x: 960, y: 1040 }, "guardiao", 200);
     let mirou: Ponto | null = null;
     arena.passar(1.6, () => {
       const vista = arena.bicho.onde(arena.agora - 200);
@@ -122,12 +123,12 @@ describe("bater", () => {
     });
     expect(mirou).not.toBeNull();
     expect(danosEm(arena, arena.bicho.id).filter((d) => d.de === "ana")).toHaveLength(1);
-    expect(isca.heroi.vida).toBe(VIDA_MAXIMA);
+    expect(isca.heroi.vida).toBe(isca.heroi.numeros.vida);
   });
 
   it("mentir sobre o que via não alcança o passado distante", () => {
     const arena = new Arena([{ tipo: "javali", x: 1000, y: 1100 }]);
-    const ana = arena.jogador("ana", { x: 1000, y: 1080 }, "espada", 5000);
+    const ana = arena.jogador("ana", { x: 1000, y: 1080 }, "guardiao", 5000);
     arena.passar(1);
     arena.bicho.posicao = { x: 1300, y: 1080 };
     arena.passar(0.6);
@@ -140,13 +141,13 @@ describe("bater", () => {
   it("flecha voa, acerta o primeiro e para; a lança de gelo atravessa e deixa lento", () => {
     const dois = [{ tipo: "boneco" as const, x: 1100, y: 1000 }, { tipo: "boneco" as const, x: 1170, y: 1000 }];
     const comArco = new Arena(dois);
-    comArco.jogador("ana", perto, "arco").agir(0, { x: 1200, y: 1000 });
+    comArco.jogador("ana", perto, "cacador").agir(0, { x: 1200, y: 1000 });
     comArco.passar(1.5);
     expect(comArco.de("projetil")).toHaveLength(1);
     expect(comArco.de("dano").map((d) => d.em)).toEqual([comArco.bicho.id]);
     expect(comArco.de("some")).toHaveLength(1);
     const comCajado = new Arena(dois);
-    comCajado.jogador("ana", perto, "cajado").agir(1, { x: 1200, y: 1000 });
+    comCajado.jogador("ana", perto, "mago").agir(1, { x: 1200, y: 1000 });
     comCajado.passar(1.5);
     expect(new Set(comCajado.de("dano").map((d) => d.em)).size).toBe(2);
     expect(comCajado.bicho.marcas).toContain("gelo");
@@ -156,8 +157,8 @@ describe("bater", () => {
     const c = new Construtor(80, 80);
     c.por("casa-de-tijolo", 1080, 1040);
     const comCasa = c.terminar("casa", { x: 0, y: 0 });
-    const luta = new Luta(comCasa, [{ tipo: "boneco", x: 1200, y: 1000 }], null, () => 0.5);
-    const corpo = new Andarilho(comCasa, perto, "arco");
+    const luta = new Luta(comCasa, [{ tipo: "boneco", x: 1200, y: 1000, nivel: 1 }], null, () => 0.5);
+    const corpo = new Andarilho(comCasa, perto, "cacador");
     luta.entrar("ana", corpo);
     corpo.receber({ tempo: 0, entradas: [{ seq: 1, x: 0, y: 0, acao: { qual: 0, mx: 200, my: 0, visto: 0 } }, ...Array.from({ length: 28 }, (_, i) => ({ seq: 2 + i, x: 0, y: 0 }))] });
     const eventos: Evento[] = [];
@@ -171,8 +172,8 @@ describe("bater", () => {
 
   it("meteoro avisa, cai onde se mirou e queima quem é fraco a fogo", () => {
     const arena = new Arena([{ tipo: "draugr", x: 1150, y: 1000 }]);
-    const ana = arena.jogador("ana", { x: 960, y: 1000 }, "cajado");
-    ana.agir(3, { x: 1150, y: 1000 });
+    const ana = arena.jogador("ana", { x: 960, y: 1000 }, "mago", 0, "orc", 6);
+    ana.agir(5, { x: 1150, y: 1000 });
     arena.passar(1.3);
     const [aviso] = arena.de("aviso");
     expect(aviso).toMatchObject({ amigo: true, x: 1150, y: 1000 });
@@ -202,7 +203,7 @@ describe("apanhar", () => {
   /** Anda para fora da área assim que ela aparece, com meio segundo de susto a menos em quem é bom. */
   const lutarFugindo = (tipo: TipoDeBicho, atraso: number, reacao: number) => {
     const arena = new Arena([{ tipo, x: 1090, y: 1000 }]);
-    const ana = arena.jogador("ana", perto, "espada", atraso);
+    const ana = arena.jogador("ana", perto, "guardiao", atraso);
     arena.passar(14, () => {
       const agora = arena.agora - atraso;
       const perigo = arena.de("aviso").find((a) => !a.amigo && a.inicio + reacao * 1000 < agora && a.fim + 120 > agora);
@@ -230,7 +231,7 @@ describe("apanhar", () => {
 
   it("a esquiva no instante certo atravessa o golpe", () => {
     const arena = new Arena([{ tipo: "draugr", x: 1035, y: 1000 }]);
-    const ana = arena.jogador("ana", perto, "espada", 150);
+    const ana = arena.jogador("ana", perto, "guardiao", 150);
     let esquivou = false;
     arena.passar(2, () => {
       const [aviso] = arena.de("aviso");
@@ -251,7 +252,7 @@ describe("apanhar", () => {
     expect(arena.de("morte").some((m) => m.quem === "ana")).toBe(true);
     arena.passar(SEGUNDOS_CAIDO + 0.2);
     expect(Math.hypot(ana.corpo.posicao.x - mapa.nascer.x, ana.corpo.posicao.y - mapa.nascer.y)).toBeLessThan(80);
-    expect(ana.heroi).toMatchObject({ vida: VIDA_MAXIMA });
+    expect(ana.heroi).toMatchObject({ vida: ana.heroi.numeros.vida });
     expect(ana.corpo.corpo).toMatchObject({ vivo: true, folego: FOLEGO_MAXIMO });
   });
 
@@ -272,7 +273,7 @@ describe("apanhar", () => {
     const ana = arena.jogador("ana", perto);
     ana.heroi.vida = 40;
     arena.passar(20);
-    expect(ana.heroi.vida).toBe(VIDA_MAXIMA);
+    expect(ana.heroi.vida).toBe(ana.heroi.numeros.vida);
   });
 });
 
@@ -359,7 +360,7 @@ describe("inimigos", () => {
 it("cinquenta pessoas lutando cabem folgadas numa batida", () => {
   const real = criarPousoAlto();
   const luta = new Luta(real, covisDoPousoAlto(real), null);
-  const corpos = covisDoPousoAlto(real).flatMap((c) => [0, 1, 2, 3].map((i) => new Andarilho(real, { x: c.x + i * 4, y: c.y }, i % 2 ? "arco" : "espada")));
+  const corpos = covisDoPousoAlto(real).flatMap((c) => [0, 1, 2, 3].map((i) => new Andarilho(real, { x: c.x + i * 4, y: c.y }, CLASSES[i])));
   corpos.forEach((c, i) => luta.entrar(`j${i}`, c));
   const inicio = performance.now();
   let seq = 1;
@@ -382,7 +383,7 @@ describe("vários inimigos contra a mesma pessoa", () => {
     const j = arena.jogador("ana", perto);
     arena.passar(12, () => {
       // Fica viva para dar tempo de ver muitos golpes.
-      j.heroi.vida = VIDA_MAXIMA;
+      j.heroi.vida = j.heroi.numeros.vida;
     });
     const fins = arena.de("aviso").map((a) => a.fim).sort((a, b) => a - b);
     expect(fins.length).toBeGreaterThan(12);
@@ -398,5 +399,275 @@ describe("vários inimigos contra a mesma pessoa", () => {
     arena.jogador("bia", { x: 1500, y: 1000 });
     arena.passar(0.3);
     expect(arena.de("aviso")).toHaveLength(2);
+  });
+});
+
+describe("habilidades das classes", () => {
+  const boneco = { tipo: "boneco", x: 1040, y: 1000 } as const;
+  const ladoALado = { x: 940, y: 1000 };
+  /** Nível alto só para abrir todos os espaços. */
+  const veterano = (arena: Arena, classe: Classe, onde = perto, raca: Raca = "orc") => arena.jogador("ana", onde, classe, 0, raca, 6);
+  const espaco = (classe: Classe, nome: string) => kitDaClasse(classe).indexOf(nome as never);
+
+  it("o golpe de escudo atordoa e desfaz o golpe do inimigo", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = veterano(arena, "guardiao");
+    arena.passar(3, () => {
+      if (arena.bicho.preparo && arena.de("cancela").length === 0) ana.agir(espaco("guardiao", "golpe-de-escudo"), arena.bicho.posicao);
+    });
+    expect(arena.de("cancela").length).toBeGreaterThan(0);
+  });
+
+  it("a muralha corta o dano e puxa os inimigos de cima de um amigo", () => {
+    const sofrido = (comMuralha: boolean) => {
+      const arena = new Arena([{ tipo: "javali", x: 1030, y: 1000 }]);
+      const ana = veterano(arena, "guardiao");
+      if (comMuralha) ana.agir(espaco("guardiao", "muralha"), arena.bicho.posicao);
+      arena.passar(1.2);
+      return arena.de("dano").filter((d) => d.em === "ana")[0]?.quanto ?? 0;
+    };
+    expect(sofrido(false)).toBeGreaterThan(0);
+    expect(sofrido(true)).toBeLessThan(sofrido(false) * 0.55);
+    const arena = new Arena([{ tipo: "javali", x: 1030, y: 1000 }]);
+    arena.jogador("bia", { x: 1050, y: 1000 }, "mago").agir(0, arena.bicho.posicao);
+    const ana = veterano(arena, "guardiao");
+    arena.passar(1.5);
+    arena.luta.provocar("b0", "bia");
+    ana.agir(espaco("guardiao", "muralha"), arena.bicho.posicao);
+    arena.passar(0.4);
+    expect(arena.bicho.alvo).toBe("ana");
+  });
+
+  it("a execução dobra em quem está no fim", () => {
+    const dano = (parte: number) => {
+      const arena = new Arena([{ tipo: "draugr", x: 1035, y: 1000 }]);
+      const ana = veterano(arena, "lamina");
+      arena.bicho.vida = arena.bicho.vidaMaxima * parte;
+      ana.agir(espaco("lamina", "execucao"), arena.bicho.posicao);
+      arena.passar(0.7);
+      return arena.de("dano").find((d) => d.de === "ana")?.quanto ?? 0;
+    };
+    expect(dano(0.3) / dano(0.9)).toBeCloseTo(2, 0);
+  });
+
+  it("veneno na lâmina marca o golpe comum; sede de sangue devolve vida", () => {
+    const arena = new Arena([boneco]);
+    const ana = veterano(arena, "lamina");
+    ana.heroi.vida = 20;
+    ana.agir(espaco("lamina", "lamina-envenenada"), boneco);
+    arena.passar(0.5);
+    ana.agir(espaco("lamina", "sede-de-sangue"), boneco);
+    arena.passar(0.5);
+    ana.agir(0, boneco);
+    arena.passar(0.5);
+    expect(arena.bicho.marcas).toContain("natureza");
+    expect(arena.de("cura").filter((c) => c.em === "ana").length).toBeGreaterThan(0);
+  });
+
+  it("a armadilha espera, prende um só e some; a terceira tira a primeira", () => {
+    const arena = new Arena([{ tipo: "javali", x: 1000, y: 700 }]);
+    const ana = veterano(arena, "cacador");
+    ana.agir(espaco("cacador", "armadilha"), { x: 1100, y: 1000 });
+    arena.passar(1);
+    expect(arena.de("campo")).toHaveLength(1);
+    expect(arena.de("dano")).toHaveLength(0);
+    arena.bicho.posicao = { ...perto };
+    arena.passar(0.2);
+    expect(arena.bicho.marcas).toContain("raio");
+    expect(arena.de("some")).toHaveLength(1);
+    const outra = new Arena([]);
+    const bia = veterano(outra, "cacador");
+    outra.passar(30, () => bia.agir(espaco("cacador", "armadilha"), { x: 1100, y: 1000 }));
+    expect(outra.de("campo").length).toBeGreaterThan(2);
+    expect(outra.de("some").length).toBeGreaterThan(0);
+  });
+
+  it("a corrente salta de um para o outro, sem repetir e sem ir longe demais", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1150, y: 1000 }, { tipo: "draugr", x: 1230, y: 1000 }, { tipo: "draugr", x: 1310, y: 1000 }, { tipo: "draugr", x: 1600, y: 1000 }]);
+    veterano(arena, "mago").agir(espaco("mago", "corrente-de-raios"), { x: 1150, y: 1000 });
+    arena.passar(0.6);
+    const feridos = arena.de("dano").filter((d) => !d.continuo).map((d) => d.em);
+    expect(feridos[0]).toBe("b0");
+    expect(new Set(feridos).size).toBe(feridos.length);
+    expect(feridos).not.toContain("b3");
+    expect(arena.de("corrente")[0]?.pontos.length).toBe(feridos.length + 1);
+  });
+
+  it("prece cura quem está perto, escudo segura o golpe, e quem ajuda aprende junto", () => {
+    const arena = new Arena([{ tipo: "javali", x: 1000, y: 960 }]);
+    const ana = veterano(arena, "sacerdote", ladoALado);
+    const bia = arena.jogador("bia", perto, "guardiao");
+    bia.heroi.vida = 30;
+    bia.agir(0, arena.bicho.posicao);
+    ana.agir(espaco("sacerdote", "prece"), perto);
+    arena.passar(0.4);
+    expect(bia.heroi.vida).toBeGreaterThan(50);
+    arena.passar(0.3);
+    ana.agir(espaco("sacerdote", "escudo-de-fe"), perto);
+    arena.passar(0.3);
+    expect(bia.heroi.escudo).toBeGreaterThan(0);
+    arena.passar(1.5);
+    expect(arena.de("segurou").some((e) => e.em === "bia")).toBe(true);
+    arena.bicho.vida = 1;
+    arena.passar(4, () => bia.agir(0, arena.bicho.posicao));
+    expect(new Set(arena.de("experiencia").map((e) => e.em))).toEqual(new Set(["ana", "bia"]));
+  });
+
+  it("o chão sagrado fere e cura a cada segundo, e acaba", () => {
+    const arena = new Arena([boneco]);
+    const ana = veterano(arena, "sacerdote");
+    ana.heroi.vida = 30;
+    ana.agir(espaco("sacerdote", "chao-sagrado"), boneco);
+    arena.passar(9);
+    expect(arena.de("dano").filter((d) => d.de === "ana")).toHaveLength(6);
+    expect(arena.de("cura").length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("toda habilidade de toda classe faz alguma coisa", () => {
+    for (const classe of CLASSES) {
+      kitDaClasse(classe).forEach((nome, qual) => {
+        const arena = new Arena([{ tipo: "boneco", x: 1045, y: 1000 }]);
+        const ana = veterano(arena, classe);
+        ana.heroi.vida = 40;
+        ana.agir(qual, { x: 1045, y: 1000 });
+        arena.passar(1.6);
+        const fez = arena.eventos.filter((e) => e.t !== "golpe" && e.t !== "aviso");
+        expect(fez.length, `${classe}: ${habilidade(nome).nome}`).toBeGreaterThan(0);
+      });
+    }
+  });
+});
+
+describe("raças na luta", () => {
+  const apanhar = (raca: Raca) => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = arena.jogador("ana", perto, "guardiao", 0, raca);
+    arena.passar(2);
+    return { arena, ana };
+  };
+  it("orc entra em fúria com pouca vida", () => {
+    const { arena, ana } = apanhar("orc");
+    ana.heroi.vida = 25;
+    arena.passar(0.1);
+    expect(ana.heroi.bencaos.tem("furia")).toBe(true);
+  });
+  it("anão sofre menos que o orc", () => {
+    const dano = (raca: Raca) => apanhar(raca).arena.de("dano").find((d) => d.em === "ana")?.quanto ?? 0;
+    expect(dano("anao")).toBeLessThan(dano("orc"));
+  });
+  it("o quarto golpe comum do dracônico põe fogo", () => {
+    const arena = new Arena([{ tipo: "boneco", x: 1035, y: 1000 }]);
+    const ana = arena.jogador("ana", perto, "guardiao", 0, "draconico");
+    let pegou = -1;
+    arena.passar(4, () => {
+      ana.agir(0, { x: 1035, y: 1000 });
+      if (pegou < 0 && arena.bicho.marcas.includes("fogo")) pegou = arena.de("dano").filter((d) => !d.continuo).length;
+    });
+    expect(pegou).toBe(4);
+  });
+});
+
+describe("níveis e atributos na luta", () => {
+  it("vencer ensina, subir de nível cura tudo e abre pontos", () => {
+    const arena = new Arena([{ tipo: "javali", x: 1035, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    ana.heroi.ficha = { ...ana.heroi.ficha, experiencia: experienciaPara(1) - 1 };
+    ana.heroi.vida = 50;
+    arena.bicho.vida = 1;
+    ana.agir(0, arena.bicho.posicao);
+    arena.passar(0.5);
+    expect(arena.de("nivel")).toMatchObject([{ em: "ana", nivel: 2 }]);
+    expect(ana.heroi.vida).toBe(ana.heroi.numeros.vida);
+    expect(ana.corpo.corpo.abertos).toBe(espacosAbertos(2));
+    const antes = ana.heroi.numeros;
+    expect(arena.luta.distribuir("ana", { vigor: 3 })).toBe(true);
+    expect(ana.heroi.numeros.vida).toBeGreaterThan(antes.vida);
+    expect(arena.luta.distribuir("ana", { vigor: 1 })).toBe(false);
+  });
+  it("não devolve pontos nem troca de classe no meio da luta", () => {
+    const arena = new Arena([{ tipo: "javali", x: 1035, y: 1000 }]);
+    arena.jogador("ana", perto);
+    arena.passar(1.5);
+    expect(arena.luta.redistribuir("ana")).toBe(false);
+    expect(arena.luta.trocarClasse("ana", "mago")).toBe(false);
+  });
+  it("bicho de nível alto aguenta e bate mais", () => {
+    const dano = (nivel: number) => {
+      const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000, nivel }]);
+      arena.jogador("ana", perto);
+      arena.passar(2);
+      return { quanto: arena.de("dano").find((d) => d.em === "ana")?.quanto ?? 0, vida: arena.bicho.vidaMaxima };
+    };
+    expect(dano(8).quanto).toBeGreaterThan(dano(1).quanto * 1.3);
+    expect(dano(8).vida).toBeGreaterThan(dano(1).vida * 1.8);
+  });
+});
+
+/** Joga como uma pessoa atenta: usa tudo o que está pronto, mantém a distância da classe e esquiva de quase tudo. */
+function duelar(classe: Classe, tipo: TipoDeBicho, nivelDele: number, nivel: number, semente: number) {
+  const acaso = sorteio(semente);
+  const arena = new Arena([{ tipo, x: 1130, y: 1000, nivel: nivelDele }]);
+  arena.luta = new Luta(mapa, [{ tipo, x: 1130, y: 1000, nivel: nivelDele }], null, acaso);
+  const eu = arena.jogador("ana", perto, classe, 80, "orc", nivel);
+  const livres = (nivel - 1) * 3;
+  const { principal } = FICHAS[classe];
+  arena.luta.distribuir("ana", principal === "forca" ? { forca: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) } : { [principal]: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) });
+  const alcance = alcanceDaClasse(classe);
+  const visto = new Set<string>();
+  const fugas = new Set<string>();
+  let sofrido = 0;
+  while (arena.agora < 10_000 + 90_000 && eu.heroi.corpo.corpo.vivo && arena.bicho.vivo) {
+    const b = arena.bicho.posicao;
+    const aqui = eu.corpo.posicao;
+    const longe = Math.hypot(b.x - aqui.x, b.y - aqui.y);
+    const { corpo } = eu.corpo;
+    const perigos = arena.de("aviso").filter((a) => !a.amigo && a.fim > arena.agora);
+    const perigo = perigos.find((a) => arena.agora - a.inicio > 260 && dentro(a.forma, a, { x: a.mx, y: a.my }, aqui, 12));
+    if (perigo && !visto.has(perigo.id)) {
+      visto.add(perigo.id);
+      // Gente erra uma em cada quatro.
+      if (acaso() < 0.75) fugas.add(perigo.id);
+    }
+    const quer = alcance > 80 ? 130 : alcance - 14;
+    const rumo = longe > quer + 12 ? 1 : longe < quer - 30 && alcance > 80 && Math.abs(aqui.x - 1130) + Math.abs(aqui.y - 1000) < 190 ? -0.8 : 0;
+    eu.intencao = { x: ((b.x - aqui.x) / (longe || 1)) * rumo, y: ((b.y - aqui.y) / (longe || 1)) * rumo };
+    if (perigo && fugas.has(perigo.id) && corpo.folego >= 38) {
+      const [dx, dy] = perigo.forma.tipo === "linha" ? [-perigo.my, perigo.mx] : [aqui.x - perigo.x || 1, aqui.y - perigo.y];
+      const d = Math.hypot(dx, dy) || 1;
+      eu.intencao = { x: dx / d, y: dy / d };
+      eu.agir(ESQUIVA, { x: aqui.x + dx, y: aqui.y + dy });
+    } else {
+      const kit = kitDaClasse(classe);
+      const pronta = [5, 4, 3, 2, 1].find((i) => {
+        const h = habilidade(kit[i] ?? "soco");
+        if (i >= corpo.abertos || (corpo.recargas[i] ?? 0) > 0) return false;
+        if (h.efeito?.cura && h.alcance.tipo === "mim") return eu.heroi.vida < eu.heroi.numeros.vida * 0.65;
+        if (h.alcance.tipo === "mim") return longe < alcance + 30 && h.dano === 0 && nomeUtil(kit[i] ?? "");
+        const ate = h.alcance.tipo === "area" ? (h.alcance.forma.tipo === "cone" ? h.alcance.forma.alcance : h.alcance.forma.tipo === "circulo" ? h.alcance.forma.raio : 60)
+          : h.alcance.tipo === "projetil" || h.alcance.tipo === "alvo" || h.alcance.tipo === "corrente" ? h.alcance.distancia : h.alcance.tipo === "rastro" ? 90 : h.alcance.raio;
+        return longe < ate - 4;
+      });
+      if (pronta !== undefined) eu.agir(pronta, b);
+      else if (longe < alcance) eu.agir(0, b);
+    }
+    arena.passar(BATIDA / 1000);
+  }
+  for (const d of arena.de("dano")) if (d.em === "ana") sofrido += d.quanto;
+  return { venceu: !arena.bicho.vivo && eu.heroi.corpo.corpo.vivo, segundos: (arena.agora - 10_000) / 1000, sofrido: sofrido / eu.heroi.numeros.vida };
+}
+const nomeUtil = (nome: string) => nome !== "passo-do-vento";
+
+describe("equilíbrio", () => {
+  it.each([["javali", 1, 1], ["fogo-fatuo", 4, 4], ["draugr", 6, 6], ["draugr", 8, 9]] as const)("%s de nível %i contra cada classe no nível %i: tempo parecido", (tipo, dele, meu) => {
+    const tabela = CLASSES.map((classe) => {
+      const lutas = Array.from({ length: 14 }, (_, i) => duelar(classe, tipo, dele, meu, i + 1));
+      const media = (f: (l: (typeof lutas)[number]) => number) => lutas.reduce((t, l) => t + f(l), 0) / lutas.length;
+      return { classe, vitorias: media((l) => Number(l.venceu)), segundos: media((l) => l.segundos), sofrido: media((l) => l.sofrido) };
+    });
+    const texto = tabela.map((t) => `${t.classe.padEnd(10)} ${(t.vitorias * 100).toFixed(0)}% ${t.segundos.toFixed(1)}s sofre ${(t.sofrido * 100).toFixed(0)}%`).join("\n");
+    if (process.env.MOSTRAR) console.log(`${tipo} ${dele} x ${meu}\n${texto}`);
+    const tempos = tabela.map((t) => t.segundos);
+    expect(Math.min(...tabela.map((t) => t.vitorias)), texto).toBeGreaterThanOrEqual(0.7);
+    expect(Math.max(...tempos) / Math.min(...tempos), texto).toBeLessThan(1.7);
   });
 });

@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import {
+import { vestirClasse,
   APARENCIA_PADRAO, codificarAparencia, decodificarCorpo, ERRO_PASSE, type EstadoDoVale, limparAparencia, Mensagem, type RespostaDaConta, SALA_VALE,
   SUBSTITUIDO, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
@@ -70,7 +70,7 @@ async function comPersonagem() {
   const usuario = `jogador${n}`;
   await aparelho.pedir("/conta/criar", { usuario, senha: SENHA });
   const nome = `Heroi ${"abcdefghijklmnopqrstuvwxyz"[n]}`;
-  const { corpo } = await aparelho.pedir("/personagens", { nome, aparencia: APARENCIA_PADRAO });
+  const { corpo } = await aparelho.pedir("/personagens", { nome, aparencia: APARENCIA_PADRAO, classe: "guardiao" });
   return { aparelho, usuario, nome, id: corpo.conta?.personagens[0]?.id ?? "" };
 }
 
@@ -129,8 +129,10 @@ describe("personagem no mundo", () => {
     const { aparelho, usuario, nome, id } = await comPersonagem();
     const sala = await aparelho.jogar(id);
     expect(eu(sala)).toMatchObject({ nome, visitante: false });
-    const elfo = limparAparencia({ ...APARENCIA_PADRAO, raca: "elfo" });
-    sala.send(Mensagem.Vestir, codificarAparencia(elfo));
+    const deMalha = vestirClasse(limparAparencia({ ...APARENCIA_PADRAO, tronco: "malha" }), "guardiao");
+    // Raça e arma não se trocam por fora: o servidor guarda só a roupa.
+    sala.send(Mensagem.Vestir, codificarAparencia({ ...deMalha, raca: "elfo", arma: "cajado" }));
+    sala.send(Mensagem.TrocarClasse, "mago");
     const lugar = await andar(sala, 20);
     await sala.leave();
 
@@ -138,9 +140,9 @@ describe("personagem no mundo", () => {
     const { corpo } = await celular.pedir("/conta/entrar", { usuario, senha: SENHA });
     expect(corpo.conta?.personagens).toEqual([expect.objectContaining({ id, nome, nivel: 1 })]);
     const volta = await celular.jogar(id);
-    expect(eu(volta)).toMatchObject({ nome, aparencia: codificarAparencia(elfo) });
+    expect(eu(volta)).toMatchObject({ nome, aparencia: codificarAparencia(deMalha), classe: 0 });
     expect(onde(volta)).toEqual(lugar);
-    expect((await celular.pedir("/conta")).corpo.conta?.personagens[0]).toMatchObject({ aparencia: elfo, lugar: "Vila de Pouso Alto" });
+    expect((await celular.pedir("/conta")).corpo.conta?.personagens[0]).toMatchObject({ aparencia: deMalha, lugar: "Vila de Pouso Alto" });
   });
 
   it("entrar por outro aparelho sem ter saído tira o primeiro e continua do mesmo ponto", async () => {

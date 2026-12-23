@@ -1,6 +1,6 @@
 import {
-  type Aparencia, chaveDoNome, DIRECOES, type Direcao, limparAparencia, limparNome, limparUsuario, MAXIMO_DE_PERSONAGENS, nomeReservado,
-  problemaNaSenha, TAMANHO_DO_NOME, TAMANHO_DO_USUARIO,
+  type Aparencia, chaveDoNome, type Classe, DIRECOES, type Direcao, ehClasse, type Ficha, limparAparencia, limparFicha, limparNome, limparUsuario, MAXIMO_DE_PERSONAGENS, nomeReservado,
+  problemaNaSenha, TAMANHO_DO_NOME, TAMANHO_DO_USUARIO, vestirClasse,
 } from "@arrebol/shared";
 import { type Banco, type Consultas, ehRepetido } from "../banco/Banco.ts";
 import { conferirSenha, embaralharSegredo, embaralharSenha, limparCodigo, sortearCodigo, sortearSessao } from "./senhas.ts";
@@ -20,7 +20,7 @@ export interface Lugar {
 export interface PersonagemSalvo {
   id: string;
   nome: string;
-  nivel: number;
+  ficha: Ficha;
   aparencia: Aparencia;
   /** null para quem nunca entrou no mundo. */
   lugar: Lugar | null;
@@ -35,12 +35,16 @@ export interface ParaGuardar extends Lugar {
   id: string;
   versao: number;
   aparencia: Aparencia;
+  ficha: Ficha;
 }
 
 interface LinhaDePersonagem extends Record<string, unknown> {
   id: string;
   nome: string;
   nivel: number;
+  classe: string;
+  experiencia: number;
+  pontos: unknown;
   aparencia: unknown;
   mapa: string | null;
   x: number | null;
@@ -49,13 +53,15 @@ interface LinhaDePersonagem extends Record<string, unknown> {
   versao: number;
 }
 
-const COLUNAS = "id::text as id, nome, nivel, aparencia, mapa, x, y, direcao, versao";
+const COLUNAS = "id::text as id, nome, nivel, classe, experiencia, pontos, aparencia, mapa, x, y, direcao, versao";
 
 function lerPersonagem(linha: LinhaDePersonagem): PersonagemAberto {
-  const { id, nome, nivel, aparencia, mapa, x, y, direcao, versao } = linha;
+  const { id, nome, mapa, x, y, direcao, versao } = linha;
+  const aparencia = limparAparencia(linha.aparencia);
+  const ficha = limparFicha(linha, aparencia.raca);
   const lugar =
     mapa !== null && x !== null && y !== null ? { mapa, x, y, direcao: DIRECOES.find((d) => d === direcao) ?? "baixo" } : null;
-  return { id, nome, nivel, aparencia: limparAparencia(aparencia), lugar, versao };
+  return { id, nome, ficha, aparencia: vestirClasse(aparencia, ficha.classe), lugar, versao };
 }
 
 /** Números de id vêm do navegador: só passa o que cabe num bigint. */
@@ -160,11 +166,13 @@ export class Contas {
     return linhas.map(lerPersonagem);
   }
 
-  async criarPersonagem(contaId: string, nomeBruto: unknown, aparencia: unknown): Promise<PersonagemSalvo> {
+  async criarPersonagem(contaId: string, nomeBruto: unknown, aparencia: unknown, classeBruta: unknown): Promise<PersonagemSalvo> {
     const nome = limparNome(nomeBruto);
     if (!nome) {
       throw new ErroDeConta(`O nome precisa de ${TAMANHO_DO_NOME.minimo} a ${TAMANHO_DO_NOME.maximo} caracteres e pelo menos uma letra.`);
     }
+    if (!ehClasse(classeBruta)) throw new ErroDeConta("Escolha uma classe.");
+    const classe: Classe = classeBruta;
     if (nomeReservado(nome)) throw new ErroDeConta("Esse nome é reservado. Escolha outro.");
     try {
       return await this.banco.transacao(async (t) => {
@@ -178,8 +186,8 @@ export class Contas {
           throw new ErroDeConta(`Cada conta tem até ${MAXIMO_DE_PERSONAGENS} personagens. Apague um para criar outro.`);
         }
         const [linha] = await t.consultar<LinhaDePersonagem>(
-          `insert into arrebol.personagens (conta_id, nome, chave, aparencia) values ($1, $2, $3, $4::jsonb) returning ${COLUNAS}`,
-          [contaId, nome, chaveDoNome(nome), JSON.stringify(limparAparencia(aparencia))],
+          `insert into arrebol.personagens (conta_id, nome, chave, aparencia, classe) values ($1, $2, $3, $4::jsonb, $5) returning ${COLUNAS}`,
+          [contaId, nome, chaveDoNome(nome), JSON.stringify(vestirClasse(limparAparencia(aparencia), classe)), classe],
         );
         if (!linha) throw new Error("O banco não devolveu o personagem criado.");
         return lerPersonagem(linha);
@@ -213,11 +221,12 @@ export class Contas {
   }
 
   /** Devolve falso se o personagem foi apagado ou já entrou no mundo por outro lugar. */
-  async guardar({ id, versao, aparencia, mapa, x, y, direcao }: ParaGuardar): Promise<boolean> {
+  async guardar({ id, versao, aparencia, ficha, mapa, x, y, direcao }: ParaGuardar): Promise<boolean> {
     const mudou = await this.banco.consultar(
-      `update arrebol.personagens set aparencia = $3::jsonb, mapa = $4, x = $5, y = $6, direcao = $7
+      `update arrebol.personagens set aparencia = $3::jsonb, mapa = $4, x = $5, y = $6, direcao = $7,
+         nivel = $8, experiencia = $9, pontos = $10::jsonb
        where id = $1 and versao = $2 returning 1`,
-      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao],
+      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos)],
     );
     return mudou.length > 0;
   }

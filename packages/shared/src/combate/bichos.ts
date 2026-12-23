@@ -36,6 +36,8 @@ export interface FichaDeBicho extends Relacoes {
   desiste: number;
   /** Prefere lutar a esta distância. */
   distancia: number;
+  /** Experiência no nível 1. */
+  experiencia: number;
   /** Segundos até renascer. */
   renasce: number;
   ataques: readonly Ataque[];
@@ -43,11 +45,11 @@ export interface FichaDeBicho extends Relacoes {
 
 export const BICHOS = {
   boneco: {
-    nome: "Boneco de treino", origem: "Vila", vida: 1000, velocidade: 0, raio: 11, leveza: 0, visao: 0, desiste: 0, distancia: 0, renasce: 0,
+    nome: "Boneco de treino", origem: "Vila", vida: 1000, velocidade: 0, raio: 11, leveza: 0, visao: 0, desiste: 0, distancia: 0, experiencia: 0, renasce: 0,
     fraquezas: [], resistencias: [], ataques: [],
   },
   javali: {
-    nome: "Javali de Erimanto", origem: "Grécia", vida: 95, velocidade: 98, raio: 12, leveza: 0.8, visao: 150, desiste: 330, distancia: 26, renasce: 14,
+    nome: "Javali de Erimanto", origem: "Grécia", vida: 110, velocidade: 98, raio: 12, leveza: 0.8, visao: 150, desiste: 330, distancia: 26, experiencia: 16, renasce: 14,
     fraquezas: ["fogo", "gelo"], resistencias: ["natureza"],
     ataques: [
       {
@@ -61,7 +63,7 @@ export const BICHOS = {
     ],
   },
   draugr: {
-    nome: "Draugr", origem: "Escandinávia", vida: 170, velocidade: 56, raio: 12, leveza: 0.35, visao: 130, desiste: 280, distancia: 36, renasce: 18,
+    nome: "Draugr", origem: "Escandinávia", vida: 170, velocidade: 56, raio: 12, leveza: 0.35, visao: 130, desiste: 280, distancia: 36, experiencia: 30, renasce: 18,
     fraquezas: ["fogo", "luz"], resistencias: ["gelo", "sombra"],
     ataques: [
       {
@@ -75,7 +77,7 @@ export const BICHOS = {
     ],
   },
   "fogo-fatuo": {
-    nome: "Fogo-fátuo", origem: "Europa e sertão", vida: 60, velocidade: 76, raio: 10, leveza: 1, visao: 190, desiste: 330, distancia: 135, renasce: 14,
+    nome: "Fogo-fátuo", origem: "Europa e sertão", vida: 84, velocidade: 76, raio: 10, leveza: 1, visao: 190, desiste: 330, distancia: 135, experiencia: 18, renasce: 14,
     fraquezas: ["gelo", "luz"], resistencias: ["fogo"],
     ataques: [
       {
@@ -93,3 +95,14 @@ export const BICHOS = {
 export type TipoDeBicho = keyof typeof BICHOS;
 export const TIPOS_DE_BICHO = Object.keys(BICHOS) as TipoDeBicho[];
 export const fichaDe = (tipo: TipoDeBicho): FichaDeBicho => BICHOS[tipo];
+
+/** Cada nível deixa o bicho mais duro e mais forte. */
+export const vidaDoBicho = (tipo: TipoDeBicho, nivel: number): number => Math.round(BICHOS[tipo].vida * (tipo === "boneco" ? 1 : 1 + 0.2 * (nivel - 1)));
+export const forcaDoBicho = (nivel: number): number => 1 + 0.09 * (nivel - 1);
+
+/** Quanto se ganha por derrubar um bicho. Muito mais fraco que a pessoa, ensina pouco. */
+export function experienciaDoBicho(tipo: TipoDeBicho, nivel: number, nivelDaPessoa: number): number {
+  const folga = nivelDaPessoa - nivel;
+  const ensina = folga >= 6 ? 0.1 : folga >= 4 ? 0.4 : folga >= 3 ? 0.7 : 1;
+  return Math.max(1, Math.round(BICHOS[tipo].experiencia * (1 + 0.3 * (nivel - 1)) * ensina));
+}

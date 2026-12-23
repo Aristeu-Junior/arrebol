@@ -1,4 +1,4 @@
-import { acharCaminho, alcanceDaArma, ARMAS, BLOCO, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, sortearAparencia } from "@arrebol/shared";
+import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, sortearAparencia } from "@arrebol/shared";
 import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
 
 const FALAS = [
@@ -34,7 +34,7 @@ export class Robo {
     endereco: string,
     private readonly luta = false,
     private readonly esquiva = true,
-    private readonly arma = um(ARMAS),
+    readonly classe: Classe = um(CLASSES),
   ) {
     this.vale = new ConexaoDoVale(endereco);
     this.vale.aoMudar = (situacao) => {
@@ -52,7 +52,7 @@ export class Robo {
   }
 
   async entrar() {
-    await this.vale.entrar({ tipo: "visitante", aparencia: { ...sortearAparencia(), arma: this.arma } });
+    await this.vale.entrar({ tipo: "visitante", aparencia: sortearAparencia(Math.random, this.classe), classe: this.classe });
     let antes = performance.now();
     this.relogio = setInterval(() => {
       const agora = performance.now();
@@ -96,6 +96,8 @@ export class Robo {
       this.vale.agir(ESQUIVA, onde);
       return;
     }
+    // Sobe de nível como gente: põe tudo num atributo qualquer.
+    if (pontosLivres(this.vale.ficha) > 0 && Math.random() < 0.01) this.vale.distribuir({ [um(ATRIBUTOS)]: 1 });
     let alvo: Ponto | null = null;
     let menor = VISAO;
     for (const { pose, estado, tipo } of this.vale.verBichos(agora).values()) {
@@ -103,9 +105,9 @@ export class Robo {
       if (tipo !== "boneco" && estado !== "morto" && longe < menor) [alvo, menor] = [pose, longe];
     }
     if (!alvo) return;
-    if (menor <= alcanceDaArma(this.arma)) {
+    if (menor <= alcanceDaClasse(this.classe)) {
       this.caminho = [];
-      const pronta = [1, 2, 3].find((i) => (eu.corpo.recargas[i] ?? 0) === 0);
+      const pronta = [1, 2, 3, 4, 5].find((i) => i < eu.corpo.abertos && (eu.corpo.recargas[i] ?? 0) === 0);
       this.vale.agir(pronta !== undefined && Math.random() < 0.06 ? pronta : 0, alvo);
     } else if (this.caminho.length < 2) this.caminho = acharCaminho(this.vale.mapa, aqui, alvo) ?? [];
   }

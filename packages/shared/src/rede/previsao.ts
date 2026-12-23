@@ -1,4 +1,4 @@
-import { type Acerto, type Corpo, darPasso, ESQUIVA, FOLEGO_DA_ESQUIVA, inquieto, podeAgir } from "../combate/corpo.ts";
+import { type Acerto, type Corpo, darPasso, ESPACOS, ESQUIVA, FOLEGO_DA_ESQUIVA, inquieto, podeAgir } from "../combate/corpo.ts";
 import type { Mapa } from "../mundo/mapa.ts";
 import type { Direcao, Ponto } from "../mundo/movimento.ts";
 import { type Acao, arredondar, arredondarAcao, type Entrada, PASSO } from "./entrada.ts";
@@ -61,9 +61,10 @@ export class Previsao {
     const comum = acao.qual === 0;
     // O ataque automático insiste a cada passo; ele nunca toma o lugar de algo que a pessoa escolheu.
     if (comum && this.pedido && this.pedido.qual !== 0) return;
-    const passos = comum || acao.qual === ESQUIVA ? PACIENCIA : PACIENCIA_DA_HABILIDADE;
+    const passos = comum || acao.qual >= ESPACOS ? PACIENCIA : PACIENCIA_DA_HABILIDADE;
     // O que não vai ficar pronto a tempo não ocupa a vez.
-    if (acao.qual === ESQUIVA ? this.corpo.folego < FOLEGO_DA_ESQUIVA : (this.corpo.recargas[acao.qual] ?? 0) > passos) return;
+    if (acao.qual === ESQUIVA && this.corpo.folego < FOLEGO_DA_ESQUIVA) return;
+    if (acao.qual < ESPACOS && (acao.qual >= this.corpo.abertos || (this.corpo.recargas[acao.qual] ?? 0) > passos)) return;
     this.pedido = { ...arredondarAcao(acao), passos };
   }
 

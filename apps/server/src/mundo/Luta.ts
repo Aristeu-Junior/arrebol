@@ -1,12 +1,12 @@
 import {
-  type Acerto, CHANCE_DE_CRITICO, corpoNovo, type Covil, dentro, type Elemento, ESQUIVA, type Evento, type Forma, SEGUNDOS_CAIDO,
-  type Habilidade, habilidade, invulneravel, kitDaArma, type Mapa, medirDano, type Ponto, rumo, rumosDoTiro, VIDA_MAXIMA, voo, type Zona,
+  type Acerto, afinar, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, ESPACOS, experienciaDoBicho, type Evento, type Ficha,
+  fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, habilidade, invulneravel, kitDaClasse, type Mapa, medirDano,
+  type Numeros, numerosDe, type Ponto, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
 import type { Andarilho } from "./Andarilho.ts";
+import { Bencaos } from "./Bencaos.ts";
 import { Bicho, naArea, type Preparo } from "./Bicho.ts";
 import { Marcas } from "./Marcas.ts";
-
-
 
 /** Raio dos pés de uma pessoa, para saber se um golpe pegou. */
 const RAIO_DO_HEROI = 7;
@@ -18,8 +18,13 @@ const ATRASO_MAXIMO_MS = 300;
 const REVEZAMENTO_MS = 420;
 const PROTECAO_AO_LEVANTAR_MS = 3000;
 const CALMA_MS = 6000;
-const CURA_POR_SEGUNDO = 7;
-const CURA_POR_VITORIA = 15;
+/** Partes da vida inteira. */
+const DESCANSO_POR_SEGUNDO = 0.07;
+const CURA_POR_VITORIA = 0.13;
+const ESCUDO_MS = 9000;
+const ARMADILHAS_POR_PESSOA = 2;
+/** Quão longe da mira a corrente de raios ainda acha um inimigo. */
+const FOLGA_DA_CORRENTE = 90;
 /** Distância em que um golpe ainda pode interessar a alguém. */
 const ALCANCE_DE_TUDO = 420;
 
@@ -37,8 +42,16 @@ interface Prova {
 export interface Heroi {
   id: string;
   corpo: Andarilho;
+  ficha: Ficha;
+  /** O que a ficha vira na luta. */
+  numeros: Numeros;
   vida: number;
+  escudo: number;
+  escudoAte: number;
   marcas: Marcas;
+  bencaos: Bencaos;
+  /** Golpes comuns seguidos, para o fogo dos dracônicos. */
+  seguidos: number;
   provas: Prova[];
   /** Quanto o relógio desta pessoa anda atrás do servidor. */
   atraso: number;
@@ -47,6 +60,19 @@ export interface Heroi {
   protegidoAte: number;
   /** Instantes dos golpes inimigos já marcados contra ela. */
   golpesMarcados: number[];
+}
+
+/** Tudo o que vale para um golpe, do jeito que a pessoa estava ao soltá-lo. */
+interface Forca {
+  de: string;
+  habilidade: Habilidade;
+  causa: number;
+  critico: number;
+  danoCritico: number;
+  duracao: number;
+  marca: Elemento | null;
+  /** O alvo vale onde a pessoa o via quando bateu. */
+  atraso: number;
 }
 
 interface Tiro {
@@ -60,10 +86,7 @@ interface Tiro {
   de: string;
 }
 interface TiroDeHeroi extends Tiro {
-  habilidade: Habilidade;
-  causa: number;
-  /** O alvo vale onde a pessoa o via quando atirou. */
-  atraso: number;
+  forca: Forca;
   jaPegou: Set<string>;
 }
 interface TiroDeBicho extends Tiro {
@@ -74,10 +97,19 @@ interface Queda {
   fim: number;
   centro: Ponto;
   raio: number;
-  heroi: string;
-  habilidade: Habilidade;
-  causa: number;
-  atraso: number;
+  forca: Forca;
+}
+/** Armadilha ou chão sagrado. */
+interface Campo {
+  id: string;
+  tipo: "armadilha" | "campo";
+  centro: Ponto;
+  raio: number;
+  gatilho: number;
+  fim: number;
+  cada: number;
+  proximo: number;
+  forca: Forca;
 }
 
 const distancia = (a: Ponto, b: Ponto) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -91,6 +123,7 @@ export class Luta {
   private tirosDosHerois: TiroDeHeroi[] = [];
   private tirosDosBichos: TiroDeBicho[] = [];
   private quedas: Queda[] = [];
+  private campos: Campo[] = [];
   private numero = 0;
 
   constructor(
@@ -99,21 +132,87 @@ export class Luta {
     private readonly refugio: Omit<Zona, "nome"> | null,
     private readonly acaso: () => number = Math.random,
   ) {
-    covis.forEach(({ tipo, x, y }, i) => {
+    covis.forEach(({ tipo, x, y, nivel }, i) => {
       const id = `b${i}`;
-      this.bichos.set(id, new Bicho(id, tipo, { x, y }, mapa, refugio, acaso));
+      this.bichos.set(id, new Bicho(id, tipo, { x, y }, mapa, refugio, acaso, nivel));
     });
   }
 
-  entrar(id: string, corpo: Andarilho): Heroi {
+  entrar(id: string, corpo: Andarilho, ficha: Ficha = fichaNova(corpo.corpo.classe, "humano")): Heroi {
+    const numeros = numerosDe(ficha);
     const heroi: Heroi = {
-      id, corpo, vida: VIDA_MAXIMA, marcas: new Marcas(), provas: [], atraso: 0, feridoEm: -Infinity, caidoAte: 0, protegidoAte: 0, golpesMarcados: [],
+      id, corpo, ficha, numeros, vida: numeros.vida, escudo: 0, escudoAte: 0, marcas: new Marcas(), bencaos: new Bencaos(), seguidos: 0, provas: [], atraso: 0,
+      feridoEm: -Infinity, caidoAte: 0, protegidoAte: 0, golpesMarcados: [],
     };
+    corpo.corpo = afinar(corpo.corpo, ficha.classe, ficha.nivel, numeros);
     this.herois.set(id, heroi);
     return heroi;
   }
 
+  // ---------------------------------------------------------------- ficha
+
+  /** Põe pontos livres nos atributos. Devolve se o pedido valeu. */
+  distribuir(id: string, pedido: unknown): boolean {
+    const heroi = this.herois.get(id);
+    const ficha = heroi && distribuir(heroi.ficha, pedido);
+    if (!heroi || !ficha) return false;
+    this.mudarFicha(heroi, ficha);
+    return true;
+  }
+
+  /** Devolve todos os pontos. Não vale no meio da luta, senão a cada inimigo se trocaria tudo. */
+  redistribuir(id: string): boolean {
+    const heroi = this.herois.get(id);
+    if (!heroi || this.lutando(heroi)) return false;
+    this.mudarFicha(heroi, { ...heroi.ficha, pontos: SEM_PONTOS });
+    return true;
+  }
+
+  trocarClasse(id: string, classe: Classe): boolean {
+    const heroi = this.herois.get(id);
+    if (!heroi || this.lutando(heroi) || !heroi.corpo.corpo.vivo) return false;
+    heroi.bencaos.limpar();
+    heroi.escudo = 0;
+    const { x, y } = heroi.corpo.posicao;
+    heroi.corpo.corpo = { ...corpoNovo({ x, y }, classe), direcao: heroi.corpo.direcao };
+    this.mudarFicha(heroi, { ...heroi.ficha, classe, pontos: SEM_PONTOS });
+    heroi.vida = heroi.numeros.vida;
+    return true;
+  }
+
+  trocarRaca(id: string, raca: Ficha["raca"]) {
+    const heroi = this.herois.get(id);
+    if (heroi) this.mudarFicha(heroi, { ...heroi.ficha, raca });
+  }
+
+  private lutando(heroi: Heroi) {
+    return this.agora - heroi.feridoEm < CALMA_MS || [...this.bichos.values()].some((b) => b.alvo === heroi.id);
+  }
+
+  private mudarFicha(heroi: Heroi, ficha: Ficha) {
+    const antes = heroi.numeros.vida;
+    heroi.ficha = ficha;
+    heroi.numeros = numerosDe(ficha);
+    // Vigor novo já vem cheio; o que diminuir não deixa vida sobrando.
+    if (heroi.corpo.corpo.vivo) heroi.vida = Math.min(heroi.numeros.vida, heroi.vida + Math.max(0, heroi.numeros.vida - antes));
+    heroi.corpo.corpo = afinar(heroi.corpo.corpo, ficha.classe, ficha.nivel, heroi.numeros);
+  }
+
+  private ensinar(heroi: Heroi, bicho: Bicho) {
+    const { ficha } = heroi;
+    const quanto = Math.round(experienciaDoBicho(bicho.tipo, bicho.nivel, ficha.nivel) * (ficha.raca === "humano" ? 1.1 : 1));
+    const depois = ganharExperiencia(ficha, quanto);
+    if (depois === ficha) return;
+    this.eventos.push({ t: "experiencia", em: heroi.id, quanto, ...bicho.posicao });
+    this.mudarFicha(heroi, depois);
+    if (depois.nivel === ficha.nivel) return;
+    heroi.vida = heroi.numeros.vida;
+    this.eventos.push({ t: "nivel", em: heroi.id, nivel: depois.nivel, ...heroi.corpo.posicao });
+  }
+
   sair(id: string) {
+    for (const { id: campo, centro } of this.campos.filter((c) => c.forca.de === id)) this.eventos.push({ t: "some", id: campo, ...centro });
+    this.campos = this.campos.filter((c) => c.forca.de !== id);
     this.herois.delete(id);
     for (const bicho of this.bichos.values()) bicho.esquecer(id);
   }
@@ -129,9 +228,9 @@ export class Luta {
   }
 
   /** Põe a marca de um elemento num inimigo. */
-  marcar(id: string, elemento: Elemento, dano: number, de: string) {
+  marcar(id: string, elemento: Elemento, dano: number, de: string, duracao = 1) {
     const bicho = this.bichos.get(id);
-    if (!bicho?.vivo || !bicho.estados.por(elemento, dano, de, this.agora) || !bicho.estados.preso) return;
+    if (!bicho?.vivo || !bicho.estados.por(elemento, dano, de, this.agora, duracao) || !bicho.estados.preso) return;
     this.cancelar(bicho);
     bicho.interromper(this.agora);
   }
@@ -142,6 +241,7 @@ export class Luta {
     this.voarTiros(segundos);
     for (const queda of this.quedas) if (agora >= queda.fim) this.cair(queda);
     this.quedas = this.quedas.filter((q) => agora < q.fim);
+    this.viverCampos();
     this.viverBichos(segundos);
   }
 
@@ -170,9 +270,17 @@ export class Luta {
     for (const { elemento, quanto, de } of marcas.avancar(this.agora)) {
       this.ferirHeroi(heroi, { quanto, elemento, de, critico: false, relacao: 0, continuo: true });
     }
-    if (corpo.corpo.fator !== marcas.passo) corpo.corpo = { ...corpo.corpo, fator: marcas.passo };
-    if (corpo.corpo.vivo && heroi.vida < VIDA_MAXIMA && this.agora - heroi.feridoEm > CALMA_MS) {
-      heroi.vida = Math.min(VIDA_MAXIMA, heroi.vida + CURA_POR_SEGUNDO * segundos);
+    if (!corpo.corpo.vivo) return;
+    const { bencaos, numeros, ficha } = heroi;
+    if (ficha.raca === "orc" && heroi.vida < numeros.vida * FURIA_ABAIXO_DE) bencaos.por("furia", this.agora);
+    const volta = bencaos.avancar(this.agora);
+    if (volta > 0) this.curar(heroi, volta);
+    if (this.agora >= heroi.escudoAte) heroi.escudo = 0;
+    const fator = marcas.passo * bencaos.vezes("passo") * numeros.passo;
+    const ritmo = numeros.ritmo * bencaos.vezes("ritmo");
+    if (corpo.corpo.fator !== fator || corpo.corpo.ritmo !== ritmo) corpo.corpo = { ...corpo.corpo, fator, ritmo };
+    if (heroi.vida < numeros.vida && this.agora - heroi.feridoEm > CALMA_MS) {
+      heroi.vida = Math.min(numeros.vida, heroi.vida + numeros.vida * DESCANSO_POR_SEGUNDO * segundos);
     }
   }
 
@@ -197,25 +305,43 @@ export class Luta {
     }
   }
 
+  private curar(heroi: Heroi, quanto: number) {
+    const cabe = Math.min(Math.round(quanto), Math.ceil(heroi.numeros.vida - heroi.vida));
+    if (cabe <= 0 || !heroi.corpo.corpo.vivo) return;
+    heroi.vida = Math.min(heroi.numeros.vida, heroi.vida + cabe);
+    this.eventos.push({ t: "cura", em: heroi.id, quanto: cabe, ...heroi.corpo.posicao });
+  }
+
   private ferirPorBicho(heroi: Heroi, dano: number, elemento: Elemento, de: string) {
     if (!heroi.corpo.corpo.vivo) return;
-    const causa = this.bichos.get(de)?.estados.causa ?? 1;
+    const bicho = this.bichos.get(de);
+    const { numeros, ficha, marcas, bencaos } = heroi;
+    const sofre = marcas.sofre * bencaos.vezes("sofre") * (elemento === "fisico" ? numeros.sofreFisico : numeros.sofreElemento) * resisteDaRaca(ficha.raca, elemento);
     const { quanto } = medirDano({
-      dano: dano * causa * heroi.marcas.sofre, elemento, fraquezas: [], resistencias: [], sorte: this.acaso(), critico: false,
+      dano: dano * forcaDoBicho(bicho?.nivel ?? 1) * (bicho?.estados.causa ?? 1) * sofre, elemento, fraquezas: [], resistencias: [], sorte: this.acaso(), critico: 1,
     });
-    heroi.marcas.por(elemento, quanto, de, this.agora);
+    if (!(ficha.raca === "anao" && elemento === "raio")) marcas.por(elemento, quanto, de, this.agora);
     this.ferirHeroi(heroi, { quanto, elemento, de, critico: false, relacao: 0, continuo: false });
   }
 
   private ferirHeroi(heroi: Heroi, dano: { quanto: number; elemento: Elemento; de: string; critico: boolean; relacao: -1 | 0 | 1; continuo: boolean }) {
     if (!heroi.corpo.corpo.vivo) return;
-    heroi.vida = Math.max(0, heroi.vida - dano.quanto);
     heroi.feridoEm = this.agora;
-    this.eventos.push({ t: "dano", em: heroi.id, ...dano, ...heroi.corpo.posicao });
+    const segurou = Math.min(heroi.escudo, dano.quanto);
+    if (segurou > 0) {
+      heroi.escudo -= segurou;
+      this.eventos.push({ t: "segurou", em: heroi.id, quanto: Math.round(segurou), ...heroi.corpo.posicao });
+    }
+    const passou = Math.round(dano.quanto - segurou);
+    if (passou <= 0) return;
+    heroi.vida = Math.max(0, heroi.vida - passou);
+    this.eventos.push({ t: "dano", em: heroi.id, ...dano, quanto: passou, ...heroi.corpo.posicao });
     if (heroi.vida > 0) return;
-    heroi.corpo.corpo = { ...heroi.corpo.corpo, vivo: false, golpe: null, impulso: null, preso: 0, fator: 1 };
+    heroi.corpo.corpo = { ...heroi.corpo.corpo, vivo: false, golpe: null, impulso: null, preso: 0, pulo: 0 };
     heroi.caidoAte = this.agora + SEGUNDOS_CAIDO * 1000;
     heroi.marcas.limpar();
+    heroi.bencaos.limpar();
+    heroi.escudo = 0;
     heroi.provas = [];
     this.eventos.push({ t: "morte", quem: heroi.id, de: dano.de, ...heroi.corpo.posicao });
     for (const bicho of this.bichos.values()) bicho.esquecer(heroi.id);
@@ -223,32 +349,92 @@ export class Luta {
 
   private levantar(heroi: Heroi) {
     const { x, y } = this.mapa.nascer;
-    heroi.corpo.corpo = corpoNovo({ x, y }, heroi.corpo.corpo.arma);
-    heroi.vida = VIDA_MAXIMA;
+    const { classe, nivel } = heroi.ficha;
+    heroi.corpo.corpo = afinar(corpoNovo({ x, y }, classe), classe, nivel, heroi.numeros);
+    heroi.vida = heroi.numeros.vida;
     heroi.feridoEm = -Infinity;
     heroi.protegidoAte = this.agora + PROTECAO_AO_LEVANTAR_MS;
   }
 
-  private agir(heroi: Heroi, { fase, qual, arma, mira, de, visto }: Acerto) {
+  private forcaDe(heroi: Heroi, h: Habilidade, comum: boolean, atraso: number): Forca {
+    const { numeros, bencaos, marcas, ficha } = heroi;
+    let marca: Elemento | null = h.semMarca ? null : (h.marca ?? h.elemento);
+    if (comum) {
+      marca = bencaos.marca ?? marca;
+      heroi.seguidos += 1;
+      if (ficha.raca === "draconico" && heroi.seguidos % GOLPES_ATE_A_BRASA === 0) marca = "fogo";
+    }
+    return {
+      de: heroi.id, habilidade: h, atraso, marca, duracao: numeros.marcas, danoCritico: numeros.danoCritico,
+      causa: numeros.dano * bencaos.vezes("causa") * marcas.causa * danoDaRaca(ficha.raca, h.elemento),
+      critico: numeros.critico + bencaos.soma("critico"),
+    };
+  }
+
+  /** Curas, escudos e bênçãos em quem está em volta de `centro`. */
+  private abencoar(heroi: Heroi, { em, raio = 0, cura, escudo, bencao }: Efeito, centro: Ponto) {
+    const { cura: vezes } = heroi.numeros;
+    for (const amigo of this.herois.values()) {
+      if (!amigo.corpo.corpo.vivo || (amigo !== heroi && (em === "mim" || distancia(amigo.corpo.posicao, centro) > raio))) continue;
+      if (amigo === heroi && em === "aliados" && distancia(heroi.corpo.posicao, centro) > raio) continue;
+      const onde = amigo.corpo.posicao;
+      if (cura) this.curar(amigo, cura * vezes);
+      if (escudo) {
+        amigo.escudo = Math.max(amigo.escudo, Math.round(escudo * vezes));
+        amigo.escudoAte = this.agora + ESCUDO_MS;
+        this.eventos.push({ t: "escudo", em: amigo.id, quanto: amigo.escudo, ...onde });
+      }
+      if (bencao) {
+        amigo.bencaos.por(bencao, this.agora);
+        this.eventos.push({ t: "bencao", em: amigo.id, qual: bencao, ...onde });
+      }
+      if (amigo === heroi) continue;
+      // Quem ajuda também está na luta: aprende com ela e pode virar alvo.
+      for (const bicho of this.bichos.values()) if (bicho.vivo && bicho.odio.has(amigo.id)) bicho.provocar(heroi.id, 2);
+    }
+  }
+
+  private agir(heroi: Heroi, { fase, qual, classe, mira, de, visto }: Acerto) {
     const aqui = heroi.corpo.posicao;
     if (fase === "comeco") {
-      this.eventos.push({ t: "golpe", de: heroi.id, qual, arma, mx: mira.x, my: mira.y, ...aqui });
+      this.eventos.push({ t: "golpe", de: heroi.id, qual, classe, mx: mira.x, my: mira.y, ...aqui });
       return;
     }
-    const nome = qual === ESQUIVA ? undefined : kitDaArma(arma)[qual];
+    const nome = qual < ESPACOS ? kitDaClasse(classe)[qual] : undefined;
     if (!nome) return;
     const h = habilidade(nome);
     const { alcance } = h;
-    const causa = heroi.marcas.causa;
     const instante = Math.max(this.agora - PASSADO_MAXIMO_MS, Math.min(visto, this.agora));
-    const atraso = this.agora - instante;
+    const forca = this.forcaDe(heroi, h, qual === 0, this.agora - instante);
+    if (h.provoca) {
+      for (const bicho of this.bichos.values()) if (bicho.vivo && distancia(bicho.posicao, aqui) <= h.provoca) bicho.desafiar(heroi.id);
+    }
+    if (h.efeito && alcance.tipo !== "campo") this.abencoar(heroi, h.efeito, aqui);
+    if (alcance.tipo === "mim") return;
+    if (alcance.tipo === "corrente") return this.soltarCorrente(aqui, mira, alcance, forca);
+    if (alcance.tipo === "armadilha" || alcance.tipo === "campo") {
+      const armadilha = alcance.tipo === "armadilha";
+      if (armadilha) {
+        const minhas = this.campos.filter((c) => c.tipo === "armadilha" && c.forca.de === heroi.id);
+        if (minhas[0] && minhas.length >= ARMADILHAS_POR_PESSOA) this.tirarCampo(minhas[0]);
+      }
+      const campo: Campo = {
+        id: this.novoId(), tipo: alcance.tipo, centro: aqui, raio: alcance.raio, gatilho: armadilha ? alcance.gatilho : 0, fim: this.agora + alcance.dura * 1000,
+        cada: armadilha ? 0 : alcance.cada * 1000, proximo: this.agora + (armadilha ? 500 : 0), forca,
+      };
+      this.campos.push(campo);
+      this.eventos.push({
+        t: "campo", id: campo.id, de: heroi.id, tipo: campo.tipo, raio: campo.raio, inicio: this.agora, fim: campo.fim, elemento: h.elemento, ...aqui,
+      });
+      return;
+    }
 
     if (alcance.tipo === "projetil") {
       const { velocidade, raio, distancia: maximo } = alcance;
       for (const para of rumosDoTiro(mira, alcance.quantos, alcance.leque)) {
         const tiro: TiroDeHeroi = {
           id: this.novoId(), origem: aqui, rumo: para, velocidade, raio, distancia: voo(this.mapa, aqui, para, maximo), inicio: this.agora, de: heroi.id,
-          habilidade: h, causa, atraso, jaPegou: new Set(),
+          forca, jaPegou: new Set(),
         };
         this.tirosDosHerois.push(tiro);
         this.anunciarTiro(tiro, h.elemento, true);
@@ -260,7 +446,7 @@ export class Luta {
       const parte = Math.min(1, alcance.distancia / (longe || 1));
       const centro = { x: aqui.x + mira.x * parte, y: aqui.y + mira.y * parte };
       const fim = this.agora + alcance.demora * 1000;
-      this.quedas.push({ fim, centro, raio: alcance.raio, heroi: heroi.id, habilidade: h, causa, atraso });
+      this.quedas.push({ fim, centro, raio: alcance.raio, forca });
       this.eventos.push({
         t: "aviso", id: this.novoId(), de: heroi.id, forma: { tipo: "circulo", raio: alcance.raio }, mx: 0, my: 1, inicio: this.agora, fim,
         elemento: h.elemento, amigo: true, ...centro,
@@ -271,7 +457,57 @@ export class Luta {
     const forma: Forma = rastro ? { tipo: "linha", comprimento: distancia(de, aqui), largura: alcance.largura } : alcance.forma;
     const [origem, direcao] = rastro ? [de, { x: aqui.x - de.x, y: aqui.y - de.y }] : [aqui, mira];
     for (const bicho of this.bichos.values()) {
-      if (bicho.vivo && dentro(forma, origem, direcao, bicho.onde(instante), bicho.ficha.raio)) this.ferirBicho(bicho, heroi.id, h, causa, origem);
+      if (bicho.vivo && dentro(forma, origem, direcao, bicho.onde(instante), bicho.ficha.raio)) this.ferirBicho(bicho, forca, origem);
+    }
+  }
+
+  /** O raio sai para o inimigo mais perto da mira e vai saltando para o vizinho mais próximo. */
+  private soltarCorrente(aqui: Ponto, mira: Ponto, { distancia: longe, salto, alvos }: { distancia: number; salto: number; alvos: number }, forca: Forca) {
+    const onde = (b: Bicho) => b.onde(this.agora - forca.atraso);
+    const parte = Math.min(1, longe / (Math.hypot(mira.x, mira.y) || 1));
+    let centro = { x: aqui.x + mira.x * parte, y: aqui.y + mira.y * parte };
+    const livres = new Set([...this.bichos.values()].filter((b) => b.vivo && distancia(onde(b), aqui) <= longe + b.ficha.raio));
+    const pontos: Ponto[] = [aqui];
+    let folga = FOLGA_DA_CORRENTE;
+    while (pontos.length <= alvos) {
+      const proximo = [...livres].filter((b) => distancia(onde(b), centro) <= folga).sort((a, b) => distancia(onde(a), centro) - distancia(onde(b), centro))[0];
+      if (!proximo) break;
+      const de = centro;
+      centro = onde(proximo);
+      pontos.push(centro);
+      livres.delete(proximo);
+      this.ferirBicho(proximo, forca, de);
+      folga = salto;
+    }
+    // Sem ninguém por perto, o raio aparece e morre na mira.
+    if (pontos.length === 1) pontos.push(centro);
+    this.eventos.push({ t: "corrente", de: forca.de, pontos: pontos.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })), ...aqui });
+  }
+
+  private tirarCampo(campo: Campo) {
+    this.campos = this.campos.filter((c) => c !== campo);
+    this.eventos.push({ t: "some", id: campo.id, ...campo.centro });
+  }
+
+  private viverCampos() {
+    for (const campo of [...this.campos]) {
+      const { tipo, centro, raio, gatilho, forca, cada } = campo;
+      if (this.agora >= campo.fim) {
+        this.campos = this.campos.filter((c) => c !== campo);
+        continue;
+      }
+      if (this.agora < campo.proximo) continue;
+      const dentroDele = (r: number) => [...this.bichos.values()].filter((b) => b.vivo && distancia(b.posicao, centro) <= r + b.ficha.raio);
+      if (tipo === "armadilha") {
+        if (!dentroDele(gatilho).some((b) => b.ficha.velocidade > 0)) continue;
+        for (const bicho of dentroDele(raio)) this.ferirBicho(bicho, forca, centro);
+        this.tirarCampo(campo);
+        continue;
+      }
+      campo.proximo += cada;
+      for (const bicho of dentroDele(raio)) this.ferirBicho(bicho, forca, centro);
+      const dono = this.herois.get(forca.de);
+      if (dono && forca.habilidade.efeito) this.abencoar(dono, forca.habilidade.efeito, centro);
     }
   }
 
@@ -293,7 +529,7 @@ export class Luta {
       const alvos = [...this.bichos.values()]
         .filter((b) => b.vivo && !tiro.jaPegou.has(b.id))
         .map((bicho) => {
-          const p = bicho.onde(this.agora - tiro.atraso);
+          const p = bicho.onde(this.agora - tiro.forca.atraso);
           const [dx, dy] = [p.x - tiro.origem.x, p.y - tiro.origem.y];
           return { bicho, frente: dx * tiro.rumo.x + dy * tiro.rumo.y, lado: Math.abs(dy * tiro.rumo.x - dx * tiro.rumo.y), folga: tiro.raio + bicho.ficha.raio };
         })
@@ -301,8 +537,9 @@ export class Luta {
         .sort((a, b) => a.frente - b.frente);
       for (const { bicho, frente } of alvos) {
         tiro.jaPegou.add(bicho.id);
-        this.ferirBicho(bicho, tiro.de, tiro.habilidade, tiro.causa, tiro.origem);
-        if (tiro.habilidade.alcance.tipo === "projetil" && tiro.habilidade.alcance.atravessa) continue;
+        this.ferirBicho(bicho, tiro.forca, tiro.origem);
+        const { alcance } = tiro.forca.habilidade;
+        if (alcance.tipo === "projetil" && alcance.atravessa) continue;
         const parou = Math.max(0, frente);
         this.eventos.push({ t: "some", id: tiro.id, x: tiro.origem.x + tiro.rumo.x * parou, y: tiro.origem.y + tiro.rumo.y * parou });
         return false;
@@ -315,9 +552,9 @@ export class Luta {
     );
   }
 
-  private cair({ centro, raio, heroi, habilidade: h, causa, atraso }: Queda) {
+  private cair({ centro, raio, forca }: Queda) {
     for (const bicho of this.bichos.values()) {
-      if (bicho.vivo && distancia(centro, bicho.onde(this.agora - atraso)) <= raio + bicho.ficha.raio) this.ferirBicho(bicho, heroi, h, causa, centro);
+      if (bicho.vivo && distancia(centro, bicho.onde(this.agora - forca.atraso)) <= raio + bicho.ficha.raio) this.ferirBicho(bicho, forca, centro);
     }
   }
 
@@ -388,15 +625,19 @@ export class Luta {
     }
   }
 
-  private ferirBicho(bicho: Bicho, de: string, h: Habilidade, causa: number, origem: Ponto) {
-    const critico = this.acaso() < CHANCE_DE_CRITICO;
+  private ferirBicho(bicho: Bicho, { de, habilidade: h, causa, critico: chance, danoCritico, duracao, marca }: Forca, origem: Ponto) {
+    const critico = this.acaso() < chance;
+    const fim = h.executa && bicho.vida < bicho.vidaMaxima * h.executa.abaixo ? h.executa.vezes : 1;
+    const { fraquezas, resistencias } = bicho.ficha;
     const { quanto, relacao } = medirDano({
-      dano: h.dano * causa * bicho.estados.sofre, elemento: h.elemento, fraquezas: bicho.ficha.fraquezas, resistencias: bicho.ficha.resistencias,
-      sorte: this.acaso(), critico,
+      dano: h.dano * causa * fim * bicho.estados.sofre, elemento: h.elemento, fraquezas, resistencias, sorte: this.acaso(), critico: critico ? danoCritico : 1,
     });
     bicho.empurrar({ x: bicho.posicao.x - origem.x, y: bicho.posicao.y - origem.y }, h.empurrao, this.agora);
+    const heroi = this.herois.get(de);
+    const rouba = heroi?.bencaos.soma("rouba") ?? 0;
+    if (heroi && rouba > 0) this.curar(heroi, Math.min(quanto, bicho.ficha.velocidade === 0 ? quanto : bicho.vida) * rouba);
     this.tirarVida(bicho, de, { quanto, elemento: h.elemento, critico, relacao, continuo: false });
-    if (!h.semMarca && relacao !== -1) this.marcar(bicho.id, h.elemento, quanto, de);
+    if (marca && !resistencias.includes(marca)) this.marcar(bicho.id, marca, quanto, de, duracao);
   }
 
   private tirarVida(bicho: Bicho, de: string, dano: { quanto: number; elemento: Elemento; critico: boolean; relacao: -1 | 0 | 1; continuo: boolean }) {
@@ -409,8 +650,8 @@ export class Luta {
     for (const quem of bicho.odio.keys()) {
       const heroi = this.herois.get(quem);
       if (!heroi?.corpo.corpo.vivo || distancia(heroi.corpo.posicao, bicho.posicao) > ALCANCE_DE_TUDO) continue;
-      heroi.vida = Math.min(VIDA_MAXIMA, heroi.vida + CURA_POR_VITORIA);
-      this.eventos.push({ t: "cura", em: quem, quanto: CURA_POR_VITORIA, ...heroi.corpo.posicao });
+      this.curar(heroi, heroi.numeros.vida * CURA_POR_VITORIA);
+      this.ensinar(heroi, bicho);
     }
     bicho.morrer(this.agora);
     this.eventos.push({ t: "morte", quem: bicho.id, de, ...bicho.posicao });

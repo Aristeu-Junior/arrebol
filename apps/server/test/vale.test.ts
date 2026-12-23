@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import {
+import { CLASSES, vestirClasse,
   APARENCIA_PADRAO, cabe, codificarAparencia, criarPousoAlto, ERRO_VERSAO, ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, Mensagem,
   SALA_VALE, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
@@ -48,8 +48,8 @@ const ouvir = (sala: Sala, tipo: string) => {
 
 describe("entrar no vale", () => {
   it("nasce em lugar livre, com a roupa conferida", async () => {
-    const ana = await entrar({ aparencia: "lixo" });
-    expect(eu(ana)).toMatchObject({ nome: "Visitante 1", aparencia: codificarAparencia(APARENCIA_PADRAO), ausente: false });
+    const ana = await entrar({ aparencia: "lixo", classe: "mago" });
+    expect(eu(ana)).toMatchObject({ nome: "Visitante 1", aparencia: codificarAparencia(vestirClasse(APARENCIA_PADRAO, "mago")), classe: CLASSES.indexOf("mago"), nivel: 1, ausente: false });
     expect(cabe(mapa, eu(ana).x, eu(ana).y)).toBe(true);
   });
 

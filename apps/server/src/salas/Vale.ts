@@ -1,17 +1,16 @@
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { type SchemaType, schema, StateView, t } from "@colyseus/schema";
 import {
-  ALCANCE_DA_VOZ, BATIDA_MS, cabe, codificarAparencia, codificarCorpo, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, DIRECOES, ERRO_PASSE, ERRO_VERSAO, ESCALA_DA_POSICAO,
-  ESTADOS_DO_BICHO, type Evento, refugioDoPousoAlto, TIPOS_DE_BICHO,
+  type Aparencia, ALCANCE_DA_VOZ, BATIDA_MS, cabe, codificarAparencia, covisDoPousoAlto, ehClasse, type Ficha as FichaDeJogo, fichaNova, criarPousoAlto, decodificarAparencia, ERRO_PASSE, ERRO_VERSAO, type Evento, refugioDoPousoAlto, vestirClasse,
   type Fala, lerEntradas, limparFala, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
-  SUBSTITUIDO, VIDA_MAXIMA,
+  SUBSTITUIDO,
 } from "@arrebol/shared";
 import type { Contas, PersonagemAberto } from "../contas/Contas.ts";
 import type { Passe, Passes } from "../contas/Passes.ts";
 import { Andarilho } from "../mundo/Andarilho.ts";
-import type { Bicho } from "../mundo/Bicho.ts";
 import { type Heroi, Luta } from "../mundo/Luta.ts";
 import type { Presencas } from "../mundo/Presencas.ts";
+import { retratarBicho, retratarHeroi } from "../mundo/retrato.ts";
 
 /** Como este mapa é chamado no banco. */
 const MAPA = "pouso-alto";
@@ -29,13 +28,20 @@ const Jogador = schema({
   ausente: t.boolean().default(false),
   ultimo: t.uint32().default(0).view(DONO),
   corpo: t.string().default("").view(DONO),
-  vida: t.uint8().default(VIDA_MAXIMA),
+  ficha: t.string().default("").view(DONO),
+  classe: t.uint8().default(0),
+  nivel: t.uint8().default(1),
+  vida: t.uint16().default(1),
+  vidaMaxima: t.uint16().default(1),
+  escudo: t.uint16().default(0),
   marcas: t.uint8().default(0),
+  bencaos: t.uint16().default(0),
 }, "Jogador");
 type Jogador = SchemaType<typeof Jogador>;
 
 const BichoVisto = schema({
   tipo: t.uint8(),
+  nivel: t.uint8().default(1),
   x: t.uint16(),
   y: t.uint16(),
   direcao: t.uint8(),
@@ -139,11 +145,24 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     [Mensagem.Vestir]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
       if (!pessoa || typeof bruto !== "string" || !pessoa.trocas.gastar(performance.now())) return;
-      const aparencia = decodificarAparencia(bruto);
-      pessoa.jogador.aparencia = codificarAparencia(aparencia);
-      const { corpo } = pessoa.corpo;
-      // Trocar de arma no meio do golpe o desfaz; as recargas continuam contando.
-      if (corpo.arma !== aparencia.arma) pessoa.corpo.corpo = { ...corpo, arma: aparencia.arma, golpe: null };
+      this.vestir(pessoa, decodificarAparencia(bruto));
+    },
+    [Mensagem.Distribuir]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      if (this.luta.distribuir(pessoa.id, bruto)) void this.guardar(pessoa);
+    },
+    [Mensagem.Redistribuir]: (cliente: Client) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      if (this.luta.redistribuir(pessoa.id)) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, "Espere a luta acabar para devolver os pontos.");
+    },
+    [Mensagem.TrocarClasse]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now()) || pessoa.ficha || !ehClasse(bruto)) return;
+      if (this.luta.trocarClasse(pessoa.id, bruto)) this.vestir(pessoa, decodificarAparencia(pessoa.jogador.aparencia));
+      else cliente.send(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
     },
     [Mensagem.Falar]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
@@ -157,8 +176,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     this.patchRate = null;
     for (const bicho of this.luta.bichos.values()) {
       const visto = new BichoVisto();
-      visto.tipo = TIPOS_DE_BICHO.indexOf(bicho.tipo);
-      this.mostrarBicho(bicho, visto);
+      Object.assign(visto, retratarBicho(bicho, 0));
       this.fichasDosBichos.set(bicho.id, visto);
       this.state.bichos.set(bicho.id, visto);
     }
@@ -177,10 +195,10 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     return { passe };
   }
 
-  override async onJoin(cliente: Client, opcoes?: { aparencia?: unknown }) {
+  override async onJoin(cliente: Client, opcoes?: { aparencia?: unknown; classe?: unknown }) {
     const { passe } = cliente.auth as { passe: Passe | null };
     const { contas, presencas } = this.servicos;
-    if (!passe || !contas) return this.receberVisitante(cliente, opcoes?.aparencia);
+    if (!passe || !contas) return this.receberVisitante(cliente, opcoes?.aparencia, opcoes?.classe);
     await presencas.naVez(passe.contaId, async () => {
       // Se a conta já estiver no mundo, sai de lá e é guardada antes de ser lida.
       await presencas.desocupar(passe.contaId);
@@ -191,18 +209,19 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     });
   }
 
-  private receberVisitante(cliente: Client, aparencia: unknown) {
+  private receberVisitante(cliente: Client, bruta: unknown, classe: unknown) {
     const usados = new Set([...this.gente.values()].map(({ jogador }) => jogador.nome));
     let numero = 1;
     while (usados.has(`Visitante ${numero}`)) numero += 1;
-    this.por(cliente, `Visitante ${numero}`, codificarAparencia(decodificarAparencia(aparencia)), this.lugarParaNascer(), null);
+    const aparencia = decodificarAparencia(bruta);
+    this.por(cliente, `Visitante ${numero}`, aparencia, fichaNova(ehClasse(classe) ? classe : "guardiao", aparencia.raca), this.lugarParaNascer(), null);
   }
 
   private receberPersonagem(cliente: Client, contaId: string, salvo: PersonagemAberto): Pessoa {
     const { lugar } = salvo;
     // O mapa pode ter mudado desde a última visita: quem ficou dentro de uma parede volta para a praça.
     const serve = lugar && lugar.mapa === MAPA && cabe(this.mapa, lugar.x, lugar.y);
-    const pessoa = this.por(cliente, salvo.nome, codificarAparencia(salvo.aparencia), serve ? lugar : this.lugarParaNascer(), {
+    const pessoa = this.por(cliente, salvo.nome, salvo.aparencia, salvo.ficha, serve ? lugar : this.lugarParaNascer(), {
       contaId, id: salvo.id, versao: salvo.versao, guardado: "", fila: Promise.resolve(),
       retirar: () => this.retirar(pessoa),
     });
@@ -211,14 +230,14 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     return pessoa;
   }
 
-  private por(cliente: Client, nome: string, aparencia: string, { x, y }: Ponto, ficha: Ficha | null): Pessoa {
-    const corpo = new Andarilho(this.mapa, { x, y }, decodificarAparencia(aparencia).arma);
+  private por(cliente: Client, nome: string, bruta: Aparencia, daLuta: FichaDeJogo, { x, y }: Ponto, ficha: Ficha | null): Pessoa {
+    const corpo = new Andarilho(this.mapa, { x, y }, daLuta.classe);
     const jogador = new Jogador();
     jogador.nome = nome;
     jogador.visitante = ficha === null;
-    jogador.aparencia = aparencia;
+    jogador.aparencia = codificarAparencia(vestirClasse(bruta, daLuta.classe));
     const pessoa: Pessoa = {
-      id: cliente.sessionId, cliente, jogador, corpo, heroi: this.luta.entrar(cliente.sessionId, corpo), vendo: new Set(), vendoBichos: new Set(), falas: new Limite(5, 0.7), trocas: new Limite(10, 4), avisadaEm: -Infinity,
+      id: cliente.sessionId, cliente, jogador, corpo, heroi: this.luta.entrar(cliente.sessionId, corpo, daLuta), vendo: new Set(), vendoBichos: new Set(), falas: new Limite(5, 0.7), trocas: new Limite(10, 4), avisadaEm: -Infinity,
       ficha, desistirDaVolta: null,
     };
     this.publicar(pessoa);
@@ -296,12 +315,12 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
 
   /** Grava o que mudou. Nunca falha: se o banco não responder, tenta de novo e, no fim, avisa no registro. */
   private guardar(pessoa: Pessoa): Promise<void> {
-    const { ficha, corpo, jogador } = pessoa;
+    const { ficha, corpo, jogador, heroi } = pessoa;
     const { contas } = this.servicos;
     if (!ficha || !contas) return Promise.resolve();
     // Quem sai caído volta na praça, como se tivesse esperado levantar.
     const onde = corpo.corpo.vivo ? corpo.posicao : this.mapa.nascer;
-    const agora = { x: onde.x, y: onde.y, direcao: corpo.direcao, mapa: MAPA, aparencia: decodificarAparencia(jogador.aparencia) };
+    const agora = { x: onde.x, y: onde.y, direcao: corpo.direcao, mapa: MAPA, aparencia: decodificarAparencia(jogador.aparencia), ficha: heroi.ficha };
     const texto = JSON.stringify(agora);
     const gravacao = ficha.fila.then(async () => {
       if (texto === ficha.guardado) return;
@@ -325,6 +344,14 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     return gravacao;
   }
 
+  /** Roupa é gosto; raça e arma, não: a raça não muda depois de entrar com um personagem salvo, e a arma é a da classe. */
+  private vestir({ jogador, heroi, ficha }: Pessoa, nova: Aparencia) {
+    const { raca, pele, cabelo, barba } = decodificarAparencia(jogador.aparencia);
+    if (ficha && nova.raca !== raca) nova = { ...nova, raca, pele, cabelo, barba };
+    else if (nova.raca !== heroi.ficha.raca) this.luta.trocarRaca(heroi.id, nova.raca);
+    jogador.aparencia = codificarAparencia(vestirClasse(nova, heroi.ficha.classe));
+  }
+
   /** Põe alguém em outro lugar de uma vez, sem andar até lá. */
   levar(id: string, destino: Ponto) {
     const pessoa = this.gente.get(id);
@@ -345,7 +372,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     for (const pessoa of this.gente.values()) this.publicar(pessoa);
     for (const [id, visto] of this.fichasDosBichos) {
       const bicho = this.luta.bichos.get(id);
-      if (bicho) this.mostrarBicho(bicho, visto, tempo);
+      if (bicho) Object.assign(visto, retratarBicho(bicho, tempo));
     }
     if (++this.batidas % BATIDAS_POR_RONDA === 0) this.ronda();
     this.state.tempo = tempo;
@@ -353,35 +380,20 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     this.contar(this.luta.colher());
   }
 
-  private mostrarBicho(bicho: Bicho, visto: BichoVisto, tempo = 0) {
-    visto.x = Math.round(bicho.posicao.x * ESCALA_DA_POSICAO);
-    visto.y = Math.round(bicho.posicao.y * ESCALA_DA_POSICAO);
-    visto.direcao = DIRECOES.indexOf(bicho.direcao);
-    visto.vida = Math.ceil(bicho.vida);
-    visto.marcas = bicho.estados.bits;
-    visto.estado = ESTADOS_DO_BICHO.indexOf(bicho.estado(tempo));
-  }
-
   /** Cada um recebe só os acontecimentos da sua volta. */
   private contar(eventos: readonly Evento[]) {
     if (eventos.length === 0) return;
     const redondos = eventos.map((e) => ({ ...e, x: Math.round(e.x), y: Math.round(e.y) }));
-    for (const { cliente, corpo } of this.gente.values()) {
+    for (const { id, cliente, corpo } of this.gente.values()) {
       if (!cliente) continue;
       const { x, y } = corpo.posicao;
-      const perto = redondos.filter((e) => Math.abs(e.x - x) <= PERTO.x && Math.abs(e.y - y) <= PERTO.y);
+      const perto = redondos.filter((e) => Math.abs(e.x - x) <= PERTO.x && Math.abs(e.y - y) <= PERTO.y && (e.t !== "experiencia" || e.em === id));
       if (perto.length > 0) cliente.send(Mensagem.Eventos, perto);
     }
   }
 
-  private publicar({ jogador, corpo, heroi }: Pessoa) {
-    jogador.x = Math.round(corpo.posicao.x * ESCALA_DA_POSICAO);
-    jogador.y = Math.round(corpo.posicao.y * ESCALA_DA_POSICAO);
-    jogador.direcao = DIRECOES.indexOf(corpo.direcao);
-    jogador.ultimo = corpo.ultimo;
-    jogador.corpo = codificarCorpo(corpo.corpo);
-    jogador.vida = Math.ceil(heroi.vida);
-    jogador.marcas = heroi.marcas.bits;
+  private publicar({ jogador, heroi }: Pessoa) {
+    Object.assign(jogador, retratarHeroi(heroi));
   }
 
   private abrirOsOlhos(pessoa: Pessoa, cliente: Client) {

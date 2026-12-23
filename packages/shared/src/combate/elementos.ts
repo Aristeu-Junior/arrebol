@@ -27,23 +27,21 @@ export const MARCAS: Readonly<Partial<Record<Elemento, Marca>>> = {
 
 const FRACO = 1.5;
 const RESISTE = 0.4;
-const CRITICO = 1.6;
-export const CHANCE_DE_CRITICO = 0.08;
 
 export interface Relacoes {
   fraquezas: readonly Elemento[];
   resistencias: readonly Elemento[];
 }
 
-/** `sorte` vai de 0 a 1 e varia o dano em 10% para cada lado. `relacao`: 1 é fraqueza, -1 é resistência. */
+/** `critico` multiplica o dano; 1 é um golpe normal. `sorte` vai de 0 a 1 e varia o dano em 10% para cada lado. `relacao`: 1 é fraqueza, -1 é resistência. */
 export function medirDano({ dano, elemento, fraquezas, resistencias, sorte, critico }: Relacoes & {
   dano: number;
   elemento: Elemento;
   sorte: number;
-  critico: boolean;
+  critico: number;
 }): { quanto: number; relacao: -1 | 0 | 1 } {
   const relacao = fraquezas.includes(elemento) ? 1 : resistencias.includes(elemento) ? -1 : 0;
   const fator = relacao === 1 ? FRACO : relacao === -1 ? RESISTE : 1;
-  const quanto = Math.max(1, Math.round(dano * fator * (0.9 + sorte * 0.2) * (critico ? CRITICO : 1)));
+  const quanto = Math.max(1, Math.round(dano * fator * (0.9 + sorte * 0.2) * critico));
   return { quanto, relacao };
 }

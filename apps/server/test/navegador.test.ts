@@ -1,6 +1,6 @@
 import { matchMaker } from "@colyseus/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { APARENCIA_PADRAO, type Evento, VELOCIDADE } from "@arrebol/shared";
+import { ESQUIVA, APARENCIA_PADRAO, type Evento, VELOCIDADE } from "@arrebol/shared";
 import { ConexaoDoVale, type Ingresso } from "../../client/src/rede/vale.ts";
 import { abrirTunel } from "../robos/atraso.ts";
 import { criarServidor } from "../src/app.ts";
@@ -28,7 +28,7 @@ afterAll(async () => {
   await servidor.gracefullyShutdown(false);
 });
 
-async function entrar(ingresso: Ingresso = { tipo: "visitante", aparencia: APARENCIA_PADRAO }) {
+async function entrar(ingresso: Ingresso = { tipo: "visitante", aparencia: APARENCIA_PADRAO, classe: "guardiao" }) {
   const conexao = new ConexaoDoVale(`http://127.0.0.1:${tunel.porta}`);
   abertas.push(conexao);
   await conexao.entrar(ingresso);
@@ -38,7 +38,7 @@ async function entrar(ingresso: Ingresso = { tipo: "visitante", aparencia: APARE
 /** Cria conta e personagem, e devolve o ingresso que o navegador usaria. */
 async function comPersonagem(nome: string) {
   const { id, sessao } = await contas.criar(nome.toLowerCase(), "um dragão na ponte");
-  const personagem = await contas.criarPersonagem(id, nome, APARENCIA_PADRAO);
+  const personagem = await contas.criarPersonagem(id, nome, APARENCIA_PADRAO, "guardiao");
   let pedidos = 0;
   return {
     tipo: "personagem" as const,
@@ -110,13 +110,14 @@ describe("navegador com 150 ms de atraso", () => {
     await jogar(ana, 3, () => (Math.hypot(ate().x, ate().y) < 6 ? { x: 0, y: 0 } : { x: ate().x / 20, y: ate().y / 20 }));
     let vez = 0;
     await jogar(ana, 4, () => ({ x: 0, y: 0 }), () => {
-      if (vez++ % 12 === 0) ana.agir([0, 0, 2, 0, 3][(vez / 12) % 5 | 0] ?? 0, pose);
+      if (vez++ % 12 === 0) ana.agir([0, 0, 2, 0, 1][(vez / 12) % 5 | 0] ?? 0, pose);
     });
-    ana.agir(4, { x: pose.x + 100, y: pose.y });
+    ana.agir(ESQUIVA, { x: pose.x + 100, y: pose.y });
     await jogar(ana, 0.8, () => ({ x: 0, y: 0 }));
     const danos = eventos.filter((e) => e.t === "dano" && e.em === id && e.de === ana.id);
-    expect(danos.length).toBeGreaterThan(6);
-    expect(eventos.some((e) => e.t === "dano" && e.elemento === "fogo")).toBe(true);
+    expect(danos.length).toBeGreaterThanOrEqual(6);
+    expect([...ana.verBichos(performance.now()).values()].length).toBeGreaterThan(0);
+    expect(ana.eu?.corpo.recargas.filter((r) => r > 0).length).toBeGreaterThanOrEqual(2);
     expect(ana.eu?.correcoes).toBe(0);
   }, 20_000);
 

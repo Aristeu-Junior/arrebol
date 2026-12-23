@@ -3,11 +3,12 @@
  * Entra no lugar de `@colyseus/sdk`: a "sala" roda dentro da página, com as mesmas regras do servidor.
  */
 import {
-  BATIDA_MS, type BichoNaRede, codificarAparencia, codificarCorpo, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, DIRECOES, ESCALA_DA_POSICAO,
-  ESTADOS_DO_BICHO, type EstadoDoVale, type JogadorNaRede, lerEntradas, limparFala, Mensagem, type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, TIPOS_DE_BICHO,
+  BATIDA_MS, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, fichaNova, lerEntradas, limparFala, Mensagem,
+  type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
-import { Luta } from "../../../server/src/mundo/Luta.ts";
+import { type Heroi, Luta } from "../../../server/src/mundo/Luta.ts";
+import { retratarBicho, retratarHeroi } from "../../../server/src/mundo/retrato.ts";
 
 const PERTO = { x: 600, y: 460 };
 const EU = "eu";
@@ -62,18 +63,19 @@ class ValeLocal extends SalaBase {
   private readonly mapa = criarPousoAlto();
   private readonly luta = new Luta(this.mapa, covisDoPousoAlto(this.mapa), refugioDoPousoAlto(this.mapa));
   private readonly corpo: Andarilho;
-  private readonly heroi;
+  private readonly heroi: Heroi;
   private aparencia: string;
   private readonly inicio = performance.now();
   private ultima = this.inicio;
   private readonly relogio: ReturnType<typeof setInterval>;
 
-  constructor({ aparencia }: OpcoesDoVale) {
+  constructor({ aparencia, classe }: OpcoesDoVale) {
     super();
     const roupa = decodificarAparencia(aparencia);
-    this.aparencia = codificarAparencia(roupa);
-    this.corpo = new Andarilho(this.mapa, { ...this.mapa.nascer }, roupa.arma);
-    this.heroi = this.luta.entrar(EU, this.corpo);
+    const ficha = fichaNova(ehClasse(classe) ? classe : "guardiao", roupa.raca);
+    this.corpo = new Andarilho(this.mapa, { ...this.mapa.nascer }, ficha.classe);
+    this.heroi = this.luta.entrar(EU, this.corpo, ficha);
+    this.aparencia = codificarAparencia(vestirClasse(roupa, ficha.classe));
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
   }
@@ -83,13 +85,24 @@ class ValeLocal extends SalaBase {
       const lote = lerEntradas(bruto);
       if (lote) this.corpo.receber(lote);
     } else if (tipo === Mensagem.Vestir) {
-      const roupa = decodificarAparencia(bruto);
-      this.aparencia = codificarAparencia(roupa);
-      if (this.corpo.corpo.arma !== roupa.arma) this.corpo.corpo = { ...this.corpo.corpo, arma: roupa.arma, golpe: null };
+      this.vestir(bruto);
+    } else if (tipo === Mensagem.Distribuir) {
+      this.luta.distribuir(EU, bruto);
+    } else if (tipo === Mensagem.Redistribuir) {
+      if (!this.luta.redistribuir(EU)) this.avisar(Mensagem.Recado, "Espere a luta acabar para devolver os pontos.");
+    } else if (tipo === Mensagem.TrocarClasse) {
+      if (ehClasse(bruto) && this.luta.trocarClasse(EU, bruto)) this.vestir(this.aparencia);
+      else this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
     } else if (tipo === Mensagem.Falar) {
       const texto = limparFala(bruto);
       if (texto) this.avisar(Mensagem.Falar, { de: EU, nome: "Visitante 1", texto });
     }
+  }
+
+  private vestir(bruto: unknown) {
+    const roupa = decodificarAparencia(bruto);
+    if (roupa.raca !== this.heroi.ficha.raca) this.luta.trocarRaca(EU, roupa.raca);
+    this.aparencia = codificarAparencia(vestirClasse(roupa, this.heroi.ficha.classe));
   }
 
   override async leave() {
@@ -115,20 +128,9 @@ class ValeLocal extends SalaBase {
   }
 
   private retratar(tempo: number): EstadoDoVale {
-    const { corpo, heroi } = this;
-    const eu: JogadorNaRede = {
-      nome: "Visitante 1", visitante: true, aparencia: this.aparencia, ausente: false,
-      x: Math.round(corpo.posicao.x * ESCALA_DA_POSICAO), y: Math.round(corpo.posicao.y * ESCALA_DA_POSICAO), direcao: DIRECOES.indexOf(corpo.direcao),
-      vida: Math.ceil(heroi.vida), marcas: heroi.marcas.bits, ultimo: corpo.ultimo, corpo: codificarCorpo(corpo.corpo),
-    };
-    const bichos = new Map<string, BichoNaRede>();
-    for (const b of this.luta.bichos.values()) {
-      if (!this.perto(b.posicao)) continue;
-      bichos.set(b.id, {
-        tipo: TIPOS_DE_BICHO.indexOf(b.tipo), x: Math.round(b.posicao.x * ESCALA_DA_POSICAO), y: Math.round(b.posicao.y * ESCALA_DA_POSICAO),
-        direcao: DIRECOES.indexOf(b.direcao), vida: Math.ceil(b.vida), marcas: b.estados.bits, estado: ESTADOS_DO_BICHO.indexOf(b.estado(tempo)),
-      });
-    }
+    const eu = { nome: "Visitante 1", visitante: true, aparencia: this.aparencia, ausente: false, ...retratarHeroi(this.heroi) };
+    const perto = [...this.luta.bichos.values()].filter((b) => this.perto(b.posicao));
+    const bichos = new Map(perto.map((b) => [b.id, retratarBicho(b, tempo)]));
     return { tempo, pessoas: 1, jogadores: new Map([[EU, eu]]), bichos };
   }
 }

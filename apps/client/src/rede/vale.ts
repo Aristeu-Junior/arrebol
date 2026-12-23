@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
-  type Acao, type Acerto, type Aparencia, type BichoNaRede, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
+  type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
   type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
   ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
@@ -10,16 +10,28 @@ export type SituacaoNoVale = "fora" | "entrando" | "dentro" | "voltando";
 
 /** Como a pessoa entra: com um personagem salvo ou só para experimentar. */
 export type Ingresso =
-  | { tipo: "visitante"; aparencia: Aparencia }
+  | { tipo: "visitante"; aparencia: Aparencia; classe: Classe }
   /** O passe vale uma vez; cada entrada pede outro. */
   | { tipo: "personagem"; pedirPasse: () => Promise<string> };
 
 type Sala = Room<any, EstadoDoVale>;
 
-interface Outro {
-  nome: string;
+/** O que aparece de qualquer pessoa: a própria e as outras. */
+export interface Situacao {
+  classe: Classe;
+  nivel: number;
   vida: number;
+  vidaMaxima: number;
+  escudo: number;
   marcas: number;
+  bencaos: number;
+}
+const situacaoDe = ({ classe, nivel, vida, vidaMaxima, escudo, marcas, bencaos }: JogadorNaRede): Situacao => ({
+  classe: CLASSES[classe] ?? "guardiao", nivel, vida, vidaMaxima, escudo, marcas, bencaos,
+});
+
+interface Outro extends Situacao {
+  nome: string;
   visitante: boolean;
   aparencia: string;
   ausente: boolean;
@@ -32,6 +44,7 @@ export interface OutroNaTela extends Omit<Outro, "trilha"> {
 
 interface Bicho {
   tipo: TipoDeBicho;
+  nivel: number;
   vida: number;
   marcas: number;
   estado: EstadoDoBicho;
@@ -68,8 +81,9 @@ export class ConexaoDoVale {
   /** O próprio personagem, já com o movimento previsto. */
   eu: Previsao | null = null;
   id: string | null = null;
-  vida = 100;
-  marcas = 0;
+  minha: Situacao = { classe: "guardiao", nivel: 1, vida: 100, vidaMaxima: 100, escudo: 0, marcas: 0, bencaos: 0 };
+  ficha: Ficha = fichaNova("guardiao", "humano");
+  private fichaLida = "";
   pessoas = 0;
   aoAgir: (acerto: Acerto) => void = () => undefined;
   aoAcontecer: (eventos: readonly Evento[]) => void = () => undefined;
@@ -87,6 +101,8 @@ export class ConexaoDoVale {
   private ingresso: Ingresso | null = null;
   /** Roupa como o servidor a conhece, em texto. */
   aparencia = "";
+  /** Roupa como o servidor a mostra agora, com a arma da classe. */
+  vestido = "";
   /** Troca feita enquanto a conexão estava caída. */
   private roupaPorAvisar = false;
   private esperaDaRoupa: ReturnType<typeof setTimeout> | undefined;
@@ -100,6 +116,7 @@ export class ConexaoDoVale {
     this.ingresso = ingresso;
     this.aparencia = ingresso.tipo === "visitante" ? codificarAparencia(ingresso.aparencia) : "";
     this.roupaPorAvisar = false;
+    this.fichaLida = "";
     this.mudar("entrando");
     try {
       const sala = await this.pedirLugar();
@@ -186,6 +203,21 @@ export class ConexaoDoVale {
     this.esperaDaRoupa = setTimeout(() => this.avisarRoupa(), ESPERA_DA_ROUPA);
   }
 
+  distribuir(pontos: Partial<Atributos>) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Distribuir, pontos);
+  }
+
+  redistribuir() {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Redistribuir);
+  }
+
+  trocarClasse(classe: Classe) {
+    if (this.situacao !== "dentro" || this.ingresso?.tipo !== "visitante") return;
+    this.sala?.send(Mensagem.TrocarClasse, classe);
+    // Se a conexão cair, volta com a classe nova.
+    this.ingresso = { ...this.ingresso, classe };
+  }
+
   private avisarRoupa() {
     if (this.situacao !== "dentro" || !this.roupaPorAvisar) return;
     this.sala?.send(Mensagem.Vestir, this.aparencia);
@@ -205,7 +237,7 @@ export class ConexaoDoVale {
 
   private async pedirLugar(): Promise<Sala> {
     const { ingresso } = this;
-    const quem = ingresso?.tipo === "personagem" ? { passe: await ingresso.pedirPasse() } : { aparencia: this.aparencia };
+    const quem = ingresso?.tipo === "personagem" ? { passe: await ingresso.pedirPasse() } : { aparencia: this.aparencia, classe: ingresso?.classe ?? "guardiao" };
     const opcoes: OpcoesDoVale = { protocolo: VERSAO_DO_PROTOCOLO, ...quem };
     const sala = await new Client(this.endereco).joinOrCreate<EstadoDoVale>(SALA_VALE, opcoes);
     return this.esperarEstado(sala);
@@ -273,19 +305,24 @@ export class ConexaoDoVale {
     for (const id of this.outros.keys()) if (!estado.jogadores.has(id)) this.outros.delete(id);
     estado.jogadores.forEach((jogador, id) => {
       if (id === sala.sessionId) {
-        this.vida = jogador.vida;
-        this.marcas = jogador.marcas;
+        this.minha = situacaoDe(jogador);
+        // A ficha só é refeita quando muda, para a tela não redesenhar à toa.
+        const lida = `${jogador.classe} ${jogador.nivel} ${jogador.aparencia} ${jogador.ficha}`;
+        if (lida !== this.fichaLida) {
+          this.fichaLida = lida;
+          this.ficha = lerFicha(jogador.ficha, this.minha.classe, decodificarAparencia(jogador.aparencia).raca, jogador.nivel);
+          this.vestido = jogador.aparencia;
+        }
         this.eu?.confirmar(jogador.ultimo ?? 0, meuCorpo(jogador));
         return;
       }
       let outro = this.outros.get(id);
       if (!outro) {
-        outro = { nome: "", vida: 100, marcas: 0, visitante: false, aparencia: "", ausente: false, trilha: new Trilha() };
+        outro = { ...situacaoDe(jogador), nome: "", visitante: false, aparencia: "", ausente: false, trilha: new Trilha() };
         this.outros.set(id, outro);
       }
+      Object.assign(outro, situacaoDe(jogador));
       outro.nome = jogador.nome;
-      outro.vida = jogador.vida;
-      outro.marcas = jogador.marcas;
       outro.visitante = jogador.visitante;
       outro.aparencia = jogador.aparencia;
       outro.ausente = jogador.ausente;
@@ -302,10 +339,10 @@ export class ConexaoDoVale {
       const estado = ESTADOS_DO_BICHO[visto.estado] ?? "solto";
       // Quem renasce aparece em casa, sem deslizar de onde caiu.
       if (!bicho || (bicho.estado === "morto" && estado !== "morto")) {
-        bicho = { tipo: TIPOS_DE_BICHO[visto.tipo] ?? "boneco", vida: 0, marcas: 0, estado, trilha: new Trilha() };
+        bicho = { tipo: TIPOS_DE_BICHO[visto.tipo] ?? "boneco", nivel: visto.nivel, vida: 0, marcas: 0, estado, trilha: new Trilha() };
         this.bichos.set(id, bicho);
       }
-      Object.assign(bicho, { vida: visto.vida, marcas: visto.marcas, estado });
+      Object.assign(bicho, { nivel: visto.nivel, vida: visto.vida, marcas: visto.marcas, estado });
       bicho.trilha.adicionar(tempo, lugarDe(visto), direcaoDe(visto));
     });
   }

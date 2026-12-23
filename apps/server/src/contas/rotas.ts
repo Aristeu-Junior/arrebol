@@ -90,8 +90,8 @@ export function rotasDaConta(servicos: ServicosDaConta): Router {
   };
   const mostrar = async (quem: { id: string; usuario: string }): Promise<MinhaConta> => ({
     usuario: quem.usuario,
-    personagens: (await servico().personagens(quem.id)).map(({ id, nome, nivel, aparencia, lugar }) => ({
-      id, nome, nivel, aparencia, lugar: lugar && (zonaEm(mapa, lugar.x, lugar.y)?.nome ?? mapa.nome),
+    personagens: (await servico().personagens(quem.id)).map(({ id, nome, ficha, aparencia, lugar }) => ({
+      id, nome, nivel: ficha.nivel, classe: ficha.classe, aparencia, lugar: lugar && (zonaEm(mapa, lugar.x, lugar.y)?.nome ?? mapa.nome),
     })),
   });
   /** Responde já com a sessão nova no lugar da antiga. */
@@ -160,7 +160,7 @@ export function rotasDaConta(servicos: ServicosDaConta): Router {
   rotas.post("/personagens", async (req, res) => {
     const quem = await dono(req);
     porEndereco.passar(req.ip ?? "");
-    await servico().criarPersonagem(quem.id, req.body?.nome, req.body?.aparencia);
+    await servico().criarPersonagem(quem.id, req.body?.nome, req.body?.aparencia, req.body?.classe);
     res.json({ disponivel: true, conta: await mostrar(quem) } satisfies RespostaDaConta);
   });
 

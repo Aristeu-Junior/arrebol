@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type Acao, BICHOS, codificarCorpo, Construtor, type Corpo, corpoNovo, darPasso, decodificarCorpo, dentro, ESQUIVA, type Entrada, HABILIDADES,
-  inquieto, invulneravel, kitDaArma, medirDano, PASSO, VELOCIDADE,
+  CLASSES, inquieto, invulneravel, kitDaClasse, medirDano, PULO, PASSO, VELOCIDADE,
 } from "../index.ts";
 
 const mapa = new Construtor(40, 40).terminar("teste", { x: 0, y: 0 });
@@ -21,14 +21,14 @@ function rodar(corpo: Corpo, entradas: Entrada[]) {
 const espera = (n: number) => Array.from({ length: n }, () => parado());
 
 describe("dano", () => {
-  const base = { dano: 100, elemento: "fogo", fraquezas: ["fogo"], resistencias: ["gelo"], sorte: 0.5, critico: false } as const;
+  const base = { dano: 100, elemento: "fogo", fraquezas: ["fogo"], resistencias: ["gelo"], sorte: 0.5, critico: 1 } as const;
   it("fraqueza aumenta, resistência diminui, e o acaso varia pouco", () => {
     expect(medirDano(base)).toEqual({ quanto: 150, relacao: 1 });
     expect(medirDano({ ...base, elemento: "gelo" })).toEqual({ quanto: 40, relacao: -1 });
     expect(medirDano({ ...base, elemento: "raio" })).toEqual({ quanto: 100, relacao: 0 });
     expect(medirDano({ ...base, elemento: "raio", sorte: 0 }).quanto).toBe(90);
     expect(medirDano({ ...base, elemento: "raio", sorte: 1 }).quanto).toBe(110);
-    expect(medirDano({ ...base, elemento: "raio", critico: true }).quanto).toBe(160);
+    expect(medirDano({ ...base, elemento: "raio", critico: 1.6 }).quanto).toBe(160);
     expect(medirDano({ ...base, dano: 0.1 }).quanto).toBe(1);
   });
 });
@@ -56,13 +56,13 @@ describe("formas", () => {
 
 describe("corpo", () => {
   it("anda igual ao de antes quando não luta", () => {
-    const { corpo } = rodar(corpoNovo(inicio, "espada"), Array.from({ length: 60 }, () => ({ seq: 1, x: 127, y: 0 })));
+    const { corpo } = rodar(corpoNovo(inicio, "guardiao"), Array.from({ length: 60 }, () => ({ seq: 1, x: 127, y: 0 })));
     expect(corpo.x - inicio.x).toBeCloseTo(VELOCIDADE * PASSO * 60, 6);
   });
 
-  it("todo golpe de toda arma acerta uma vez, no passo prometido, e depois recarrega", () => {
-    for (const arma of ["nada", "espada", "cimitarra", "maca", "arco", "cajado"] as const) {
-      kitDaArma(arma).forEach((id, qual) => {
+  it("todo golpe de toda classe acerta uma vez, no passo prometido, e depois recarrega", () => {
+    for (const arma of CLASSES) {
+      kitDaClasse(arma).forEach((id, qual) => {
         const h = HABILIDADES[id];
         const { corpo, acertos } = rodar(corpoNovo(inicio, arma), [parado(acao(qual)), ...espera(h.duracao)]);
         expect(acertos.map((a) => a.fase), `${arma} ${id}`).toEqual(["comeco", "acerto"]);
@@ -77,8 +77,8 @@ describe("corpo", () => {
   });
 
   it("bater deixa mais lento, e o golpe olha para a mira", () => {
-    const solto = rodar(corpoNovo(inicio, "maca"), Array.from({ length: 20 }, () => ({ seq: 1, x: 0, y: 127 }))).corpo;
-    const batendo = rodar(corpoNovo(inicio, "maca"), [
+    const solto = rodar(corpoNovo(inicio, "sacerdote"), Array.from({ length: 20 }, () => ({ seq: 1, x: 0, y: 127 }))).corpo;
+    const batendo = rodar(corpoNovo(inicio, "sacerdote"), [
       { seq: 1, x: 0, y: 127, acao: acao(0, -80, 0) }, ...Array.from({ length: 19 }, () => ({ seq: 1, x: 0, y: 127 })),
     ]).corpo;
     expect(batendo.y - inicio.y).toBeLessThan((solto.y - inicio.y) * 0.7);
@@ -86,7 +86,7 @@ describe("corpo", () => {
   });
 
   it("a esquiva gasta fôlego, protege, cancela o golpe e não passa por parede", () => {
-    const antes = rodar(corpoNovo(inicio, "maca"), [parado(acao(0)), ...espera(3)]).corpo;
+    const antes = rodar(corpoNovo(inicio, "sacerdote"), [parado(acao(0)), ...espera(3)]).corpo;
     const meio = rodar(antes, [{ seq: 1, x: 0, y: -127, acao: acao(ESQUIVA) }, ...espera(4)]).corpo;
     expect(meio.golpe).toBeNull();
     expect(invulneravel(meio)).toBe(true);
@@ -97,14 +97,14 @@ describe("corpo", () => {
     const muro = new Construtor(40, 40);
     muro.por("casa-de-pedra", 600, 590);
     const fechado = muro.terminar("muro", { x: 0, y: 0 });
-    let corpo = corpoNovo({ x: 600, y: 610 }, "nada");
+    let corpo = corpoNovo({ x: 600, y: 610 }, "bardo");
     corpo = darPasso(fechado, corpo, { seq: 1, x: 0, y: -127, acao: acao(ESQUIVA) }).corpo;
     for (let i = 0; i < 20; i++) corpo = darPasso(fechado, corpo, parado()).corpo;
     expect(corpo.y).toBeGreaterThan(580);
   });
 
   it("o fôlego acaba depois de duas esquivas seguidas e volta com o tempo", () => {
-    let corpo = corpoNovo(inicio, "nada");
+    let corpo = corpoNovo(inicio, "bardo");
     let esquivas = 0;
     for (let i = 0; i < 70; i++) {
       const passo = darPasso(mapa, corpo, parado(acao(ESQUIVA)));
@@ -116,34 +116,56 @@ describe("corpo", () => {
   });
 
   it("a investida leva para a frente e lembra de onde saiu; o salto do arco leva para trás", () => {
-    const investida = rodar(corpoNovo(inicio, "espada"), [parado(acao(1, 60, 0)), ...espera(40)]);
+    const investida = rodar(corpoNovo(inicio, "guardiao"), [parado(acao(1, 60, 0)), ...espera(40)]);
     expect(investida.corpo.x - inicio.x).toBeGreaterThan(90);
     expect(investida.acertos.at(-1)).toMatchObject({ de: inicio });
-    const salto = rodar(corpoNovo(inicio, "arco"), [parado(acao(2, 60, 0)), ...espera(40)]);
+    const salto = rodar(corpoNovo(inicio, "cacador"), [parado(acao(2, 60, 0)), ...espera(40)]);
     expect(salto.corpo.x - inicio.x).toBeLessThan(-60);
   });
 
   it("atordoado ou caído não faz nada; lento anda menos", () => {
     const andando = Array.from({ length: 10 }, () => ({ seq: 1, x: 127, y: 0, acao: acao(0) }));
-    expect(rodar({ ...corpoNovo(inicio, "espada"), preso: 10 }, andando)).toMatchObject({ corpo: { ...inicio, preso: 0 }, acertos: [] });
-    expect(rodar({ ...corpoNovo(inicio, "espada"), vivo: false }, andando)).toMatchObject({ corpo: inicio, acertos: [] });
-    const lento = rodar({ ...corpoNovo(inicio, "nada"), fator: 0.5 }, Array.from({ length: 10 }, () => ({ seq: 1, x: 127, y: 0 }))).corpo;
+    expect(rodar({ ...corpoNovo(inicio, "guardiao"), preso: 10 }, andando)).toMatchObject({ corpo: { ...inicio, preso: 0 }, acertos: [] });
+    expect(rodar({ ...corpoNovo(inicio, "guardiao"), vivo: false }, andando)).toMatchObject({ corpo: inicio, acertos: [] });
+    const lento = rodar({ ...corpoNovo(inicio, "bardo"), fator: 0.5 }, Array.from({ length: 10 }, () => ({ seq: 1, x: 127, y: 0 }))).corpo;
     expect(lento.x - inicio.x).toBeCloseTo((VELOCIDADE * PASSO * 10) / 2, 6);
   });
 
   it("vai e volta pela rede sem perder nem um centésimo, no meio de qualquer coisa", () => {
-    let corpo = corpoNovo({ x: 600.123456789, y: 600.1 }, "arco");
+    let corpo = corpoNovo({ x: 600.123456789, y: 600.1 }, "cacador");
     for (let i = 0; i < 200; i++) {
-      corpo = darPasso(mapa, corpo, { seq: i, x: (i * 37) % 127, y: -((i * 53) % 127), ...(i % 9 === 0 ? { acao: acao(i % 5, 31, -77) } : {}) }).corpo;
+      corpo = darPasso(mapa, corpo, { seq: i, x: (i * 37) % 127, y: -((i * 53) % 127), ...(i % 9 === 0 ? { acao: acao(i % 8, 31, -77) } : {}) }).corpo;
       expect(decodificarCorpo(codificarCorpo(corpo))).toEqual(corpo);
     }
   });
 
+  it("ritmo alto bate mais vezes, e presteza faz a habilidade voltar antes", () => {
+    const vezes = (corpo: Corpo, qual: number) =>
+      rodar(corpo, Array.from({ length: 1200 }, () => parado(acao(qual)))).acertos.filter((a) => a.fase === "acerto").length;
+    const comum = corpoNovo(inicio, "guardiao");
+    expect(vezes({ ...comum, ritmo: 1.3 }, 0) / vezes(comum, 0)).toBeGreaterThan(1.2);
+    expect(vezes({ ...comum, presteza: 0.6 }, 1)).toBeGreaterThan(vezes(comum, 1));
+  });
+
+  it("espaço que o nível ainda não abriu não sai", () => {
+    const novato = corpoNovo(inicio, "mago", 3);
+    expect(darPasso(mapa, novato, parado(acao(2))).acertos).toHaveLength(1);
+    expect(darPasso(mapa, novato, parado(acao(3))).acertos).toHaveLength(0);
+  });
+
+  it("pula andando, sem pular de novo no ar nem perder velocidade", () => {
+    const andando = Array.from({ length: 20 }, (_, i) => ({ seq: 1, x: 127, y: 0, ...(i < 19 ? { acao: acao(PULO) } : {}) }));
+    const { corpo, acertos } = rodar(corpoNovo(inicio, "bardo"), andando);
+    expect(acertos).toHaveLength(1);
+    expect(corpo.pulo).toBeGreaterThan(0);
+    expect(corpo.x - inicio.x).toBeCloseTo(VELOCIDADE * PASSO * 20, 6);
+  });
+
   it("sossega depois de um tempo parado, para o navegador poder se calar", () => {
-    const depois = rodar(corpoNovo(inicio, "cajado"), [parado(acao(3)), ...espera(5)]).corpo;
+    const depois = rodar(corpoNovo(inicio, "mago"), [parado(acao(3)), ...espera(5)]).corpo;
     expect(inquieto(depois)).toBe(true);
     expect(inquieto(rodar(depois, espera(60 * 15)).corpo)).toBe(false);
-    expect(inquieto(corpoNovo(inicio, "nada"))).toBe(false);
+    expect(inquieto(corpoNovo(inicio, "bardo"))).toBe(false);
   });
 });
 

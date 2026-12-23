@@ -1,4 +1,4 @@
-import type { Aparencia, RespostaDaConta } from "@arrebol/shared";
+import type { Aparencia, Classe, RespostaDaConta } from "@arrebol/shared";
 import { jogo } from "../jogo/estado.ts";
 
 const SEM_CONTATO = "Não consegui falar com o servidor. Confira a internet e tente de novo.";
@@ -61,7 +61,7 @@ export const conta = {
   resgatar: (usuario: string, codigo: string, senha: string) => mexer("/conta/resgatar", { usuario, codigo, senha }),
   sair: () => mexer("/conta/sair", {}),
   apagar: (senha: string) => mexer("/conta/apagar", { senha }),
-  criarPersonagem: (nome: string, aparencia: Aparencia) => mexer("/personagens", { nome, aparencia }),
+  criarPersonagem: (nome: string, aparencia: Aparencia, classe: Classe) => mexer("/personagens", { nome, aparencia, classe }),
   apagarPersonagem: (id: string, nome: string) => mexer(`/personagens/${id}/apagar`, { nome }),
   pedirPasse: async (id: string) => (await pedir<{ passe: string }>(`/personagens/${id}/passe`, {})).passe,
 };

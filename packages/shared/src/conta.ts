@@ -1,4 +1,4 @@
-import type { Aparencia } from "./aparencia.ts";
+import type { Aparencia, Classe } from "./aparencia.ts";
 
 export const MAXIMO_DE_PERSONAGENS = 4;
 export const TAMANHO_DO_USUARIO = { minimo: 3, maximo: 20 } as const;
@@ -8,6 +8,7 @@ export interface PersonagemDaConta {
   id: string;
   nome: string;
   nivel: number;
+  classe: Classe;
   aparencia: Aparencia;
   /** Nome do lugar em que ficou, ou null se nunca entrou no mundo. */
   lugar: string | null;

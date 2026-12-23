@@ -18,7 +18,7 @@ it("desligar o servidor guarda quem está jogando e também quem caiu há pouco"
 
   const entrar = async (usuario: string, nome: string) => {
     const { id, sessao } = await contas.criar(usuario, "um dragão na ponte");
-    const personagem = await contas.criarPersonagem(id, nome, {});
+    const personagem = await contas.criarPersonagem(id, nome, {}, "bardo");
     const resposta = await fetch(`http://127.0.0.1:${porta}/api/personagens/${personagem.id}/passe`, {
       method: "POST", headers: { "content-type": "application/json", cookie: `arrebol_sessao=${sessao}` }, body: "{}",
     });

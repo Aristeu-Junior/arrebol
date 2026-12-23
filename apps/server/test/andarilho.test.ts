@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codificarCorpo, Construtor, type Corpo, corpoNovo, decodificarCorpo, type Entrada, type Lote, PASSO, Previsao, VELOCIDADE } from "@arrebol/shared";
+import { CLASSES, codificarCorpo, Construtor, type Corpo, corpoNovo, decodificarCorpo, type Entrada, type Lote, PASSO, Previsao, VELOCIDADE } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 
 const mapa = new Construtor(60, 20).terminar("teste", { x: 100, y: 300 });
@@ -76,7 +76,7 @@ describe("Andarilho", () => {
   });
 
   it("andando, batendo, investindo e esquivando, navegador e servidor nunca discordam, com 150 ms de atraso", () => {
-    for (const arma of ["espada", "arco", "cajado", "maca"] as const) {
+    for (const arma of CLASSES) {
       const servidor = new Andarilho(mapa, { x: 900, y: 300 }, arma);
       const previsao = new Previsao(mapa, corpoNovo({ x: 900, y: 300 }, arma));
       const golpes = { la: 0, ca: 0 };
@@ -87,7 +87,7 @@ describe("Andarilho", () => {
       for (let ms = 0; ms < 20_000; ms += 10) {
         const angulo = Math.floor(ms / 700) * 1.9;
         const parado = ms > 14_000 || Math.floor(ms / 1000) % 4 === 3;
-        if (ms % 230 === 0 && ms < 13_000) previsao.pedirAcao({ qual: (ms / 230) % 5, mx: Math.cos(ms) * 90, my: Math.sin(ms) * 90, visto: ms });
+        if (ms % 230 === 0 && ms < 13_000) previsao.pedirAcao({ qual: (ms / 230) % 8, mx: Math.cos(ms) * 90, my: Math.sin(ms) * 90, visto: ms });
         lote.push(...previsao.avancar(0.01, () => (parado ? { x: 0, y: 0 } : { x: Math.cos(angulo), y: Math.sin(angulo) })));
         if (ms % 50 === 0 && lote.length) {
           ida.push({ em: ms + 60 + ((ms * 7) % 30), lote: { entradas: lote, tempo: ms } });
@@ -105,7 +105,7 @@ describe("Andarilho", () => {
       }
       expect(previsao.correcoes, arma).toBe(0);
       expect(golpes.la, arma).toBe(golpes.ca);
-      expect(golpes.la, arma).toBeGreaterThan(30);
+      expect(golpes.la, arma).toBeGreaterThan(25);
       expect({ x: previsao.corpo.x, y: previsao.corpo.y }, arma).toEqual({ x: servidor.corpo.x, y: servidor.corpo.y });
     }
   });

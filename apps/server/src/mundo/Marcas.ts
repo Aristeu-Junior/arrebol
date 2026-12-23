@@ -18,7 +18,7 @@ export class Marcas {
   private imuneAte = 0;
 
   /** Devolve se a marca pegou. */
-  por(elemento: Elemento, dano: number, de: string, agora: number): boolean {
+  por(elemento: Elemento, dano: number, de: string, agora: number, duracao = 1): boolean {
     const marca = MARCAS[elemento];
     if (!marca) return false;
     if (marca.prende) {
@@ -26,7 +26,7 @@ export class Marcas {
       this.imuneAte = agora + marca.segundos * 1000 + IMUNIDADE_MS;
     }
     this.ativas.set(elemento, {
-      ate: agora + marca.segundos * 1000,
+      ate: agora + marca.segundos * 1000 * duracao,
       dor: marca.continua ? Math.max(1, Math.round((dano * marca.continua) / marca.segundos)) : 0,
       proximaDor: this.ativas.get(elemento)?.proximaDor ?? agora + ENTRE_DORES_MS,
       de,

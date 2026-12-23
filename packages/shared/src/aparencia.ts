@@ -53,8 +53,11 @@ export const PARTES = Object.keys(OPCOES) as Parte[];
 
 type Traje = Pick<Aparencia, "cabeca" | "tronco" | "pernas" | "pes" | "capa" | "arma" | "escudo" | "corDoTecido">;
 
-/** Traje de exemplo de cada classe. As classes de verdade chegam na fase 6. */
-export const TRAJES: Readonly<Record<string, { nome: string; traje: Traje }>> = {
+export const CLASSES = ["guardiao", "lamina", "cacador", "mago", "sacerdote", "bardo"] as const;
+export type Classe = (typeof CLASSES)[number];
+
+/** Traje inicial de cada classe. */
+export const TRAJES: Readonly<Record<Classe, { nome: string; traje: Traje }>> = {
   guardiao: {
     nome: "Guardião",
     traje: { cabeca: "elmo", tronco: "placas", pernas: "grevas", pes: "placas", capa: "lisa", arma: "espada", escudo: "escudo", corDoTecido: "maroon" },
@@ -128,6 +131,12 @@ export function limparAparencia(bruto: unknown): Aparencia {
   return limpa as Aparencia;
 }
 
+/** A arma e o escudo vêm da classe; o resto da roupa é gosto de cada um. */
+export function vestirClasse(aparencia: Aparencia, classe: Classe): Aparencia {
+  const { arma, escudo } = TRAJES[classe].traje;
+  return { ...aparencia, arma, escudo };
+}
+
 const ORDEM = ["raca", "corpo", "pele", "corDoCabelo", "corDoTecido", ...PARTES] as const;
 
 /** Aparência num texto curto, para viajar pela rede. */
@@ -142,12 +151,12 @@ export function decodificarAparencia(texto: unknown): Aparencia {
   return limparAparencia(Object.fromEntries(ORDEM.map((chave, i) => [chave, valores[i]])));
 }
 
-/** Um personagem ao acaso, sempre com um traje que combina. */
-export function sortearAparencia(acaso: () => number = Math.random): Aparencia {
+/** Um personagem ao acaso, com o traje da classe pedida ou de qualquer uma. */
+export function sortearAparencia(acaso: () => number = Math.random, classe?: Classe): Aparencia {
   const um = <T>(lista: readonly T[]): T => lista[Math.floor(acaso() * lista.length)] as T;
   const raca = um(Object.keys(RACAS)) as Raca;
   return limparAparencia({
-    ...um(Object.values(TRAJES)).traje,
+    ...TRAJES[classe ?? um(CLASSES)].traje,
     raca,
     corpo: um(Object.keys(CORPOS)),
     pele: um<string>(RACAS[raca].peles),

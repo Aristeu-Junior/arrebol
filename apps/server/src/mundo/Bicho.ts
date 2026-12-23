@@ -1,6 +1,6 @@
 import {
   acharCaminho, andar, type Ataque, cabe, type Direcao, type Elemento, type EstadoDoBicho, type FichaDeBicho, fichaDe, type Mapa, olhar, type Ponto, rumo, type TipoDeBicho,
-  Trilha, type Zona,
+  Trilha, vidaDoBicho, type Zona,
 } from "@arrebol/shared";
 import { Marcas } from "./Marcas.ts";
 
@@ -35,6 +35,7 @@ export const naArea = (area: Area | null, { x, y }: Ponto) =>
 
 export class Bicho {
   readonly ficha: FichaDeBicho;
+  readonly vidaMaxima: number;
   posicao: Ponto;
   direcao: Direcao = "baixo";
   vida: number;
@@ -62,10 +63,12 @@ export class Bicho {
     private readonly mapa: Mapa,
     private readonly refugio: Area | null,
     private readonly acaso: () => number,
+    readonly nivel = 1,
   ) {
     this.ficha = fichaDe(tipo);
+    this.vidaMaxima = vidaDoBicho(tipo, nivel);
     this.posicao = casa;
-    this.vida = this.ficha.vida;
+    this.vida = this.vidaMaxima;
     this.prontos = this.ficha.ataques.map(() => 0);
     this.passeio = { ate: casa, em: 0 };
   }
@@ -92,6 +95,11 @@ export class Bicho {
   provocar(quem: string, quanto: number) {
     if (this.ficha.velocidade === 0 || this.voltando) return;
     this.odio.set(quem, (this.odio.get(quem) ?? 0) + quanto);
+  }
+
+  /** Passa na frente de todos os outros na raiva do bicho. */
+  desafiar(quem: string) {
+    this.provocar(quem, Math.max(0, ...this.odio.values()) + 60);
   }
 
   esquecer(quem: string) {
@@ -149,7 +157,7 @@ export class Bicho {
 
   renascer() {
     this.vivo = true;
-    this.vida = this.ficha.vida;
+    this.vida = this.vidaMaxima;
     this.posicao = this.casa;
     this.voltando = false;
     this.livreEm = 0;
@@ -241,11 +249,11 @@ export class Bicho {
   }
 
   private irParaCasa(segundos: number, agora: number) {
-    this.vida = Math.min(this.ficha.vida, this.vida + this.ficha.vida * 0.25 * segundos);
+    this.vida = Math.min(this.vidaMaxima, this.vida + this.vidaMaxima * 0.25 * segundos);
     const falta = distancia(this.posicao, this.casa);
     if (falta < 10) {
       this.voltando = false;
-      this.vida = this.ficha.vida;
+      this.vida = this.vidaMaxima;
       this.passeio = { ate: this.casa, em: agora + 2000 };
       return;
     }

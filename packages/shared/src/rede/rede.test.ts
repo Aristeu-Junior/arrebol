@@ -53,7 +53,7 @@ describe("Limite", () => {
 
 describe("Previsao", () => {
   const mapa = new Construtor(20, 20).terminar("teste", { x: 0, y: 0 });
-  const em = (x: number, y: number) => corpoNovo({ x, y }, "espada");
+  const em = (x: number, y: number) => corpoNovo({ x, y }, "guardiao");
   const para = (x: number, y: number) => () => ({ x, y });
 
   it("obedece ao servidor quando ele discorda, sem pular na tela", () => {
@@ -124,7 +124,7 @@ describe("Previsao", () => {
   it("parado e sossegado, não manda nada", () => {
     const p = new Previsao(mapa, em(300, 300));
     expect(p.avancar(0.2, para(0, 0))).toHaveLength(0);
-    p.pedirAcao({ qual: 4, mx: 50, my: 0, visto: 0 });
+    p.pedirAcao({ qual: ESQUIVA, mx: 50, my: 0, visto: 0 });
     p.avancar(0.02, para(0, 0));
     expect(p.avancar(0.2, para(0, 0)).length).toBeGreaterThan(8);
     for (let i = 0; i < 40; i++) p.confirmar(1e9, p.corpo), p.avancar(0.2, para(0, 0));

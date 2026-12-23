@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, limparAparencia, MAXIMO_DE_PERSONAGENS } from "@arrebol/shared";
+import { APARENCIA_PADRAO, type Ficha, fichaNova, limparAparencia, MAXIMO_DE_PERSONAGENS, SEM_PONTOS, vestirClasse } from "@arrebol/shared";
 import type { Banco } from "../src/banco/Banco.ts";
 import { migrar } from "../src/banco/migracoes.ts";
 import { Contas, ErroDeConta } from "../src/contas/Contas.ts";
@@ -85,12 +85,12 @@ describe("contas", () => {
   it("apagar a conta exige a senha e leva tudo junto", async () => {
     const usuario = novoUsuario();
     const { sessao, id } = await contas.criar(usuario, SENHA);
-    await contas.criarPersonagem(id, "Some Junto", APARENCIA_PADRAO);
+    await contas.criarPersonagem(id, "Some Junto", APARENCIA_PADRAO, "mago");
     await recusa(contas.apagar(id, "errada demais"));
     await contas.apagar(id, SENHA);
     expect(await contas.quem(sessao)).toBeNull();
     const outra = await contas.criar(usuario, SENHA);
-    await contas.criarPersonagem(outra.id, "Some Junto", APARENCIA_PADRAO);
+    await contas.criarPersonagem(outra.id, "Some Junto", APARENCIA_PADRAO, "mago");
   });
 });
 
@@ -99,38 +99,44 @@ describe("personagens", () => {
 
   it("cria com aparência conferida, no nível 1", async () => {
     const id = await conta();
-    await contas.criarPersonagem(id, " Zé  d'Água ", { raca: "draconico", cabelo: "longo", tronco: "ouro maciço" });
+    await contas.criarPersonagem(id, " Zé  d'Água ", { raca: "draconico", cabelo: "longo", tronco: "ouro maciço" }, "mago");
     expect(await contas.personagens(id)).toEqual([
-      expect.objectContaining({ nome: "Zé d'Água", nivel: 1, aparencia: limparAparencia({ raca: "draconico" }) }),
+      expect.objectContaining({ nome: "Zé d'Água", ficha: fichaNova("mago", "draconico"), aparencia: vestirClasse(limparAparencia({ raca: "draconico" }), "mago") }),
     ]);
   });
 
   it("o nome é único no jogo inteiro, mesmo com acento ou espaço diferente", async () => {
-    await contas.criarPersonagem(await conta(), "Tainá", {});
-    await recusa(contas.criarPersonagem(await conta(), "taina", {}));
-    await recusa(contas.criarPersonagem(await conta(), "Visitante 7", {}));
-    await recusa(contas.criarPersonagem(await conta(), "7", {}));
+    await contas.criarPersonagem(await conta(), "Tainá", {}, "mago");
+    await recusa(contas.criarPersonagem(await conta(), "taina", {}, "mago"));
+    await recusa(contas.criarPersonagem(await conta(), "Visitante 7", {}, "mago"));
+    await recusa(contas.criarPersonagem(await conta(), "7", {}, "mago"));
   });
 
   it("para em quatro, mesmo pedindo todos de uma vez", async () => {
     const id = await conta();
     const nomes = ["Um", "Dois", "Tres", "Quatro", "Cinco", "Seis"];
-    const pedidos = await Promise.allSettled(nomes.map((n) => contas.criarPersonagem(id, `Lote ${n}`, {})));
+    const pedidos = await Promise.allSettled(nomes.map((n) => contas.criarPersonagem(id, `Lote ${n}`, {}, "mago")));
     expect(pedidos.filter((p) => p.status === "fulfilled")).toHaveLength(MAXIMO_DE_PERSONAGENS);
     expect(await contas.personagens(id)).toHaveLength(MAXIMO_DE_PERSONAGENS);
   });
 
-  it("guarda posição e aparência, e só o dono abre ou apaga", async () => {
+  it("não cria sem uma classe de verdade", async () => {
+    await recusa(contas.criarPersonagem(await conta(), "Semclasse", {}, "rei"));
+    await recusa(contas.criarPersonagem(await conta(), "Semclasse", {}, undefined));
+  });
+
+  it("guarda posição, ficha e aparência, e só o dono abre ou apaga", async () => {
     const [dono, outro] = [await conta(), await conta()];
-    const criado = await contas.criarPersonagem(dono, "Odara", {});
+    const criado = await contas.criarPersonagem(dono, "Odara", {}, "mago");
     expect(await contas.abrirPersonagem(outro, criado.id)).toBeNull();
     const aberto = await contas.abrirPersonagem(dono, criado.id);
     expect(aberto?.lugar).toBeNull();
-    const elfa = limparAparencia({ raca: "elfo", corpo: "f" });
-    const novo = { id: criado.id, versao: aberto?.versao ?? 0, aparencia: elfa, mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" as const };
+    const elfa = vestirClasse(limparAparencia({ raca: "elfo", corpo: "f" }), "mago");
+    const ficha: Ficha = { ...fichaNova("mago", "elfo"), nivel: 4, experiencia: 21, pontos: { ...SEM_PONTOS, saber: 5, vigor: 1 } };
+    const novo = { id: criado.id, ficha, versao: aberto?.versao ?? 0, aparencia: elfa, mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" as const };
     expect(await contas.guardar(novo)).toBe(true);
     const depois = await contas.abrirPersonagem(dono, criado.id);
-    expect(depois).toMatchObject({ nome: "Odara", aparencia: elfa, lugar: { mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" } });
+    expect(depois).toMatchObject({ nome: "Odara", ficha, aparencia: elfa, lugar: { mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" } });
     // Quem abriu antes não pode mais escrever por cima de quem abriu depois.
     expect(await contas.guardar({ ...novo, x: 1 })).toBe(false);
     await recusa(contas.apagarPersonagem(outro, criado.id, "Odara"));

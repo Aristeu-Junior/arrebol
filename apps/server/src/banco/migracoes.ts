@@ -45,6 +45,16 @@ const PASSOS = [
   alter table arrebol.sessoes enable row level security;
   alter table arrebol.personagens enable row level security;
   `,
+  // Quem já existia fica com a classe da arma que carregava.
+  `
+  alter table arrebol.personagens
+    add column classe text not null default 'guardiao',
+    add column experiencia integer not null default 0 check (experiencia >= 0),
+    add column pontos jsonb not null default '{}'::jsonb;
+  update arrebol.personagens set classe = case aparencia->>'arma'
+    when 'cimitarra' then 'lamina' when 'arco' then 'cacador' when 'cajado' then 'mago' when 'maca' then 'sacerdote' when 'nada' then 'bardo'
+    else 'guardiao' end;
+  `,
 ];
 
 /** Número qualquer, sempre o mesmo: só um servidor por vez migra. */

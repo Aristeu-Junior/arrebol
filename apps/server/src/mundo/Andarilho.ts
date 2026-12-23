@@ -1,5 +1,5 @@
 import {
-  type Acerto, type Arma, type Corpo, corpoNovo, darPasso, type Direcao, type Entrada, type Lote, type Mapa, PASSO, PASSOS_POR_LOTE, type Ponto,
+  type Acerto, type Classe, type Corpo, corpoNovo, darPasso, type Direcao, type Entrada, type Lote, type Mapa, PASSO, PASSOS_POR_LOTE, type Ponto,
 } from "@arrebol/shared";
 
 /** Folga para relógios que não batem exatamente com o do servidor. */
@@ -31,9 +31,9 @@ export class Andarilho {
   constructor(
     private readonly mapa: Mapa,
     inicio: Ponto,
-    arma: Arma = "nada",
+    classe: Classe = "guardiao",
   ) {
-    this.corpo = corpoNovo(inicio, arma);
+    this.corpo = corpoNovo(inicio, classe);
   }
 
   get posicao(): Ponto {

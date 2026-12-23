@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 4;
+export const VERSAO_DO_PROTOCOLO = 5;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -21,6 +21,12 @@ export const Mensagem = {
   /** Navegador pede para andar e lutar. Formato em `rede/entrada.ts`. */
   Andar: "andar",
   Vestir: "vestir",
+  /** Pontos para pôr em cada atributo. */
+  Distribuir: "distribuir",
+  /** Devolve todos os pontos. */
+  Redistribuir: "redistribuir",
+  /** Só visitante: experimentar outra classe. */
+  TrocarClasse: "trocar-classe",
   /** Ida: o texto. Volta: uma `Fala`. */
   Falar: "falar",
   /** Lista de `Evento` da luta, só do que está perto. */
@@ -43,8 +49,9 @@ export interface OpcoesDeEntrada {
 export interface OpcoesDoVale extends OpcoesDeEntrada {
   /** Entrada com personagem salvo. Sem passe, entra como visitante. */
   passe?: string;
-  /** Só vale para visitante. */
+  /** Aparência e classe só valem para visitante. */
   aparencia?: string;
+  classe?: string;
 }
 
 /** Estado público da sala portal, como o cliente o enxerga. */
@@ -69,7 +76,13 @@ export interface JogadorNaRede {
   x: number;
   y: number;
   direcao: number;
+  classe: number;
+  nivel: number;
   vida: number;
+  vidaMaxima: number;
+  escudo: number;
+  /** Um bit por bênção, na ordem de `NOMES_DE_BENCAO`. */
+  bencaos: number;
   /** Um bit por elemento, na ordem de `ELEMENTOS`. */
   marcas: number;
   /** A conexão caiu, mas ainda pode voltar. */
@@ -78,11 +91,14 @@ export interface JogadorNaRede {
   ultimo?: number;
   /** Estado completo, sem arredondar, para a previsão do dono bater exatamente. Ver `combate/corpo.ts`. */
   corpo?: string;
+  /** Experiência e pontos, em texto. Só o dono recebe. Ver `lerFicha`. */
+  ficha?: string;
 }
 
 export interface BichoNaRede {
   /** Posição em `TIPOS_DE_BICHO`. */
   tipo: number;
+  nivel: number;
   x: number;
   y: number;
   direcao: number;
