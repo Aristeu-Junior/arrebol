@@ -12,7 +12,7 @@ MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de t
 
 ![Tela inicial](docs/tela-inicial.png)
 
-**Andamento:** fase 6.1 de 24. Veja [docs/fases.md](docs/fases.md).
+**Andamento:** fase 6.2 de 24. Veja [docs/fases.md](docs/fases.md).
 
 ## Rodar no seu computador
 
@@ -39,6 +39,8 @@ Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale
 | Trocar de alvo | Tab | Toque em outro inimigo |
 | Ficha, habilidades e mapa | C, K e M | Botões do alto |
 | Conversar | Enter | Conversar |
+
+Em Habilidades ficam a árvore de talentos e a escolha dos cinco botões. Refazer a árvore é de graça, na vila.
 
 No computador, as teclas podem ser trocadas em Menu, Teclas.
 

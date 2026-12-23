@@ -100,7 +100,7 @@ export const HABILIDADES = {
     recarga: 5 * 60, andando: 0.4, empurrao: 5, alcance: { tipo: "projetil", velocidade: 390, distancia: 320, raio: 7 },
   },
   "salto-de-tres-flechas": {
-    nome: "Salto e leque", descricao: "Salta para trás soltando três flechas.", elemento: "fisico", dano: 12, animacao: "disparo", duracao: 22,
+    nome: "Salto e leque", descricao: "Salta para trás soltando um leque de flechas.", elemento: "fisico", dano: 12, animacao: "disparo", duracao: 22,
     acerto: 4, recarga: 7 * 60, andando: 0, empurrao: 12,
     alcance: { tipo: "projetil", velocidade: 430, distancia: 220, raio: 5, quantos: 3, leque: 36 }, avanco: { passos: 12, velocidade: -420 },
   },

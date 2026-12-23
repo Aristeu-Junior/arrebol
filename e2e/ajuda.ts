@@ -19,13 +19,13 @@ export async function aparelhoNovo(browser: Browser, endereco = "") {
 }
 
 /** Conta e personagem prontos, criados direto pelas rotas para o teste não perder tempo com formulários. */
-export async function comPersonagem(browser: Browser, primeiroNome: string, endereco = "") {
+export async function comPersonagem(browser: Browser, primeiroNome: string, endereco = "", classe = "guardiao") {
   const aparelho = await aparelhoNovo(browser, endereco);
   const usuario = `${primeiroNome.toLowerCase()}.${letras(8)}`;
   const nome = `${primeiroNome} ${letras(6)}`;
   const { request } = aparelho.contexto;
   expect((await request.post("/api/conta/criar", { data: { usuario, senha: SENHA } })).ok()).toBe(true);
-  expect((await request.post("/api/personagens", { data: { nome, aparencia: {}, classe: "guardiao" } })).ok()).toBe(true);
+  expect((await request.post("/api/personagens", { data: { nome, aparencia: {}, classe } })).ok()).toBe(true);
   await aparelho.page.goto("/");
   return { ...aparelho, usuario, nome };
 }

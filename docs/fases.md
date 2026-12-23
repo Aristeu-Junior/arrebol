@@ -11,8 +11,8 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 5 | Combate | Pronta; o autor jogou e gostou da luta |
 | 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | Pronta para experimentar; jogar com amigos depende da hospedagem |
 | 6.1 | Combate que se entende só de olhar | Pronta para experimentar |
-| 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | A seguir |
-| 6.3 | Raças com personalidade, com o Goblin | |
+| 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | Pronta para experimentar |
+| 6.3 | Raças com personalidade, com o Goblin | A seguir |
 | 6.4 | Minimapa, tela limpa e controles | |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
@@ -119,14 +119,27 @@ Medido por simulação: as seis classes vencem pelo menos 70% dos duelos contra 
 
 Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender dez segundos de luta.
 
+## Fase 6.2: o que foi feito
+
+- Cada classe tem três caminhos de cinco talentos, em `packages/shared/src/combate/arvore.ts`. Cada nível depois do primeiro dá um talento, separado dos pontos de atributo. Dentro do caminho eles vêm em ordem, e dá para misturar caminhos.
+- O terceiro talento de cada caminho abre uma habilidade nova: são 18, com desenho, som e ícone próprios. Os outros mudam uma habilidade que a pessoa já tem ou a deixam mais forte.
+- A pessoa escolhe as cinco habilidades dos botões, fora da luta. Refazer a árvore é de graça, na vila.
+- O golpe comum ganha a cor do caminho em que a pessoa mais avançou, e quem está perto também vê.
+- Dois Caçadores de caminhos diferentes vencem em tempo parecido: contra os três inimigos do vale, no nível 6, os três caminhos levam de 5,7 a 5,9 segundos em média. Nas outras classes, o caminho mais lento leva no máximo 25% mais que o mais rápido. `MOSTRAR=1 npx vitest run apps/server/test/luta.test.ts -t caminhos --silent=false` mostra a tabela.
+- Veneno e fogo novos não apagam mais um mais forte que já estava lá.
+- O protocolo subiu para 7: `golpe` diz a habilidade, `campo` e `corrente` também; `devolveu` e `explodiu` são novos; chegam `aprender`, `esquecer` e `barra`. O banco ganhou as colunas `caminhos` e `barra`.
+
 ## O que as próximas fases precisam saber
 
+- Habilidade de uma pessoa se lê com `habilidadeDe(classe, caminhos, nome)`; `habilidade(nome)` é a versão sem talentos. O corpo leva a barra e os caminhos, porque a recarga é prevista no navegador.
+- A especialização (fase 18) parte de `caminhoPrincipal(caminhos)`.
+- Um servidor com todo mundo no nível 10, para testar a árvore: `npx tsx e2e/servidor-alto.ts 2598`, depois de `npm run build`.
 - Habilidade nova precisa de um desenho em `golpes.ts` e de um ícone em `arte/icones.ts`; som em `arte/som.ts` é opcional. Bicho novo ganha sinal e textura sozinho, pelo formato do ataque (`jeitoDoAtaque`).
 
 - Regras de classe, raça, nível e atributo: `packages/shared/src/combate/classes.ts`. Habilidades: `habilidades.ts`. Bênçãos: `bencaos.ts`. Desenho: `apps/client/src/cena/Efeitos.ts`.
-- `numerosDe(ficha)` transforma tudo em números de luta. A árvore (6.2) e os equipamentos (7) entram ali.
+- `numerosDe(ficha)` transforma tudo em números de luta. Os talentos que mexem em números já entram ali; os equipamentos (7) também devem entrar.
 - O navegador prevê o próprio corpo com `darPasso`. O que muda passo, ritmo, recarga ou fôlego precisa estar em `Corpo`; o que só muda dano, vida ou marca pode ficar no servidor.
-- A barra tem cinco habilidades fixas (`ESPACOS`). Trocar a ordem ou escolher entre mais habilidades pede guardar a escolha na ficha.
+- A barra escolhida fica em `ficha.barra`. Um espaço que o nível ainda não abriu guarda a habilidade da classe que vai estreá-lo.
 - O dom de ouro do Goblin (6.3) só faz efeito quando houver moeda, na fase 7.
 - Experiência, nível e pontos ficam guardados por `Vale.guardar`. Coluna nova entra com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
 - A vida não fica guardada: quem sai e volta entra com ela cheia. Não há luta entre pessoas.

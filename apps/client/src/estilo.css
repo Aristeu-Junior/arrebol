@@ -1704,8 +1704,19 @@ button {
     gap: 8px;
   }
   .botoes button {
+    position: relative;
     padding: 5px 7px 6px;
     font-size: 17px;
+  }
+  /* No canto, para os cinco menus continuarem numa linha só. */
+  .botoes .novidade {
+    position: absolute;
+    top: -9px;
+    right: -7px;
+    margin: 0;
+    padding: 0 4px 1px;
+    font-size: 15px;
+    line-height: 1;
   }
   .vitais {
     top: 108px;
