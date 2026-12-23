@@ -84,7 +84,7 @@ function Alvo({ alvo }: { alvo: AlvoNaTela }) {
   );
 }
 
-function Caido({ levantaEm }: { levantaEm: number }) {
+function Caido({ levantaEm, porque }: { levantaEm: number; porque: string }) {
   const [agora, setAgora] = useState(() => performance.now());
   useEffect(() => {
     const relogio = setInterval(() => setAgora(performance.now()), 200);
@@ -94,6 +94,7 @@ function Caido({ levantaEm }: { levantaEm: number }) {
   return (
     <div className="caido" role="alert">
       <strong>Você caiu</strong>
+      {porque && <p className="caido-porque">{porque}</p>}
       <p>{faltam > 0 ? `Você acorda na praça em ${faltam}` : "Levantando..."}</p>
     </div>
   );
@@ -121,7 +122,7 @@ function Efeito({ nome, segundos, cor, ruim, descricao }: { nome: string; segund
 
 /** Vida, fôlego, habilidades e alvo. */
 export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) => void }) {
-  const { vida, vidaMaxima, escudo, folego, classe, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm } = useSyncExternalStore(luta.ouvir, luta.ler);
+  const { vida, vidaMaxima, escudo, folego, classe, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm, derrubadoPor } = useSyncExternalStore(luta.ouvir, luta.ler);
   const falta = experienciaPara(ficha.nivel);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const tecla = (qual: number) => (qual === 0 ? "Clique" : teclaDe(ACAO_DO_ESPACO[qual] ?? "golpe", atuais));
@@ -199,7 +200,7 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
         />
         <Casa qual={PULO} nome="pulo" titulo="Pulo." tecla={tecla(PULO)} falta={0} segundos={0} aoAgir={aoAgir} />
       </div>
-      {levantaEm !== null && <Caido levantaEm={levantaEm} />}
+      {levantaEm !== null && <Caido levantaEm={levantaEm} porque={derrubadoPor} />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import {
-  type Acerto, afinar, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, ESPACOS, experienciaDoBicho, type Evento, type Ficha,
-  fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, habilidade, invulneravel, kitDaClasse, type Mapa, medirDano, type NomeDeHabilidade,
+  type Acerto, afinar, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, ESPACOS, experienciaDoBicho, type Evento, type Ficha,
+  fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, habilidade, invulneravel, jeitoDoAtaque, kitDaClasse, type Mapa, medirDano, type NomeDeHabilidade,
   type Numeros, numerosDe, type Ponto, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
 import type { Andarilho } from "./Andarilho.ts";
@@ -37,6 +37,9 @@ interface Prova {
   dano: number;
   elemento: Elemento;
   de: string;
+  golpe: string;
+  /** Estava dentro da área quando o golpe começou: se não estiver no fim, foi porque saiu. */
+  ameacava: boolean;
 }
 
 export interface Heroi {
@@ -90,6 +93,9 @@ interface TiroDeHeroi extends Tiro {
   jaPegou: Set<string>;
 }
 interface TiroDeBicho extends Tiro {
+  golpe: string;
+  /** Quem já o atravessou esquivando. */
+  esquivaram: Set<string>;
   dano: number;
   elemento: Elemento;
 }
@@ -237,7 +243,7 @@ export class Luta {
   marcar(id: string, elemento: Elemento, dano: number, de: string, duracao = 1) {
     const bicho = this.bichos.get(id);
     if (!bicho?.vivo || !bicho.estados.por(elemento, dano, de, this.agora, duracao) || !bicho.estados.preso) return;
-    this.cancelar(bicho);
+    this.cancelar(bicho, true);
     bicho.interromper(this.agora);
   }
 
@@ -296,18 +302,26 @@ export class Luta {
     const intocavel = invulneravel(corpo) || this.agora < heroi.protegidoAte;
     const vencidas = heroi.provas.filter((p) => p.fim <= relogio);
     if (vencidas.length > 0) heroi.provas = heroi.provas.filter((p) => p.fim > relogio);
-    if (intocavel) return;
-    for (const { forma, origem, mira, dano, elemento, de } of vencidas) {
-      if (dentro(forma, origem, mira, corpo, RAIO_DO_HEROI)) this.ferirPorBicho(heroi, dano, elemento, de);
+    const esquivando = invulneravel(corpo);
+    for (const { forma, origem, mira, dano, elemento, de, golpe, ameacava } of vencidas) {
+      const pega = dentro(forma, origem, mira, corpo, RAIO_DO_HEROI);
+      if (pega && !intocavel) this.ferirPorBicho(heroi, dano, elemento, de, golpe);
+      else if (pega ? esquivando : ameacava) this.eventos.push({ t: "esquivou", em: heroi.id, de, golpe, ...heroi.corpo.posicao });
     }
+    if (intocavel && !esquivando) return;
     for (const tiro of this.tirosDosBichos) {
       const andado = ((relogio - tiro.inicio) / 1000) * tiro.velocidade;
       if (andado < 0 || andado > tiro.distancia) continue;
       const onde = { x: tiro.origem.x + tiro.rumo.x * andado, y: tiro.origem.y + tiro.rumo.y * andado };
       if (distancia(onde, corpo) > tiro.raio + RAIO_DO_HEROI) continue;
+      if (esquivando) {
+        if (!tiro.esquivaram.has(heroi.id)) this.eventos.push({ t: "esquivou", em: heroi.id, de: tiro.de, golpe: tiro.golpe, ...heroi.corpo.posicao });
+        tiro.esquivaram.add(heroi.id);
+        continue;
+      }
       this.tirosDosBichos = this.tirosDosBichos.filter((t) => t !== tiro);
       this.eventos.push({ t: "some", id: tiro.id, ...onde });
-      this.ferirPorBicho(heroi, tiro.dano, tiro.elemento, tiro.de);
+      this.ferirPorBicho(heroi, tiro.dano, tiro.elemento, tiro.de, tiro.golpe);
     }
   }
 
@@ -318,7 +332,7 @@ export class Luta {
     this.eventos.push({ t: "cura", em: heroi.id, quanto: cabe, ...heroi.corpo.posicao });
   }
 
-  private ferirPorBicho(heroi: Heroi, dano: number, elemento: Elemento, de: string) {
+  private ferirPorBicho(heroi: Heroi, dano: number, elemento: Elemento, de: string, golpe: string) {
     if (!heroi.corpo.corpo.vivo) return;
     const bicho = this.bichos.get(de);
     const { numeros, ficha, marcas, bencaos } = heroi;
@@ -327,10 +341,10 @@ export class Luta {
       dano: dano * forcaDoBicho(bicho?.nivel ?? 1) * (bicho?.estados.causa ?? 1) * sofre, elemento, fraquezas: [], resistencias: [], sorte: this.acaso(), critico: 1,
     });
     if (!(ficha.raca === "anao" && elemento === "raio")) marcas.por(elemento, quanto, de, this.agora);
-    this.ferirHeroi(heroi, { quanto, elemento, de, critico: false, relacao: 0, continuo: false });
+    this.ferirHeroi(heroi, { quanto, elemento, de, critico: false, relacao: 0, continuo: false, golpe });
   }
 
-  private ferirHeroi(heroi: Heroi, dano: { quanto: number; elemento: Elemento; de: string; critico: boolean; relacao: -1 | 0 | 1; continuo: boolean }) {
+  private ferirHeroi(heroi: Heroi, dano: { quanto: number; elemento: Elemento; de: string; critico: boolean; relacao: -1 | 0 | 1; continuo: boolean; golpe?: string }) {
     if (!heroi.corpo.corpo.vivo) return;
     heroi.feridoEm = this.agora;
     const segurou = Math.min(heroi.escudo, dano.quanto);
@@ -455,7 +469,7 @@ export class Luta {
       this.quedas.push({ fim, centro, raio: alcance.raio, forca });
       this.eventos.push({
         t: "aviso", id: this.novoId(), de: heroi.id, forma: { tipo: "circulo", raio: alcance.raio }, mx: 0, my: 1, inicio: this.agora, fim,
-        elemento: h.elemento, amigo: true, ...centro,
+        elemento: h.elemento, amigo: true, habilidade: nome, ...centro,
       });
       return;
     }
@@ -599,10 +613,11 @@ export class Luta {
         const origem = ataque.onde === "no-alvo" ? { x: alvo.x, y: alvo.y } : bicho.posicao;
         const fim = this.agora + ataque.preparo * 1000;
         const aviso = this.novoId();
-        bicho.preparar({ ataque, aviso, origem, mira, fim }, indice);
+        const ameacados = new Set(alvos.filter((a) => dentro(ataque.forma, origem, mira, a, RAIO_DO_HEROI)).map((a) => a.id));
+        bicho.preparar({ ataque, aviso, origem, mira, fim, ameacados }, indice);
         this.eventos.push({
           t: "aviso", id: aviso, de: bicho.id, forma: ataque.forma, mx: mira.x, my: mira.y, inicio: this.agora, fim, elemento: ataque.elemento,
-          amigo: false, ...origem,
+          amigo: false, golpe: ataque.nome, jeito: jeitoDoAtaque(ataque), pesado: ataquePesado(ataque), em: alvo.id, ...origem,
         });
       } else if (decisao?.fazer === "golpear") {
         this.golpear(bicho, decisao.preparo);
@@ -611,13 +626,13 @@ export class Luta {
     }
   }
 
-  private golpear(bicho: Bicho, { ataque, origem, mira, fim }: Preparo) {
+  private golpear(bicho: Bicho, { ataque, origem, mira, fim, ameacados }: Preparo) {
     bicho.golpear(this.agora);
-    const { dano, elemento, forma, projetil } = ataque;
+    const { nome: golpe, dano, elemento, forma, projetil } = ataque;
     if (projetil) {
       const para = rumo(mira);
       const tiro: TiroDeBicho = {
-        id: this.novoId(), origem, rumo: para, velocidade: projetil.velocidade, raio: projetil.raio, inicio: this.agora, de: bicho.id, dano, elemento,
+        id: this.novoId(), origem, rumo: para, velocidade: projetil.velocidade, raio: projetil.raio, inicio: this.agora, de: bicho.id, dano, elemento, golpe, esquivaram: new Set(),
         distancia: voo(this.mapa, origem, para, projetil.distancia),
       };
       this.tirosDosBichos.push(tiro);
@@ -626,7 +641,7 @@ export class Luta {
     }
     for (const heroi of this.herois.values()) {
       if (heroi.corpo.corpo.vivo && !naArea(this.refugio, heroi.corpo.posicao) && distancia(heroi.corpo.posicao, origem) < ALCANCE_DE_TUDO) {
-        heroi.provas.push({ fim, forma, origem, mira, dano, elemento, de: bicho.id });
+        heroi.provas.push({ fim, forma, origem, mira, dano, elemento, de: bicho.id, golpe, ameacava: ameacados.has(heroi.id) });
       }
     }
   }
@@ -652,7 +667,7 @@ export class Luta {
     if (this.herois.has(de)) bicho.provocar(de, dano.quanto);
     bicho.vida -= dano.quanto;
     if (bicho.vida > 0) return;
-    this.cancelar(bicho);
+    this.cancelar(bicho, false);
     for (const quem of bicho.odio.keys()) {
       const heroi = this.herois.get(quem);
       if (!heroi?.corpo.corpo.vivo || distancia(heroi.corpo.posicao, bicho.posicao) > ALCANCE_DE_TUDO) continue;
@@ -663,7 +678,7 @@ export class Luta {
     this.eventos.push({ t: "morte", quem: bicho.id, de, ...bicho.posicao });
   }
 
-  private cancelar(bicho: Bicho) {
-    if (bicho.preparo) this.eventos.push({ t: "cancela", id: bicho.preparo.aviso, ...bicho.preparo.origem });
+  private cancelar(bicho: Bicho, interrompido: boolean) {
+    if (bicho.preparo) this.eventos.push({ t: "cancela", id: bicho.preparo.aviso, de: bicho.id, interrompido, ...bicho.preparo.origem });
   }
 }

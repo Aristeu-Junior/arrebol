@@ -10,8 +10,8 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 4 | Contas e personagens salvos | Pronta; falta criar o banco no ar |
 | 5 | Combate | Pronta; o autor jogou e gostou da luta |
 | 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | Pronta para experimentar; jogar com amigos depende da hospedagem |
-| 6.1 | Combate que se entende só de olhar | A seguir |
-| 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | |
+| 6.1 | Combate que se entende só de olhar | Pronta para experimentar |
+| 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | A seguir |
 | 6.3 | Raças com personalidade, com o Goblin | |
 | 6.4 | Minimapa, tela limpa e controles | |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
@@ -104,7 +104,24 @@ O pulo por enquanto é só gesto: não desvia de golpe nem passa por cima de nad
 
 Medido por simulação: as seis classes vencem pelo menos 70% dos duelos contra javali, fogo-fátuo e draugr do próprio nível, e a mais lenta leva menos de 1,7 vez o tempo da mais rápida (`MOSTRAR=1 npx vitest run apps/server/test/luta.test.ts` mostra a tabela). Com 50 robôs lutando e 150 ms de atraso, nenhuma discordância entre navegador e servidor e nenhuma queda. Os `ajustes` que os robôs contam são o esperado: o navegador não adivinha que a pessoa ficou lenta ou acelerou.
 
+## Fase 6.1: o que foi feito
+
+- Cada uma das 36 habilidades tem desenho e som próprios, em `apps/client/src/cena/golpes.ts`. Um teste garante que nenhuma fica sem desenho e que nenhum se repete.
+- O inimigo mostra um sinal sobre a cabeça enquanto prepara o golpe: corte, investida, área ou tiro. Os perigosos trazem o nome e quanto tempo falta. Contra outra pessoa, o sinal fica apagado.
+- No chão, cada tipo de golpe tem uma textura além da cor: setas na investida, um anel que fecha na área, pontilhado no tiro.
+- O dano causado salta do inimigo. O sofrido cai ao lado da pessoa, em vermelho e com o nome do golpe. Cura à direita, escudo em azul. "Esquivou!" e "Interrompido!" aparecem quando acontecem.
+- Marcas viraram figuras no corpo: estrelas girando, chamas, gelo nos pés, gotas, setas para baixo e mira. O nome só aparece nas três primeiras vezes.
+- Golpe forte trava o gesto por um instante, o inimigo se dobra e quem cai voa um pouco. A experiência sai do inimigo e entra na pessoa.
+- Ao cair, a tela diz quem derrubou e com que golpe.
+- Durante a luta, menus, conversa e nomes se apagam, e árvores que escondem um inimigo ficam transparentes. Golpes de outras pessoas aparecem mais fracos.
+- Menu, Luta na tela: números, golpes dos outros, tela limpa, tremor e pausa. Quem pede menos movimento ao sistema já começa sem tremor nem pausa.
+- O protocolo subiu para 6: `aviso` diz golpe, jeito, peso e alvo; `dano` diz o golpe; `esquivou` é novo; `cancela` diz se foi interrompido.
+
+Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender dez segundos de luta.
+
 ## O que as próximas fases precisam saber
+
+- Habilidade nova precisa de um desenho em `golpes.ts` e de um ícone em `arte/icones.ts`; som em `arte/som.ts` é opcional. Bicho novo ganha sinal e textura sozinho, pelo formato do ataque (`jeitoDoAtaque`).
 
 - Regras de classe, raça, nível e atributo: `packages/shared/src/combate/classes.ts`. Habilidades: `habilidades.ts`. Bênçãos: `bencaos.ts`. Desenho: `apps/client/src/cena/Efeitos.ts`.
 - `numerosDe(ficha)` transforma tudo em números de luta. A árvore (6.2) e os equipamentos (7) entram ali.

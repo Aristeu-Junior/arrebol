@@ -1,20 +1,27 @@
 import * as Phaser from "phaser";
 import {
-  type Acerto, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type Habilidade, habilidade, kitDaClasse, MARCAS, type NomeDeHabilidade,
+  type Acerto, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, kitDaClasse, MARCAS, type NomeDeHabilidade,
   type Ponto, PULO, rumo, rumosDoTiro, voo,
 } from "@arrebol/shared";
+import { carimbar } from "../arte/carimbos.ts";
 import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto } from "../arte/elementos.ts";
 import { desenharNome } from "../arte/letras.ts";
-import { type NomeDeSom, sons } from "../arte/som.ts";
+import { type NomeDeSom, sons, temSom } from "../arte/som.ts";
+import { ajustes } from "../jogo/ajustes.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
+import type { Ameaca } from "./Bichos.ts";
+import {
+  abencoado, almas, anel, type Camadas, derrota, desenharQueda, escapou, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
+} from "./golpes.ts";
 import type { Luz } from "./Penumbra.ts";
 
 /** Os avisos ficam no chão, embaixo de todo mundo; os números, por cima de tudo. */
-const PROFUNDIDADE = { chao: -15, porCima: 1_020_000, numero: 1_150_000, brilho: 1_050_000 } as const;
+const PROFUNDIDADE = { chaoDosOutros: -16, chao: -15, brilhoDosOutros: 1_040_000, porCima: 1_020_000, numero: 1_150_000, brilho: 1_050_000 } as const;
 /** Puxa para o rosa de propósito: vermelho puro sumiria no meio do outono do vale. */
 const PERIGO = 0xff1450;
 const SOBE_MS = 750;
 const ALTURA_DO_TIRO = 18;
+const VEZES_PARA_ENSINAR = 3;
 /** Distância em que um som ainda se ouve. */
 const OUVIDO = 420;
 
@@ -27,6 +34,11 @@ interface Aviso {
   fim: number;
   elemento: Elemento;
   amigo: boolean;
+  /** De quem é. */
+  de: string;
+  habilidade?: NomeDeHabilidade;
+  /** Só nos golpes de inimigo. */
+  golpe?: GolpeDeInimigo;
 }
 
 interface Tiro {
@@ -36,18 +48,13 @@ interface Tiro {
   vy: number;
   distancia: number;
   elemento: Elemento;
-  estilo: Estilo;
+  /** Vazio nos tiros de inimigo. */
+  habilidade?: NomeDeHabilidade | undefined;
   /** No relógio de quem o anima: o da página, para os próprios; o do servidor, para os outros. */
   inicio: number;
   meu: boolean;
   amigo: boolean;
 }
-
-type Estilo = "flecha" | "gelo" | "luz" | "faca" | "nota" | "orbe";
-const ESTILO_DA_HABILIDADE: Partial<Record<NomeDeHabilidade, Estilo>> = {
-  flecha: "flecha", "salto-de-tres-flechas": "flecha", "flecha-de-gelo": "gelo", "lanca-de-gelo": "gelo", "lanca-de-luz": "luz", "leque-de-facas": "faca", nota: "nota",
-};
-const estiloDe = (nome?: NomeDeHabilidade): Estilo => (nome && ESTILO_DA_HABILIDADE[nome]) ?? "orbe";
 
 /** Armadilha ou chão sagrado, até acabar ou alguém pisar. */
 interface Campo {
@@ -74,14 +81,14 @@ export interface Abencoado {
 
 const RAIO_MS = 280;
 
-interface Varrida {
-  onde: Ponto;
-  forma: Forma;
-  mira: Ponto;
-  cor: number;
+interface GestoEmCurso {
+  gesto: Gesto;
   inicio: number;
-  dura: number;
+  meu: boolean;
 }
+
+/** O que cada texto da luta quer dizer: cada um tem lugar, tamanho e movimento próprios. */
+type Assunto = "causei" | "sofri" | "cura" | "escudo" | "palavra";
 
 interface Numero {
   desenho: Phaser.GameObjects.Image;
@@ -89,23 +96,35 @@ interface Numero {
   y: number;
   inicio: number;
   lado: number;
-  forte: boolean;
+  assunto: Assunto;
+  escala: 1 | 2;
+  /** Salta grande e encolhe logo: só os números do dano causado. */
+  salta: boolean;
+  /** O que é sobre a própria pessoa anda junto com ela; x e y passam a ser a distância até ela. */
+  comigo: boolean;
 }
 
 /** Tudo o que a luta mostra além dos corpos: avisos no chão, tiros, rastros, números e tremor. */
 export class Efeitos {
   private readonly chao: Phaser.GameObjects.Graphics;
+  /** Golpes dos outros, em camadas próprias, para se apagarem sem sumir. */
+  private readonly deOutros: Camadas & { ar: Phaser.GameObjects.Graphics; chao: Phaser.GameObjects.Graphics };
   private readonly brilho: Phaser.GameObjects.Graphics;
   /** Repete o contorno do perigo por cima de árvores e casas, para nenhum golpe ficar escondido. */
   private readonly porCima: Phaser.GameObjects.Graphics;
   private readonly fagulhas: Phaser.GameObjects.Particles.ParticleEmitter;
   private avisos: Aviso[] = [];
   private tiros: Tiro[] = [];
-  private varridas: Varrida[] = [];
+  private gestos: GestoEmCurso[] = [];
+  private vez = 0;
+  /** Onde o próprio personagem aparece na tela; quem cuida disso é a cena. */
+  heroi: Ponto = { x: 0, y: 0 };
   private numeros: Numero[] = [];
   private campos: Campo[] = [];
   private raios: Raio[] = [];
   private forcaDoTremor = 0;
+  /** Quantas vezes cada palavra já apareceu: depois de aprendida, o desenho basta. */
+  private readonly ensinadas = new Map<string, number>();
   private readonly calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   constructor(
@@ -113,6 +132,7 @@ export class Efeitos {
     private readonly vale: ConexaoDoVale,
   ) {
     this.chao = cena.add.graphics().setDepth(PROFUNDIDADE.chao);
+    this.deOutros = { chao: cena.add.graphics().setDepth(PROFUNDIDADE.chaoDosOutros), ar: cena.add.graphics().setDepth(PROFUNDIDADE.brilhoDosOutros) };
     this.porCima = cena.add.graphics().setDepth(PROFUNDIDADE.porCima);
     this.brilho = cena.add.graphics().setDepth(PROFUNDIDADE.brilho);
     if (!cena.textures.exists("fagulha")) {
@@ -136,7 +156,7 @@ export class Efeitos {
   }
 
   tremer(forca: number) {
-    if (!this.calmo) this.forcaDoTremor = Math.max(this.forcaDoTremor, forca);
+    this.forcaDoTremor = Math.max(this.forcaDoTremor, (forca * ajustes.ler().tremor) / 2);
   }
 
   /** Quanto a câmera sai do lugar neste quadro, em pixels inteiros. */
@@ -153,48 +173,57 @@ export class Efeitos {
     const nome = kitDaClasse(classe)[qual];
     if (!nome) return;
     const h = habilidade(nome);
-    if (fase === "acerto") this.mostrarGolpe(nome, h, aqui, mira, de, true);
+    if (fase === "acerto") this.mostrarGolpe(nome, h, aqui, mira, de, this.vale.id ?? "");
   }
 
-  private mostrarGolpe(nome: NomeDeHabilidade, h: Habilidade, aqui: Ponto, mira: Ponto, de: Ponto, meu: boolean) {
+  private fazer(gesto: Gesto | null, meu: boolean, espera = 0) {
+    if (!gesto || (!meu && ajustes.ler().outros === "escondidos")) return;
+    this.gestos.push({ gesto, inicio: performance.now() + espera, meu });
+  }
+
+  /** Acompanha uma pessoa enquanto o desenho dura. */
+  private seguir(id: string, senao: Ponto): () => Ponto {
+    if (id === this.vale.id) return () => this.heroi;
+    return () => this.vale.verOutros(performance.now()).get(id)?.pose ?? senao;
+  }
+
+  private mostrarGolpe(nome: NomeDeHabilidade, h: Habilidade, aqui: Ponto, mira: Ponto, de: Ponto, quem: string) {
     const { alcance, elemento } = h;
-    const cor = COR_DO_ELEMENTO[elemento];
+    const meu = quem === this.vale.id;
     const agora = performance.now();
-    if (alcance.tipo === "area") {
-      const circulo = alcance.forma.tipo === "circulo";
-      this.varridas.push({ onde: aqui, forma: alcance.forma, mira, cor, inicio: agora, dura: circulo ? 260 : h.recarga > 60 ? 210 : 150 });
-      this.som(elemento === "luz" ? "luz" : h.dano > 18 ? "pesado" : "corte", aqui);
-      if (elemento !== "fisico") this.estourar({ x: aqui.x + rumo(mira).x * 30, y: aqui.y + rumo(mira).y * 30 - 8 }, cor, 14);
-    } else if (alcance.tipo === "rastro") {
-      const forma = { tipo: "linha", comprimento: Math.hypot(aqui.x - de.x, aqui.y - de.y), largura: 14 } as const;
-      this.varridas.push({ onde: de, forma, mira, cor, inicio: agora, dura: 200 });
-      this.som("pesado", aqui);
-    } else if (alcance.tipo === "projetil") {
-      this.som(elemento === "gelo" ? "gelo" : elemento === "raio" ? "magia" : "disparo", aqui);
-      // Os tiros dos outros chegam pelo servidor, com a distância certa.
-      if (!meu) return;
+    const queda = alcance.tipo === "alvo";
+    const comum: NomeDeSom = queda ? (elemento === "natureza" ? "disparo" : "magia") : elemento === "gelo" ? "gelo" : elemento === "luz" ? "luz" : h.dano > 18 ? "pesado" : "corte";
+    // O que cai do céu só faz o próprio som quando chega ao chão.
+    this.som(!queda && temSom(nome) ? nome : comum, aqui, meu ? 1 : 0.35);
+    this.vez += 1;
+    this.fazer(gestoDe(nome, { aqui, de, mira, segue: this.seguir(quem, aqui), vez: this.vez }), meu);
+    // Os tiros e as quedas dos outros chegam pelo servidor, com a distância certa.
+    if (!meu) return;
+    if (alcance.tipo === "projetil") {
       for (const { x, y } of rumosDoTiro(mira, alcance.quantos, alcance.leque)) {
         this.tiros.push({
-          estilo: estiloDe(nome), id: null, origem: aqui, vx: x * alcance.velocidade, vy: y * alcance.velocidade, distancia: voo(this.vale.mapa, aqui, { x, y }, alcance.distancia),
+          habilidade: nome, id: null, origem: aqui, vx: x * alcance.velocidade, vy: y * alcance.velocidade, distancia: voo(this.vale.mapa, aqui, { x, y }, alcance.distancia),
           elemento, inicio: agora, meu: true, amigo: true,
         });
       }
-    } else if (alcance.tipo === "mim") {
-      // O nome e a cor da bênção chegam do servidor; aqui só um sopro de quem usou.
-      this.varridas.push({ onde: aqui, forma: { tipo: "circulo", raio: h.efeito?.raio ?? 34 }, mira, cor: h.efeito?.bencao ? COR_DA_BENCAO[h.efeito.bencao] : cor, inicio: agora, dura: 320 });
-      this.som(h.efeito?.cura ? "cura" : h.efeito?.escudo ? "luz" : "bencao", aqui);
-    } else if (alcance.tipo !== "alvo") {
-      this.som(alcance.tipo === "corrente" ? "raio" : alcance.tipo === "campo" ? "luz" : "corte", aqui);
-    } else {
-      this.som(elemento === "natureza" ? "disparo" : "magia", aqui);
-      if (!meu) return;
+    } else if (alcance.tipo === "alvo") {
       const parte = Math.min(1, alcance.distancia / (Math.hypot(mira.x, mira.y) || 1));
       const la = this.vale.agoraLa();
       this.avisos.push({
         id: `meu${agora}`, onde: { x: aqui.x + mira.x * parte, y: aqui.y + mira.y * parte }, forma: { tipo: "circulo", raio: alcance.raio }, mira,
-        inicio: la, fim: la + alcance.demora * 1000, elemento, amigo: true,
+        inicio: la, fim: la + alcance.demora * 1000, elemento, amigo: true, de: quem, habilidade: nome,
       });
     }
+  }
+
+  /** O que cada inimigo está preparando agora, para o sinal em cima da cabeça dele. */
+  ameacas(): ReadonlyMap<string, Ameaca> {
+    const la = this.vale.agoraLa();
+    return new Map(
+      this.avisos.flatMap(({ de, golpe: g, inicio, fim }) =>
+        g && la < fim ? [[de, { golpe: g.golpe, jeito: g.jeito, pesado: g.pesado, contraMim: g.em === this.vale.id, inicio, fim }] as const] : [],
+      ),
+    );
   }
 
   /** Acontecimentos que chegaram do servidor. */
@@ -211,22 +240,40 @@ export class Efeitos {
         const h = habilidade(nome);
         const mira = { x: e.mx, y: e.my };
         // O corpo dos outros anda um pouco atrás do servidor; o clarão espera o braço descer.
-        this.cena.time.delayedCall((h.acerto / 60) * 1000, () => this.mostrarGolpe(nome, h, onde, mira, onde, false));
+        this.cena.time.delayedCall((h.acerto / 60) * 1000, () => this.mostrarGolpe(nome, h, onde, mira, onde, e.de));
         return;
       }
-      case "aviso":
+      case "aviso": {
         if (e.de === vale.id) return;
-        this.avisos.push({ id: e.id, onde, forma: e.forma, mira: { x: e.mx, y: e.my }, inicio: e.inicio, fim: e.fim, elemento: e.elemento, amigo: e.amigo });
+        const { golpe, jeito, pesado, em, habilidade: nome } = e;
+        const g = golpe && jeito && em ? { golpe, jeito, pesado: pesado ?? false, em } : undefined;
+        this.avisos.push({
+          id: e.id, onde, forma: e.forma, mira: { x: e.mx, y: e.my }, inicio: e.inicio, fim: e.fim, elemento: e.elemento, amigo: e.amigo, de: e.de,
+          ...(nome ? { habilidade: nome } : {}), ...(g ? { golpe: g } : {}),
+        });
+        if (g?.em === vale.id && g.jeito === "area") this.som("aviso-area", onde, 0.8);
+        else if (g?.em === vale.id && g.pesado) this.som("aviso-pesado", onde, 0.8);
         return;
+      }
       case "cancela":
         this.avisos = this.avisos.filter((a) => a.id !== e.id);
+        if (e.interrompido) {
+          this.escrever("Interrompido!", "#ffe45e", { x: e.x, y: e.y - 10 }, "palavra");
+          this.som("interrompeu", onde);
+        }
+        return;
+      case "esquivou":
+        if (e.em !== vale.id) return;
+        this.fazer(escapou(() => this.heroi), true);
+        this.escrever("Esquivou!", "#a9f0ff", this.heroi, "palavra");
+        this.som("esquivou", onde);
         return;
       case "projetil": {
         // O próprio tiro já está voando: só ganha o nome que o servidor deu a ele.
         const meu = e.de === vale.id ? this.tiros.find((t) => t.meu && t.id === null) : undefined;
         if (meu) meu.id = e.id;
         else if (e.de !== vale.id) {
-          this.tiros.push({ estilo: estiloDe(e.habilidade), id: e.id, origem: onde, vx: e.vx, vy: e.vy, distancia: e.distancia, elemento: e.elemento, inicio: e.inicio, meu: false, amigo: e.amigo });
+          this.tiros.push({ habilidade: e.habilidade, id: e.id, origem: onde, vx: e.vx, vy: e.vy, distancia: e.distancia, elemento: e.elemento, inicio: e.inicio, meu: false, amigo: e.amigo });
           if (!e.amigo) this.som("magia", onde, 0.7);
         }
         return;
@@ -241,26 +288,25 @@ export class Efeitos {
         return;
       case "cura":
         if (e.em === vale.id) {
-          this.escrever(`+${e.quanto}`, "#8fe388", onde, false);
+          this.escrever(`+${e.quanto}`, "#8fe388", this.heroi, "cura");
           this.som("cura", onde);
         }
         return;
       case "escudo":
-        this.varridas.push({ onde, forma: { tipo: "circulo", raio: 26 }, mira: { x: 0, y: 1 }, cor: 0xbfe6ff, inicio: performance.now(), dura: 300 });
-        if (e.em === vale.id) this.escrever(`Escudo ${e.quanto}`, "#bfe6ff", onde, true);
+        this.fazer(abencoado(this.seguir(e.em, onde), 0xbfe6ff), e.em === vale.id);
+        if (e.em === vale.id) this.escrever(`Escudo ${e.quanto}`, "#bfe6ff", this.heroi, "palavra");
         return;
       case "segurou":
         this.estourar({ x: e.x, y: e.y - 22 }, 0xbfe6ff, 10);
         if (e.em === vale.id) {
-          this.escrever(`Segurou ${e.quanto}`, "#bfe6ff", onde, false);
+          this.escrever(`Escudo -${e.quanto}`, "#bfe6ff", this.heroi, "escudo");
           this.som("bloqueio", onde);
         }
         return;
       case "bencao": {
         const cor = COR_DA_BENCAO[e.qual];
-        this.varridas.push({ onde, forma: { tipo: "circulo", raio: 30 }, mira: { x: 0, y: 1 }, cor, inicio: performance.now(), dura: 340 });
-        this.estourar({ x: e.x, y: e.y - 10 }, cor, 14);
-        if (e.em === vale.id) this.escrever(bencao(e.qual).nome, emTexto(cor), onde, true);
+        this.fazer(abencoado(this.seguir(e.em, onde), cor), e.em === vale.id);
+        if (e.em === vale.id) this.escrever(bencao(e.qual).nome, emTexto(cor), this.heroi, "palavra");
         return;
       }
       case "corrente":
@@ -271,15 +317,18 @@ export class Efeitos {
         this.campos.push({ id: e.id, onde, tipo: e.tipo, raio: e.raio, inicio: e.inicio, fim: e.fim });
         return;
       case "experiencia":
-        this.escrever(`+${e.quanto} exp`, "#d9b3ff", { x: e.x, y: e.y - 6 }, false);
+        this.fazer(almas(onde, () => this.heroi), true, 180);
+        this.cena.time.delayedCall(820, () => {
+          this.escrever(`+${e.quanto} exp`, "#d9b3ff", this.heroi, "palavra");
+          this.som("almas", this.heroi);
+        });
         return;
       case "nivel":
-        for (const [i, raio] of [30, 60, 95].entries()) {
-          this.varridas.push({ onde, forma: { tipo: "circulo", raio }, mira: { x: 0, y: 1 }, cor: 0xffd84a, inicio: performance.now() + i * 90, dura: 520 });
-        }
-        this.estourar({ x: e.x, y: e.y - 24 }, 0xffd84a, 46);
-        this.escrever(`Nível ${e.nivel}!`, "#ffd84a", { x: e.x, y: e.y - 12 }, true);
-        this.som("nivel", onde);
+        this.cena.time.delayedCall(900, () => {
+          this.fazer(novoNivel(this.seguir(e.em, onde)), true);
+          this.escrever(`Nível ${e.nivel}!`, "#ffd84a", { x: this.heroi.x, y: this.heroi.y - 14 }, "palavra", 2);
+          this.som("nivel", onde);
+        });
         return;
       default:
     }
@@ -288,7 +337,19 @@ export class Efeitos {
   /** O que pegou num inimigo, por extenso: a pessoa precisa saber que a habilidade funcionou. */
   marca(onde: Ponto, elemento: Elemento) {
     const nome = MARCAS[elemento]?.nome;
-    if (nome) this.escrever(nome, emTexto(COR_DO_ELEMENTO[elemento]), { x: onde.x, y: onde.y - 14 }, false);
+    if (nome) this.ensinar(nome, emTexto(COR_DO_ELEMENTO[elemento]), { x: onde.x, y: onde.y - 28 });
+  }
+
+  /** Escreve a palavra nas primeiras vezes; depois ela só ocuparia a tela. */
+  private ensinar(texto: string, cor: string, onde: Ponto) {
+    const vezes = this.ensinadas.get(texto) ?? 0;
+    this.ensinadas.set(texto, vezes + 1);
+    if (vezes < VEZES_PARA_ENSINAR) this.escrever(texto, cor, onde, "palavra");
+  }
+
+  /** Alguém caiu. */
+  derrubado(onde: Ponto) {
+    this.fazer(derrota(onde), true);
   }
 
   /** Halos de bênção e bolhas de escudo. Chamado a cada quadro, depois de `atualizar`. */
@@ -315,50 +376,83 @@ export class Efeitos {
     }
   }
 
-  /** Número que salta de quem apanhou. Só o que a pessoa causou ou sofreu, para não virar uma nuvem. */
-  dano(e: Extract<Evento, { t: "dano" }>, onde: Ponto) {
+  /**
+   * O que a pessoa causou sobe de quem apanhou; o que ela sofreu cai ao lado dela, em vermelho e com o nome do golpe.
+   * `origem` é onde estava quem bateu.
+   */
+  dano(e: Extract<Evento, { t: "dano" }>, onde: Ponto, origem: Ponto, vidaMaxima: number) {
     const meu = e.de === this.vale.id;
     const emMim = e.em === this.vale.id;
-    const cor = COR_DO_ELEMENTO[e.elemento];
-    if (!e.continuo) this.estourar({ x: onde.x, y: onde.y - 20 }, emMim ? 0xff7a6b : cor, e.critico ? 16 : 8);
+    const { numeros } = ajustes.ler();
+    const para = { x: onde.x - origem.x, y: onde.y - origem.y || 1 };
+    if (!e.continuo) this.fazer(impacto(onde, e.elemento, e.critico || (emMim && e.quanto > vidaMaxima * 0.12), para), meu || emMim);
     if (emMim) {
-      this.escrever(`-${e.quanto}`, "#ff7a6b", onde, !e.continuo);
-      if (!e.continuo) {
-        this.som("ferido", onde);
-        this.tremer(Math.min(5, 1.5 + e.quanto / 8));
+      const grande = e.quanto >= vidaMaxima * 0.12;
+      if (numeros !== "nenhum" && (numeros === "todos" || !e.continuo)) {
+        this.escrever(`-${e.quanto}`, "#ff5a5a", this.heroi, "sofri", grande ? 2 : 1);
+        if (e.golpe) this.escrever(e.golpe, "#ffb0a8", { x: this.heroi.x, y: this.heroi.y + (grande ? 22 : 13) }, "sofri");
       }
+      if (e.continuo) return;
+      this.som("ferido", onde);
+      this.tremer(Math.min(6, 1.5 + (e.quanto / vidaMaxima) * 22));
       return;
     }
-    if (!e.continuo) this.som(e.critico ? "critico" : "impacto", onde, meu ? 1 : 0.45);
+    if (!e.continuo) this.som(e.critico ? "critico" : "impacto", onde, meu ? 1 : 0.3);
     if (!meu) return;
-    const sinal = e.critico ? "!" : e.relacao === 1 ? " fraco!" : e.relacao === -1 ? " resiste" : "";
-    this.escrever(`${e.quanto}${sinal}`, e.critico ? "#ffd84a" : e.relacao === -1 ? "#a894b0" : emTexto(cor), onde, e.critico || e.relacao === 1);
-    if (e.critico) this.tremer(2);
+    if (e.critico) this.tremer(2.5);
+    if (numeros === "nenhum" || (numeros === "importantes" && !e.critico && e.relacao !== 1)) return;
+    const cor = e.critico ? "#ffd84a" : e.relacao === -1 ? "#a894b0" : emTexto(COR_DO_ELEMENTO[e.elemento]);
+    this.escrever(`${e.quanto}${e.critico ? "!" : ""}`, cor, onde, "causei", !e.continuo && (e.critico || e.relacao === 1) ? 2 : 1, !e.continuo);
+    if (!e.continuo && e.relacao !== 0) this.ensinar(e.relacao === 1 ? "Ponto fraco!" : "Resiste", e.relacao === 1 ? "#ffd84a" : "#a894b0", { x: onde.x, y: onde.y - 28 });
   }
 
   atualizar(delta: number): Luz[] {
     this.forcaDoTremor = Math.max(0, this.forcaDoTremor - delta / 28);
     const agora = performance.now();
+    const alfa = ajustes.ler().outros === "inteiros" ? 1 : 0.35;
+    for (const g of [this.deOutros.chao, this.deOutros.ar]) g.clear().setAlpha(alfa);
+    this.brilho.clear();
     this.desenharAvisos();
     this.desenharCampos();
-    this.brilho.clear();
-    this.desenharVarridas(agora);
+    this.desenharGestos(agora);
     this.desenharRaios(agora);
     const luzes = this.desenharTiros(agora);
+    this.moverTextos(agora);
+    return luzes;
+  }
+
+  private moverTextos(agora: number) {
     this.numeros = this.numeros.filter((n) => {
-      const t = (agora - n.inicio) / SOBE_MS;
+      const { desenho, assunto, escala } = n;
+      const dura = assunto === "palavra" ? 1000 : assunto === "sofri" ? 950 : SOBE_MS;
+      const passou = agora - n.inicio;
+      const t = passou / dura;
       if (t >= 1) {
-        const { key } = n.desenho.texture;
-        n.desenho.destroy();
+        const { key } = desenho.texture;
+        desenho.destroy();
         this.cena.textures.remove(key);
         return false;
       }
-      // Salta rápido e assenta; some no fim.
-      const sobe = (1 - (1 - t) ** 3) * (n.forte ? 30 : 22);
-      n.desenho.setPosition(Math.round(n.x + n.lado * t * 10 - n.desenho.width / 2), Math.round(n.y - sobe)).setAlpha(t > 0.7 ? (1 - t) / 0.3 : 1);
+      const freia = 1 - (1 - t) ** 3;
+      // Causado salta para cima; sofrido despenca; cura sobe devagar.
+      const sobe = assunto === "sofri" ? -16 * t * t + 6 * Math.sin(Math.min(1, t * 4) * Math.PI) : freia * (assunto === "causei" ? 18 : 14);
+      const tamanho = n.salta && passou < 70 ? escala + 1 : escala;
+      const [largura, altura] = [desenho.width * tamanho, desenho.height * tamanho];
+      const [ax, ay] = n.comigo ? [n.x + this.heroi.x, n.y + this.heroi.y] : [n.x, n.y];
+      const x = assunto === "sofri" ? ax - largura : assunto === "cura" ? ax : ax - largura / 2 + n.lado * t * 8;
+      desenho.setScale(tamanho).setPosition(Math.round(x), Math.round(ay - sobe - altura / 2)).setAlpha(t > 0.7 ? (1 - t) / 0.3 : 1);
       return true;
     });
-    return luzes;
+  }
+
+  private desenharGestos(agora: number) {
+    const minhas = { chao: this.chao, ar: this.brilho };
+    this.gestos = this.gestos.filter(({ gesto, inicio, meu }) => {
+      const t = (agora - inicio) / gesto.dura;
+      if (t >= 1) return false;
+      if (t >= 0) gesto.desenhar(meu ? minhas : this.deOutros, t);
+      return true;
+    });
   }
 
   destruir() {
@@ -375,18 +469,26 @@ export class Efeitos {
     this.fagulhas.explode(this.calmo ? Math.ceil(quantas / 3) : quantas, x, y);
   }
 
-  private escrever(texto: string, cor: string, onde: Ponto, forte: boolean) {
+  private escrever(texto: string, cor: string, onde: Ponto, assunto: Assunto, escala: 1 | 2 = 1, salta = false) {
     const chave = `numero:${++contador}`;
     this.cena.textures.addCanvas(chave, desenharNome(texto, cor));
-    const desenho = this.cena.add.image(0, 0, chave).setOrigin(0).setDepth(PROFUNDIDADE.numero + contador);
+    const desenho = this.cena.add.image(-999, -999, chave).setOrigin(0).setDepth(PROFUNDIDADE.numero + (assunto === "sofri" ? 50_000 : 0) + contador);
     // Números seguidos no mesmo lugar abrem para os lados.
-    const lado = ((contador % 3) - 1) * 1.4;
-    const [x, agora] = [onde.x + lado * 6, performance.now()];
+    const comigo = Math.abs(onde.x - this.heroi.x) < 1 && assunto !== "causei";
+    const base = comigo ? this.heroi : { x: 0, y: 0 };
+    const lado = assunto === "causei" ? ((contador % 3) - 1) * 1.4 : 0;
+    const agora = performance.now();
+    // O que se sofre fica à esquerda do corpo, a cura à direita, e o resto em cima da cabeça.
+    const x = onde.x + (assunto === "sofri" ? -14 : assunto === "cura" ? 14 : assunto === "escudo" ? 22 : lado * 6);
+    let y = onde.y - (assunto === "sofri" ? 34 : assunto === "cura" ? 36 : assunto === "escudo" ? 20 : 58);
     // Dois textos ao mesmo tempo ficariam um em cima do outro: o novo sobe até achar lugar.
-    const recentes = this.numeros.filter((n) => agora - n.inicio < 400 && Math.abs(n.x - x) < (n.desenho.width + desenho.width) / 2);
-    let y = onde.y - 62;
-    for (let vez = 0; vez < 5 && recentes.some((n) => Math.abs(n.y - y) < 11); vez++) y -= 12;
-    this.numeros.push({ desenho, x, y, inicio: agora, lado, forte });
+    if (assunto !== "sofri") {
+      const recentes = this.numeros
+        .map((n) => (n.comigo ? { ...n, x: n.x + this.heroi.x, y: n.y + this.heroi.y } : n))
+        .filter((n) => agora - n.inicio < 450 && n.assunto !== "sofri" && Math.abs(n.x - x) < (n.desenho.width * n.escala + desenho.width * escala) / 2);
+      for (let vez = 0; vez < 6 && recentes.some((n) => Math.abs(n.y - y) < 6 * (n.escala + escala)); vez++) y -= 12;
+    }
+    this.numeros.push({ desenho, x: x - base.x, y: y - base.y, inicio: agora, lado, assunto, escala, salta, comigo });
   }
 
   private tracar(g: Phaser.GameObjects.Graphics, forma: Forma, { x, y }: Ponto, mira: Ponto, parte: number, contorno: boolean) {
@@ -422,23 +524,57 @@ export class Efeitos {
         return false;
       }
       const parte = Phaser.Math.Clamp((la - a.inicio) / (a.fim - a.inicio), 0, 1);
-      const cor = a.amigo ? COR_DO_ELEMENTO[a.elemento] : PERIGO;
-      const quase = !a.amigo && a.fim - la < 130;
-      this.chao.fillStyle(cor, a.amigo ? 0.14 : 0.34);
-      this.tracar(this.chao, a.forma, a.onde, a.mira, 1, false);
-      this.chao.fillStyle(quase ? 0xffe0c0 : cor, a.amigo ? 0.22 : quase ? 0.75 : 0.55);
-      this.tracar(this.chao, a.forma, a.onde, a.mira, parte, false);
-      if (a.amigo) {
-        this.chao.lineStyle(1, cor, 0.6);
-        this.tracar(this.chao, a.forma, a.onde, a.mira, 1, true);
-      } else {
-        this.chao.lineStyle(3, PERIGO, 1);
-        this.tracar(this.chao, a.forma, a.onde, a.mira, 1, true);
-        this.porCima.lineStyle(1, 0xffd9e2, 0.9);
-        this.tracar(this.porCima, a.forma, a.onde, a.mira, 1, true);
-      }
+      if (a.amigo) this.desenharQuedaAmiga(a, parte);
+      else this.desenharPerigo(a, parte, a.fim - la < 130, la);
       return true;
     });
+  }
+
+  private desenharQuedaAmiga(a: Aviso, parte: number) {
+    const meu = a.de === this.vale.id;
+    if (!meu && ajustes.ler().outros === "escondidos") return;
+    const camadas = meu ? { chao: this.chao, ar: this.brilho } : this.deOutros;
+    const cor = a.habilidade === "acalanto" ? 0xd9c6ff : COR_DO_ELEMENTO[a.elemento];
+    camadas.chao.fillStyle(cor, 0.16);
+    this.tracar(camadas.chao, a.forma, a.onde, a.mira, 1, false);
+    if (a.forma.tipo !== "circulo") return;
+    anel(camadas.chao, a.onde, a.forma.raio, cor, 0.9, 3, this.calmo ? 0 : parte);
+    if (a.habilidade) desenharQueda(camadas, a.habilidade, a.onde, a.forma.raio, parte);
+  }
+
+  /** Cada jeito de golpe tem uma textura no chão, além da cor: dá para ler sem distinguir vermelho. */
+  private desenharPerigo(a: Aviso, parte: number, quase: boolean, la: number) {
+    const g = this.chao;
+    const { golpe, forma, onde, mira } = a;
+    const pesado = golpe?.pesado ?? true;
+    g.fillStyle(PERIGO, pesado ? 0.34 : 0.22);
+    this.tracar(g, forma, onde, mira, 1, false);
+    g.fillStyle(quase ? 0xffe0c0 : PERIGO, quase ? 0.75 : pesado ? 0.55 : 0.4);
+    this.tracar(g, forma, onde, mira, parte, false);
+    const { x: dx, y: dy } = rumo(mira);
+    if (golpe?.jeito === "investida" && forma.tipo === "linha") {
+      // Setas correndo no rumo da investida.
+      const corre = this.calmo ? 0 : (la / 6) % 28;
+      for (let d = corre + 8; d < forma.comprimento - 4; d += 28) {
+        const ponta = { x: onde.x + dx * d, y: onde.y + dy * d };
+        for (const lado of [-1, 1]) risco(g, { x: ponta.x - dx * 11 - dy * 10 * lado, y: ponta.y - dy * 11 + dx * 10 * lado }, ponta, 2.5, 0xffd9e2, 0.95);
+      }
+    } else if (golpe?.jeito === "area" && forma.tipo === "circulo") {
+      // Um anel de fora fecha até a borda: quando encostar, já foi.
+      anel(g, onde, forma.raio * (1.45 - 0.45 * parte), 0xffd9e2, 0.9, 3);
+      for (let i = 0; i < 8; i++) {
+        const v = (i / 8) * Math.PI * 2;
+        const [c, s] = [Math.cos(v), Math.sin(v)];
+        risco(g, { x: onde.x + c * forma.raio * 0.98, y: onde.y + s * forma.raio * 0.98 }, { x: onde.x + c * forma.raio * 0.72, y: onde.y + s * forma.raio * 0.72 }, 3, 0xffd9e2, 0.7);
+      }
+    } else if (golpe?.jeito === "tiro") {
+      // Pontilhado até onde o tiro deve ir.
+      for (let d = 14; d < 190; d += 13) g.fillStyle(0xffd9e2, 0.95 - d / 240).fillRect(Math.round(onde.x + dx * d) - 2, Math.round(onde.y + dy * d) - 2, 4, 4);
+    }
+    g.lineStyle(pesado ? 3 : 2, PERIGO, 1);
+    this.tracar(g, forma, onde, mira, 1, true);
+    this.porCima.lineStyle(1, 0xffd9e2, 0.9);
+    this.tracar(this.porCima, forma, onde, mira, 1, true);
   }
 
   private desenharCampos() {
@@ -498,46 +634,51 @@ export class Efeitos {
     });
   }
 
-  private terminarAviso({ onde, forma, mira, elemento, amigo }: Aviso) {
-    const cor = COR_DO_ELEMENTO[elemento];
-    this.varridas.push({ onde, forma, mira, cor: amigo ? cor : 0xffb08a, inicio: performance.now(), dura: 190 });
-    if (forma.tipo !== "circulo") return this.som("pesado", onde, 0.7);
-    this.som("explosao", onde, 0.8);
-    for (let i = 0; i < 5; i++) {
-      const angulo = (i / 5) * Math.PI * 2;
-      this.estourar({ x: onde.x + Math.cos(angulo) * forma.raio * 0.5, y: onde.y + Math.sin(angulo) * forma.raio * 0.5 - 6 }, cor, 9);
+  private terminarAviso({ onde, forma, mira, elemento, amigo, habilidade: nome, golpe, de }: Aviso) {
+    if (nome && forma.tipo === "circulo") {
+      const meu = de === this.vale.id;
+      this.fazer(impactoDaQueda(nome, onde, forma.raio), meu);
+      this.som(temSom(nome) ? nome : "explosao", onde, meu ? 1 : 0.35);
+      if (meu) this.tremer(nome === "acalanto" ? 0 : 3);
+      return;
     }
-    if (dentro({ tipo: "circulo", raio: 220 }, onde, mira, this.eu, 0)) this.tremer(3);
-  }
-
-  private desenharVarridas(agora: number) {
-    this.varridas = this.varridas.filter(({ onde, forma, mira, cor, inicio, dura }) => {
-      const t = (agora - inicio) / dura;
-      if (t >= 1) return false;
-      if (t < 0) return true;
-      const alfa = [0.7, 0.45, 0.2][Math.floor(t * 3)] ?? 0.2;
-      const g = this.brilho;
-      if (forma.tipo === "cone") {
-        // Uma meia-lua que varre o arco de um lado ao outro.
-        const { x, y } = rumo(mira);
-        const [meio, metade] = [Math.atan2(y, x), (forma.abertura * Math.PI) / 360];
-        const ate = meio - metade + 2 * metade * Math.min(1, t * 1.6);
-        const desde = Math.max(meio - metade, ate - metade * 1.3);
-        for (const [raio, grossura] of [[0.82, 5], [0.94, 3]] as const) {
-          g.lineStyle(grossura, cor, alfa);
-          g.beginPath();
-          g.arc(onde.x, onde.y - 14, forma.alcance * raio, desde, ate);
-          g.strokePath();
-        }
-      } else if (forma.tipo === "circulo") {
-        g.lineStyle(4, cor, alfa).strokeCircle(onde.x, onde.y - 4, forma.raio * (0.45 + 0.55 * t));
-        g.lineStyle(2, 0xffffff, alfa * 0.8).strokeCircle(onde.x, onde.y - 4, forma.raio * (0.35 + 0.55 * t));
-      } else {
-        g.fillStyle(cor, alfa * 0.8);
-        this.tracar(g, { ...forma, largura: forma.largura * (1 - t) }, { x: onde.x, y: onde.y - 12 }, mira, 1, false);
-      }
-      return true;
-    });
+    if (amigo) return;
+    const cor = elemento === "fisico" ? 0xff7a6b : COR_DO_ELEMENTO[elemento];
+    const { x: dx, y: dy } = rumo(mira);
+    const meio = Math.atan2(dy, dx);
+    this.fazer(
+      {
+        dura: 260,
+        desenhar: ({ chao, ar }, t) => {
+          const alfa = t < 0.35 ? 1 : 1 - (t - 0.35) / 0.65;
+          if (forma.tipo === "cone") {
+            const metade = (forma.abertura * Math.PI) / 360;
+            const ate = meio - metade + metade * 2 * Math.min(1, t * 2);
+            // Três garras lado a lado: não se parece com o corte de uma pessoa.
+            for (const parte of [0.6, 0.8, 1]) lua(ar, { x: onde.x, y: onde.y - 12 }, forma.alcance * parte, meio - metade, ate, 6, parte === 0.8 ? 0xffffff : cor, alfa);
+          } else if (forma.tipo === "linha") {
+            for (const lado of [-0.3, 0, 0.3]) {
+              const [ox, oy] = [-dy * forma.largura * lado, dx * forma.largura * lado - 12];
+              risco(ar, { x: onde.x + ox + dx * forma.comprimento * t, y: onde.y + oy + dy * forma.comprimento * t }, { x: onde.x + ox + dx * forma.comprimento, y: onde.y + oy + dy * forma.comprimento }, lado ? 3 : 5, lado ? cor : 0xffffff, alfa * 0.8);
+            }
+          } else {
+            anel(ar, { x: onde.x, y: onde.y - 6 }, forma.raio * (0.5 + 0.5 * Math.min(1, t * 2)), cor, alfa, 5);
+            chao.fillStyle(cor, alfa * 0.5).fillCircle(onde.x, onde.y, forma.raio);
+            for (let i = 0; i < 12; i++) {
+              const v = (i / 12) * Math.PI * 2 + 0.2;
+              const longe = forma.raio * (0.4 + 0.6 * Math.min(1, t * 1.6));
+              if (elemento === "fogo") carimbar(ar, "chama", onde.x + Math.cos(v) * longe, onde.y + Math.sin(v) * longe - 8 - 14 * t, cor, alfa, 2, 0xfff3a8);
+              else risco(ar, { x: onde.x + Math.cos(v) * longe * 0.5, y: onde.y + Math.sin(v) * longe * 0.5 }, { x: onde.x + Math.cos(v) * longe, y: onde.y + Math.sin(v) * longe }, 4, cor, alfa);
+            }
+          }
+        },
+      },
+      true,
+    );
+    // O tiro ainda vai voar: quem faz barulho é ele.
+    if (golpe?.jeito === "tiro") return;
+    this.som(forma.tipo === "circulo" ? "explosao" : "pesado", onde, 0.7);
+    if (forma.tipo === "circulo" && dentro({ tipo: "circulo", raio: 220 }, onde, mira, this.heroi, 0)) this.tremer(3);
   }
 
   private desenharTiros(agora: number): Luz[] {
@@ -552,34 +693,54 @@ export class Efeitos {
       const y = Math.round(tiro.origem.y + tiro.vy * segundos) - ALTURA_DO_TIRO;
       const [dx, dy] = [tiro.vx / velocidade, tiro.vy / velocidade];
       const cor = COR_DO_ELEMENTO[tiro.elemento];
-      const g = this.brilho;
-      const { estilo } = tiro;
-      if (estilo === "flecha" || estilo === "gelo" || estilo === "luz") {
-        // Flecha ou lança: haste, ponta e rastro.
-        const lanca = estilo !== "flecha";
-        const ponta = estilo === "luz" ? 0xffffff : 0xe8f8ff;
-        g.lineStyle(lanca ? 3 : 2, lanca ? cor : 0x7a4a25, 1).lineBetween(x - dx * (lanca ? 18 : 13), y - dy * (lanca ? 18 : 13), x, y);
-        g.lineStyle(lanca ? 5 : 3, lanca ? ponta : 0xe6e2da, 1).lineBetween(x - dx * 5, y - dy * 5, x, y);
-        g.lineStyle(lanca ? 2 : 1, cor, 0.35).lineBetween(x - dx * 38, y - dy * 38, x - dx * 13, y - dy * 13);
-        if (estilo === "luz") luzes.push({ x, y, raio: 44, cor: "fogo", fase: 0 });
-      } else if (estilo === "faca") {
+      const g = tiro.meu || !tiro.amigo ? this.brilho : this.deOutros.ar;
+      const nome = tiro.habilidade;
+      const atras = (d: number, lado = 0): Ponto => ({ x: x - dx * d - dy * lado, y: y - dy * d + dx * lado });
+      if (!nome) {
+        // Tiro de inimigo: bola de fogo com um anel cor de perigo, e a sombra no chão para medir onde passa.
+        const pulso = Math.floor(agora / 70) % 2;
+        for (const d of [26, 19, 12]) carimbar(g, "chama", atras(d).x, atras(d).y, cor, 0.9 - d / 40, 1, 0xfff3a8);
+        g.fillStyle(PERIGO, 1).fillCircle(x, y, 8 + pulso);
+        g.fillStyle(cor, 1).fillCircle(x, y, 6);
+        g.fillStyle(0xfffbe0, 1).fillCircle(x, y, 3);
+        this.chao.fillStyle(PERIGO, 0.5).fillEllipse(x, y + ALTURA_DO_TIRO, 16, 8);
+        luzes.push({ x, y, raio: 46, cor: "fogo", fase: 0 });
+        return true;
+      }
+      if (nome === "flecha" || nome === "salto-de-tres-flechas" || nome === "flecha-de-gelo") {
+        const gelo = nome === "flecha-de-gelo";
+        g.lineStyle(2, 0x7a4a25, 1).lineBetween(atras(16).x, atras(16).y, x, y);
+        for (const lado of [-3, 3]) g.lineStyle(2, gelo ? 0xbfeaff : nome === "flecha" ? 0xe6e2da : 0xffd84a, 1).lineBetween(atras(19, lado).x, atras(19, lado).y, atras(14).x, atras(14).y);
+        risco(g, atras(8), { x: x + dx * 3, y: y + dy * 3 }, gelo ? 5 : 3, gelo ? 0x7fd4ff : 0xe6e2da, 1);
+        risco(g, atras(54), atras(16), gelo ? 3 : 2, gelo ? 0x7fd4ff : 0xffffff, 0.4);
+        if (gelo) for (const [i, d] of [22, 34, 46].entries()) carimbar(g, "floco", atras(d, i % 2 ? 4 : -4).x, atras(d, i % 2 ? 4 : -4).y, 0xbfeaff, 0.9 - i * 0.25);
+      } else if (nome === "lanca-de-gelo") {
+        risco(g, atras(40), { x: x + dx * 8, y: y + dy * 8 }, 8, 0x4fa8e0, 1);
+        risco(g, atras(32), { x: x + dx * 6, y: y + dy * 6 }, 4, 0xe8f8ff, 1);
+        for (const [i, d] of [38, 54, 70].entries()) carimbar(g, "floco", atras(d, i % 2 ? 7 : -7).x, atras(d, i % 2 ? 7 : -7).y, 0x9fdcff, 0.9 - i * 0.25);
+      } else if (nome === "lanca-de-luz") {
+        risco(g, atras(64), { x: x + dx * 8, y: y + dy * 8 }, 6, 0xffd84a, 0.9);
+        risco(g, atras(46), { x: x + dx * 8, y: y + dy * 8 }, 3, 0xffffff, 1);
+        for (const lado of [-1, 1]) risco(g, atras(20, lado * 11), atras(4), 2, 0xfff3a8, 0.9);
+        luzes.push({ x, y, raio: 54, cor: "fogo", fase: 0 });
+      } else if (nome === "leque-de-facas") {
         // Gira enquanto voa.
         const a = agora / 45;
-        g.lineStyle(3, 0xdfe3ee, 1).lineBetween(x, y, x + Math.cos(a) * 7, y + Math.sin(a) * 7);
-        g.lineStyle(3, 0x8a3b2a, 1).lineBetween(x, y, x - Math.cos(a) * 4, y - Math.sin(a) * 4);
-      } else if (estilo === "nota") {
-        const pulo = Math.round(Math.sin(agora / 60) * 3);
-        g.fillStyle(0x17112b, 1).fillRect(x - 5, y - 9 + pulo, 11, 14);
-        g.fillStyle(0xf59ae0, 1).fillRect(x - 4, y + pulo, 5, 4).fillRect(x, y - 8 + pulo, 2, 10).fillRect(x + 2, y - 8 + pulo, 3, 3);
-        g.fillStyle(0xf59ae0, 0.3).fillCircle(x - dx * 12, y - dy * 12 + pulo, 3);
+        const ponta = { x: x + Math.cos(a) * 9, y: y + Math.sin(a) * 9 };
+        risco(g, { x: x - Math.cos(a) * 3, y: y - Math.sin(a) * 3 }, ponta, 3, 0xe8edff, 1);
+        g.lineStyle(3, 0x8a3b2a, 1).lineBetween(x - Math.cos(a) * 3, y - Math.sin(a) * 3, x - Math.cos(a) * 7, y - Math.sin(a) * 7);
+        risco(g, atras(26), atras(6), 2, 0xffffff, 0.35);
+      } else if (nome === "nota") {
+        const pulo = Math.round(Math.sin(agora / 60) * 4);
+        for (const [i, d] of [16, 28].entries()) carimbar(g, "nota", atras(d).x, atras(d).y - pulo, 0xf59ae0, 0.5 - i * 0.2);
+        carimbar(g, "notas", x + 1, y + pulo + 1, 0x17112b, 0.9, 2, 0x17112b);
+        carimbar(g, "notas", x, y + pulo, 0xf59ae0, 1, 2);
       } else {
-        const pulso = Math.floor(agora / 70) % 2;
-        const raio = tiro.amigo ? 4 : 6;
-        g.fillStyle(cor, 0.35).fillCircle(x - dx * 9, y - dy * 9, raio - 1);
-        g.fillStyle(cor, 0.9).fillCircle(x, y, raio + pulso);
-        g.fillStyle(0xfffbe0, 1).fillCircle(x, y, raio - 3 + pulso);
-        // Sombra no chão, para dar para medir onde o tiro passa.
-        this.chao.fillStyle(tiro.amigo ? 0x17112b : PERIGO, 0.4).fillEllipse(x, y + ALTURA_DO_TIRO, 12, 6);
+        // Faísca: um zigue-zague que muda a cada quadro.
+        const linha = [0, 7, 14, 21, 28].map((d, i) => atras(d - 4, i === 0 ? 0 : (Math.random() - 0.5) * 13)).map((p) => new Phaser.Math.Vector2(Math.round(p.x), Math.round(p.y)));
+        g.lineStyle(4, 0xffe45e, 0.6).strokePoints(linha);
+        g.lineStyle(2, 0xffffff, 1).strokePoints(linha);
+        carimbar(g, "brilho", x, y, 0xffe45e, 1);
         luzes.push({ x, y, raio: 40, cor: "fogo", fase: 0 });
       }
       return true;

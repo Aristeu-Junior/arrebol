@@ -30,9 +30,50 @@ const SONS = {
     { onda: "triangle", de: 784, para: 784, dura: 0.14, volume: 0.3, espera: 0.24 }, { onda: "triangle", de: 1046, para: 1046, dura: 0.42, volume: 0.32, espera: 0.36 },
   ],
   cura: [{ onda: "sine", de: 520, para: 560, dura: 0.12, volume: 0.22 }, { onda: "sine", de: 780, para: 820, dura: 0.18, volume: 0.22, espera: 0.09 }],
+  esquivou: [{ onda: "sine", de: 700, para: 1500, dura: 0.1, volume: 0.2 }, { chiado: "highpass", de: 2200, para: 5200, dura: 0.14, volume: 0.16 }],
+  interrompeu: [{ onda: "square", de: 520, para: 130, dura: 0.12, volume: 0.16 }, { onda: "triangle", de: 1300, para: 1700, dura: 0.12, volume: 0.2, espera: 0.04 }],
+  "aviso-pesado": [{ onda: "sawtooth", de: 130, para: 190, dura: 0.3, volume: 0.2 }, { onda: "square", de: 98, para: 98, dura: 0.24, volume: 0.1 }],
+  "aviso-area": [{ onda: "sine", de: 220, para: 440, dura: 0.4, volume: 0.24 }],
+  almas: [{ onda: "sine", de: 880, para: 1320, dura: 0.14, volume: 0.12 }, { onda: "sine", de: 1320, para: 1760, dura: 0.16, volume: 0.1, espera: 0.08 }],
+
+  // Um som por habilidade; as que não estão aqui usam o som geral do tipo delas.
+  "corte-de-espada": [{ chiado: "bandpass", de: 2400, para: 800, dura: 0.12, volume: 0.5 }, { onda: "triangle", de: 1900, para: 1500, dura: 0.05, volume: 0.06 }],
+  "corte-de-cimitarra": [{ chiado: "bandpass", de: 3400, para: 1400, dura: 0.08, volume: 0.45 }, { chiado: "bandpass", de: 3800, para: 1700, dura: 0.07, volume: 0.3, espera: 0.05 }],
+  "golpe-de-maca": [{ chiado: "lowpass", de: 900, para: 120, dura: 0.16, volume: 0.8 }, { onda: "sine", de: 140, para: 55, dura: 0.16, volume: 0.6 }],
+  investida: [{ chiado: "bandpass", de: 500, para: 1900, dura: 0.2, volume: 0.6 }, { onda: "sine", de: 120, para: 50, dura: 0.2, volume: 0.6, espera: 0.12 }],
+  "golpe-de-escudo": [{ onda: "square", de: 420, para: 300, dura: 0.09, volume: 0.2 }, { onda: "triangle", de: 1150, para: 1080, dura: 0.35, volume: 0.16 }, { chiado: "lowpass", de: 1200, para: 200, dura: 0.1, volume: 0.7 }],
+  muralha: [{ chiado: "lowpass", de: 300, para: 130, dura: 0.4, volume: 1 }, { onda: "square", de: 90, para: 70, dura: 0.3, volume: 0.12 }],
+  redemoinho: [{ chiado: "bandpass", de: 700, para: 2200, dura: 0.16, volume: 0.5 }, { chiado: "bandpass", de: 2200, para: 600, dura: 0.2, volume: 0.6, espera: 0.13 }],
+  "grito-de-guerra": [{ onda: "sawtooth", de: 180, para: 260, dura: 0.45, volume: 0.22 }, { onda: "sawtooth", de: 270, para: 390, dura: 0.45, volume: 0.14 }],
+  "passo-sombrio": [{ chiado: "lowpass", de: 2400, para: 200, dura: 0.3, volume: 0.6 }, { onda: "sine", de: 420, para: 110, dura: 0.3, volume: 0.24 }],
+  "leque-de-facas": [0, 0.03, 0.06, 0.09].map((espera) => ({ chiado: "highpass" as const, de: 3000, para: 5200, dura: 0.06, volume: 0.28, espera })),
+  "lamina-envenenada": [{ onda: "sine", de: 260, para: 180, dura: 0.12, volume: 0.25 }, { onda: "sine", de: 340, para: 220, dura: 0.12, volume: 0.25, espera: 0.1 }, { onda: "sine", de: 300, para: 480, dura: 0.12, volume: 0.2, espera: 0.2 }],
+  "sede-de-sangue": [{ onda: "sine", de: 62, para: 48, dura: 0.16, volume: 1 }, { onda: "sine", de: 62, para: 44, dura: 0.22, volume: 1, espera: 0.2 }],
+  execucao: [{ chiado: "bandpass", de: 3000, para: 400, dura: 0.16, volume: 0.6 }, { onda: "sine", de: 130, para: 32, dura: 0.4, volume: 0.9, espera: 0.08 }],
+  flecha: [{ onda: "triangle", de: 620, para: 170, dura: 0.09, volume: 0.35 }, { chiado: "highpass", de: 1800, para: 3200, dura: 0.08, volume: 0.2 }],
+  "olho-de-aguia": [{ onda: "sine", de: 1900, para: 2500, dura: 0.14, volume: 0.16 }, { onda: "sine", de: 2500, para: 1700, dura: 0.26, volume: 0.16, espera: 0.12 }],
+  armadilha: [{ onda: "square", de: 900, para: 300, dura: 0.05, volume: 0.16 }, { onda: "square", de: 700, para: 240, dura: 0.05, volume: 0.16, espera: 0.09 }],
+  faisca: [{ chiado: "highpass", de: 4200, para: 2000, dura: 0.07, volume: 0.3 }, { onda: "sawtooth", de: 1500, para: 500, dura: 0.07, volume: 0.1 }],
+  clarao: [{ chiado: "highpass", de: 900, para: 5200, dura: 0.3, volume: 0.35 }, { onda: "sine", de: 660, para: 1320, dura: 0.3, volume: 0.28 }],
+  "passo-do-vento": [{ chiado: "bandpass", de: 500, para: 3200, dura: 0.24, volume: 0.6 }],
+  prece: [{ onda: "sine", de: 523, para: 523, dura: 0.4, volume: 0.16 }, { onda: "sine", de: 659, para: 659, dura: 0.4, volume: 0.16, espera: 0.07 }, { onda: "sine", de: 784, para: 784, dura: 0.5, volume: 0.16, espera: 0.14 }],
+  "escudo-de-fe": [{ onda: "triangle", de: 330, para: 660, dura: 0.3, volume: 0.24 }, { onda: "sine", de: 1320, para: 1320, dura: 0.5, volume: 0.1, espera: 0.12 }],
+  "chao-sagrado": [{ onda: "sine", de: 294, para: 440, dura: 0.5, volume: 0.26 }, { onda: "sine", de: 587, para: 880, dura: 0.5, volume: 0.12 }],
+  julgamento: [{ onda: "sine", de: 1760, para: 440, dura: 0.5, volume: 0.16 }, { chiado: "lowpass", de: 1800, para: 90, dura: 0.5, volume: 0.9 }, { onda: "sine", de: 98, para: 49, dura: 0.5, volume: 0.6 }],
+  "chuva-de-espinhos": [0, 0.04, 0.09, 0.13, 0.18].map((espera) => ({ chiado: "bandpass" as const, de: 2600, para: 900, dura: 0.05, volume: 0.4, espera })),
+  nota: [{ onda: "triangle", de: 659, para: 659, dura: 0.16, volume: 0.22 }],
+  "acorde-cortante": [{ onda: "sawtooth", de: 330, para: 320, dura: 0.3, volume: 0.13 }, { onda: "sawtooth", de: 415, para: 405, dura: 0.3, volume: 0.11 }, { onda: "sawtooth", de: 494, para: 480, dura: 0.3, volume: 0.11 }],
+  marcha: [{ onda: "triangle", de: 392, para: 392, dura: 0.1, volume: 0.26 }, { onda: "triangle", de: 523, para: 523, dura: 0.1, volume: 0.26, espera: 0.11 }, { onda: "triangle", de: 659, para: 659, dura: 0.18, volume: 0.26, espera: 0.22 }],
+  acalanto: [{ onda: "sine", de: 659, para: 640, dura: 0.3, volume: 0.2 }, { onda: "sine", de: 523, para: 505, dura: 0.3, volume: 0.2, espera: 0.18 }, { onda: "sine", de: 440, para: 415, dura: 0.5, volume: 0.2, espera: 0.36 }],
+  balada: [{ onda: "triangle", de: 440, para: 440, dura: 0.3, volume: 0.18 }, { onda: "triangle", de: 554, para: 554, dura: 0.3, volume: 0.18, espera: 0.12 }, { onda: "triangle", de: 659, para: 659, dura: 0.5, volume: 0.18, espera: 0.24 }],
+  "grande-final": [
+    { onda: "sawtooth", de: 262, para: 262, dura: 0.5, volume: 0.13 }, { onda: "sawtooth", de: 392, para: 392, dura: 0.5, volume: 0.12 }, { onda: "sawtooth", de: 523, para: 523, dura: 0.6, volume: 0.12 },
+    { chiado: "lowpass", de: 2400, para: 100, dura: 0.5, volume: 0.9 }, { onda: "sine", de: 110, para: 40, dura: 0.4, volume: 0.7 },
+  ],
 } as const satisfies Record<string, readonly (Onda | Chiado)[]>;
 
 export type NomeDeSom = keyof typeof SONS;
+export const temSom = (nome: string): nome is NomeDeSom => nome in SONS;
 const VOLUME_GERAL = 0.3;
 
 function lerLigado(): boolean {

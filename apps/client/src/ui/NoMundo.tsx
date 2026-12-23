@@ -2,8 +2,10 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { sons } from "../arte/som.ts";
 import { type Atributos, type Classe, pontosLivres, TRAJES } from "@arrebol/shared";
 import { comoAparece, type EstadoDoJogo, guardarVisitante, jogo, vestir, type Painel } from "../jogo/estado.ts";
+import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
 import type { ConexaoDoPortal } from "../rede/portal.ts";
+import { Ajustes } from "./Ajustes.tsx";
 import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
 import { Espelho } from "./Espelho.tsx";
@@ -56,6 +58,7 @@ const PRINCIPAIS = [["ficha", "Ficha"], ["habilidades", "Habilidades"], ["mapa",
 export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; portal: ConexaoDoPortal; acoes: AcoesNoVale }) {
   const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando, ficha, visitante } = estado;
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
+  const { lutando } = useSyncExternalStore(luta.ouvir, luta.ler);
   const livres = pontosLivres(ficha);
   const [falando, setFalando] = useState(false);
   const [comSom, setComSom] = useState(sons.ligado);
@@ -88,7 +91,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   }, []);
 
   return (
-    <div className="mundo">
+    <div className="mundo" data-lutando={lutando && painel === "nenhum" && !falando}>
       <div className="canto">
         <p className="onde">
           <strong>{lugar ?? "Vale do Arrebol"}</strong>
@@ -116,6 +119,9 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         <div className="menu" role="group" aria-label="Menu">
           <button type="button" onClick={() => alternar("espelho")}>
             Aparência
+          </button>
+          <button type="button" onClick={() => alternar("ajustes")}>
+            Luta na tela
           </button>
           <button type="button" className="so-com-mouse" onClick={() => alternar("teclas")}>
             Teclas
@@ -160,6 +166,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         </p>
       )}
       {painel === "espelho" && <Espelho aparencia={comoAparece(estado)} comRaca={visitante} aoFechar={fechar} />}
+      {painel === "ajustes" && <Ajustes aoFechar={fechar} />}
       {painel === "teclas" && <Teclas aoFechar={fechar} />}
       {painel === "mapa" && <Mapa bloco={bloco} lugar={lugar} aoFechar={fechar} />}
       {painel === "habilidades" && <Habilidades ficha={ficha} aoFechar={fechar} />}

@@ -76,6 +76,24 @@ test("as teclas mudam na hora e continuam depois de recarregar", async ({ browse
   await contexto.close();
 });
 
+test("dá para escolher quanto a luta mostra, e a escolha fica guardada", async ({ browser }) => {
+  const { page, erros, contexto } = await aparelhoNovo(browser);
+  await visitar(page);
+  await noMenu(page, "Luta na tela");
+  const tremor = page.getByRole("group", { name: "Tremor da tela" });
+  await expect(tremor.getByRole("button", { name: "Inteiro" })).toHaveAttribute("aria-pressed", "true");
+  await tremor.getByRole("button", { name: "Nenhum" }).click();
+  await page.getByRole("group", { name: "Números de dano" }).getByRole("button", { name: "Importantes" }).click();
+  await page.waitForTimeout(400);
+  await foto(page, "ajustes");
+  await visitar(page);
+  await noMenu(page, "Luta na tela");
+  await expect(tremor.getByRole("button", { name: "Nenhum" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("group", { name: "Números de dano" }).getByRole("button", { name: "Importantes" })).toHaveAttribute("aria-pressed", "true");
+  expect(erros).toEqual([]);
+  await contexto.close();
+});
+
 test("cada classe tem golpe, habilidades e alcance próprios", async ({ browser }) => {
   test.setTimeout(120_000);
   const { page, erros, contexto } = await aparelhoNovo(browser);
@@ -126,9 +144,12 @@ test("apanha do javali, cai e acorda na praça", async ({ browser }) => {
   await viajar(page, 68, 34, async () => (await vida(page)) < inteira);
   await expect(async () => expect(await pixelsDePerigo(page)).toBeGreaterThan(150)).toPass({ timeout: 20_000, intervals: [20] });
   await foto(page, "luta-aviso");
+  // No meio da luta os menus se apagam, mas continuam ali.
+  await expect(page.locator(".mundo")).toHaveAttribute("data-lutando", "true");
   // Uma tecla de andar larga qualquer alvo: daqui em diante, parado e sem reagir.
   await page.keyboard.press("KeyD", { delay: 60 });
   await expect(page.getByText("Você caiu")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".caido-porque")).toHaveText(/^Javali de Erimanto derrubou você com (Investida|Presas)$/);
   await foto(page, "luta-caido");
   await expect(page.getByText("Você caiu")).toBeHidden({ timeout: 12_000 });
   await expect(page.getByTestId("vida")).toHaveText(String(inteira));

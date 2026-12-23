@@ -12,7 +12,7 @@ MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de t
 
 ![Tela inicial](docs/tela-inicial.png)
 
-**Andamento:** fase 6 de 24. Veja [docs/fases.md](docs/fases.md).
+**Andamento:** fase 6.1 de 24. Veja [docs/fases.md](docs/fases.md).
 
 ## Rodar no seu computador
 

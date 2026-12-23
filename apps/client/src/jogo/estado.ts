@@ -22,7 +22,7 @@ export interface LinhaDaConversa {
   minha: boolean;
 }
 
-export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "mapa" | "teclas";
+export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "mapa" | "teclas" | "ajustes";
 
 export interface EstadoDoJogo {
   tela: "titulo" | "carregando" | "mundo";

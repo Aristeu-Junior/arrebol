@@ -80,7 +80,8 @@ export class Gente {
     return this.vale.verOutros(performance.now()).get(id)?.pose ?? null;
   }
 
-  atualizar(eu: Ponto, aoVer: (onde: Ponto, visto: OutroNaTela) => void) {
+  /** `lutando` apaga os nomes de quem está longe: na luta, o que importa é o inimigo. */
+  atualizar(eu: Ponto, lutando: boolean, aoVer: (onde: Ponto, visto: OutroNaTela) => void) {
     const agora = performance.now();
     const vistos = this.vale.verOutros(agora);
     for (const [id, vizinho] of this.vizinhos) if (!vistos.has(id)) this.tirar(id, vizinho);
@@ -96,7 +97,7 @@ export class Gente {
       // Quem caiu e ainda pode voltar fica meio apagado.
       const alfa = visto.ausente ? 0.45 : 1;
       vizinho.personagem.desenho.setAlpha(alfa);
-      vizinho.nome.desenho.setAlpha(alfa);
+      vizinho.nome.desenho.setAlpha(lutando ? alfa * 0.25 : alfa);
       cabecas.set(id, { x, y: y - ALTURA_DO_NOME - 13 });
     }
     this.mostrarBaloes(cabecas, agora);

@@ -15,6 +15,8 @@ export interface Preparo {
   origem: Ponto;
   mira: Ponto;
   fim: number;
+  /** Quem estava dentro da área quando o golpe começou. */
+  ameacados: ReadonlySet<string>;
 }
 
 /** O que o cérebro pede; quem executa é a `Luta`. */

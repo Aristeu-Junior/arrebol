@@ -22,6 +22,14 @@ export interface Ataque {
   ate: number;
 }
 
+/** Que tipo de cuidado o golpe pede. Cada um tem um desenho próprio no aviso. */
+export type JeitoDoGolpe = "corte" | "investida" | "area" | "tiro";
+export const jeitoDoAtaque = ({ projetil, avanca, forma }: Ataque): JeitoDoGolpe =>
+  projetil ? "tiro" : avanca ? "investida" : forma.tipo === "circulo" ? "area" : "corte";
+/** Dano a partir do qual vale largar tudo para sair da frente. */
+const PESADO = 18;
+export const ataquePesado = ({ dano }: Ataque): boolean => dano >= PESADO;
+
 export interface FichaDeBicho extends Relacoes {
   nome: string;
   origem: string;

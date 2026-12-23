@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  type Acao, BICHOS, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, SEGUNDOS_CAIDO, type TipoDeBicho,
+  type Acao, BICHOS, jeitoDoAtaque, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, SEGUNDOS_CAIDO, type TipoDeBicho,
 } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 import { Luta } from "../src/mundo/Luta.ts";
@@ -600,6 +600,74 @@ describe("níveis e atributos na luta", () => {
     };
     expect(dano(8).quanto).toBeGreaterThan(dano(1).quanto * 1.3);
     expect(dano(8).vida).toBeGreaterThan(dano(1).vida * 1.8);
+  });
+});
+
+describe("entender a luta", () => {
+  it("o aviso do inimigo diz o nome do golpe, o jeito, se é pesado e contra quem", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    arena.jogador("ana", perto);
+    arena.passar(4);
+    const avisos = arena.de("aviso");
+    expect(avisos.find((a) => a.golpe === "Grito do túmulo")).toMatchObject({ jeito: "area", pesado: true, em: "ana" });
+    expect(avisos.find((a) => a.golpe === "Corte velho")).toMatchObject({ jeito: "corte", pesado: true });
+    expect(jeitoDoAtaque(BICHOS.javali.ataques[0])).toBe("investida");
+    expect(jeitoDoAtaque(BICHOS["fogo-fatuo"].ataques[1])).toBe("tiro");
+  });
+
+  it("o dano sofrido diz com que golpe foi", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    arena.jogador("ana", perto);
+    arena.passar(4);
+    const nomes = BICHOS.draugr.ataques.map((a) => a.nome) as string[];
+    const sofridos = danosEm(arena, "ana").filter((d) => !d.continuo);
+    expect(sofridos.length).toBeGreaterThan(0);
+    for (const d of sofridos) expect(nomes).toContain(d.golpe);
+  });
+
+  it("sair da área a tempo conta como esquiva; quem nunca esteve nela, não", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    const longe = arena.jogador("beto", { x: 1000, y: 1240 });
+    arena.passar(3, () => {
+      ana.intencao = { x: arena.bicho.preparo ? -1 : 0, y: 0 };
+    });
+    expect(danosEm(arena, "ana")).toHaveLength(0);
+    expect(arena.de("esquivou").length).toBeGreaterThan(0);
+    expect(arena.de("esquivou")[0]).toMatchObject({ em: "ana", de: arena.bicho.id });
+    expect(arena.de("esquivou").some((e) => e.em === longe.id)).toBe(false);
+  });
+
+  it("atravessar um golpe com a esquiva também conta, uma vez só por golpe", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    let foi = false;
+    arena.passar(2.5, () => {
+      const aviso = arena.de("aviso").at(-1);
+      if (!aviso || foi || aviso.fim - arena.agora > 110) return;
+      foi = true;
+      ana.agir(ESQUIVA, { x: 1100, y: 1000 });
+      arena.eventos = [];
+    });
+    expect(foi).toBe(true);
+    expect(arena.de("esquivou").filter((e) => e.em === "ana").length).toBeGreaterThanOrEqual(1);
+    expect(new Set(arena.de("esquivou").map((e) => e.golpe)).size).toBeLessThanOrEqual(2);
+  });
+
+  it("um golpe interrompido é diferente de um que acabou porque o bicho morreu", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    arena.passar(3, () => {
+      if (arena.bicho.preparo && arena.de("cancela").length === 0) ana.agir(kitDaClasse("guardiao").indexOf("golpe-de-escudo"), arena.bicho.posicao);
+    });
+    expect(arena.de("cancela")[0]).toMatchObject({ de: arena.bicho.id, interrompido: true });
+  });
+
+  it("a área que uma pessoa marca no chão diz de que habilidade é", () => {
+    const arena = new Arena([{ tipo: "boneco", x: 1100, y: 1000 }]);
+    arena.jogador("ana", perto, "mago", 0, "orc", 10).agir(kitDaClasse("mago").indexOf("meteoro"), { x: 1100, y: 1000 });
+    arena.passar(1);
+    expect(arena.de("aviso")).toMatchObject([{ habilidade: "meteoro", amigo: true }]);
   });
 });
 

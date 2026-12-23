@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidade, invulneravel, kitDaClasse, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidade, fichaDe, invulneravel, kitDaClasse, MARCAS, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
@@ -13,11 +13,14 @@ import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Bichos, elementosDe } from "./Bichos.ts";
 import { Controles } from "./Controles.ts";
 import { type Abencoado, Efeitos } from "./Efeitos.ts";
+import { ajustes } from "../jogo/ajustes.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
 
 const PROFUNDIDADE = { chao: -40, agua: -39, grama: -38, penhasco: -37, rasteiro: -30, marca: -20 } as const;
+/** Sem bater nem apanhar por este tempo, a luta acabou e os menus voltam. */
+const FIM_DA_LUTA_MS = 4500;
 const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 };
 
 export class Mundo extends Phaser.Scene {
@@ -29,6 +32,9 @@ export class Mundo extends Phaser.Scene {
   private levantaEm: number | null = null;
   private ultimoAlvo: { id: string; em: number } | null = null;
   private mostradoEm = 0;
+  private lutouEm = -Infinity;
+  /** O último golpe sofrido, para contar quem derrubou a pessoa. */
+  private ultimoSofrido = "";
   private heroi!: Personagem;
   private controles!: Controles;
   private penumbra!: Penumbra;
@@ -156,17 +162,26 @@ export class Mundo extends Phaser.Scene {
 
     this.enquadrarHeroi();
     const alvo = this.alvoDaTela(agora);
-    const brilhos = [...this.bichos.atualizar(agora, alvo), ...this.efeitos.atualizar(delta)];
+    this.efeitos.heroi = this.posicao;
+    const luzesDaLuta = this.efeitos.atualizar(delta);
+    const ameacas = this.efeitos.ameacas();
+    if ([...ameacas.values()].some((a) => a.contraMim)) this.lutouEm = agora;
+    const brilhos = [...this.bichos.atualizar(agora, alvo, ameacas), ...luzesDaLuta];
+    const lutando = agora - this.lutouEm < FIM_DA_LUTA_MS && ajustes.ler().telaLimpa;
     const { minha } = this.vale;
     const comHalo: Abencoado[] = eu?.corpo.vivo ? [{ onde: this.posicao, bencaos: minha.bencaos, escudo: minha.escudo / minha.vidaMaxima }] : [];
-    this.gente?.atualizar(this.posicao, ({ x, y }, visto) => {
+    if (eu?.corpo.vivo) this.bichos.marcasEm(this.posicao, minha.marcas, agora);
+    this.gente?.atualizar(this.posicao, lutando, ({ x, y }, visto) => {
       const { vida, vidaMaxima, escudo, bencaos, marcas } = visto;
-      if (vida < vidaMaxima || escudo > 0) this.bichos.barra(x, y - 70, vida / vidaMaxima, 0x8fe388, marcas, escudo / vidaMaxima);
+      if (vida < vidaMaxima || escudo > 0) this.bichos.barra(x, y - 70, vida / vidaMaxima, 0x8fe388, escudo / vidaMaxima);
+      this.bichos.marcasEm({ x, y }, marcas, agora);
       if (bencaos || escudo) comHalo.push({ onde: { x, y }, bencaos, escudo: escudo / vidaMaxima });
     });
     this.efeitos.halos(comHalo, agora);
-    this.mostrarLuta(agora, alvo);
-    this.revelarHeroi(delta);
+    this.mostrarLuta(agora, alvo, lutando);
+    // Inimigo escondido numa árvore não pode bater em ninguém às cegas.
+    const importam = [alvo, ...ameacas.keys()].flatMap((id) => (id && this.bichos.onde(id)) || []);
+    this.revelar([this.posicao, ...importam], delta);
     this.quadrosDaAgua.forEach((camada, i) => camada.setVisible(Math.floor(tempo / 620) % 2 === i));
     this.penumbra.desenhar(
       [...this.luzes, ...brilhos, { x: this.posicao.x, y: this.posicao.y - 24, raio: 70, cor: "pessoa", fase: 0 }],
@@ -189,11 +204,21 @@ export class Mundo extends Phaser.Scene {
     if (evento.t === "dano") {
       const emMim = evento.em === this.vale.id;
       const onde = emMim ? this.posicao : (this.bichos.onde(evento.em) ?? this.gente?.onde(evento.em) ?? evento);
-      this.efeitos.dano(evento, onde);
-      if (emMim) this.heroi.piscar(agora);
-      else {
-        this.bichos.ferir(evento, agora);
+      const origem = evento.de === this.vale.id ? this.posicao : (this.bichos.onde(evento.de) ?? this.gente?.onde(evento.de) ?? onde);
+      this.efeitos.dano(evento, onde, origem, this.vale.minha.vidaMaxima);
+      const contraBicho = this.bichos.ver(evento.em)?.tipo ?? null;
+      if (emMim) {
+        this.heroi.piscar(agora);
+        this.lutouEm = agora;
+        const quem = this.bichos.ver(evento.de)?.tipo;
+        const nome = quem ? fichaDe(quem).nome : "Um inimigo";
+        this.ultimoSofrido = evento.golpe ? `${nome} derrubou você com ${evento.golpe}` : `${MARCAS[evento.elemento]?.nome ?? "Ferido"}: o dano aos poucos derrubou você`;
+      } else {
+        this.bichos.ferir(evento, origem, agora);
         this.gente?.piscar(evento.em);
+        if (evento.de === this.vale.id && contraBicho !== "boneco") this.lutouEm = agora;
+        // Golpe forte prende o gesto por um instante, como quem bate em algo de verdade.
+        if (evento.de === this.vale.id && !evento.continuo && ajustes.ler().pausa) this.heroi.segurar(evento.critico ? 85 : evento.quanto > 22 ? 55 : 0, agora);
       }
       if (evento.de === this.vale.id) this.ultimoAlvo = { id: evento.em, em: agora };
       return;
@@ -202,8 +227,10 @@ export class Mundo extends Phaser.Scene {
       const eu = evento.quem === this.vale.id;
       this.efeitos.som(eu ? "caiu" : "derrota", evento);
       this.efeitos.estourar({ x: evento.x, y: evento.y - 18 }, 0xffb545, 22);
+      this.efeitos.derrubado(eu ? this.posicao : evento);
       if (eu) {
         this.levantaEm = agora + SEGUNDOS_CAIDO * 1000;
+        luta.mudar({ derrubadoPor: this.ultimoSofrido });
         this.efeitos.tremer(6);
       }
       return;
@@ -218,7 +245,7 @@ export class Mundo extends Phaser.Scene {
     return ultimoAlvo && agora - ultimoAlvo.em < 4000 && this.bichos.onde(ultimoAlvo.id) ? ultimoAlvo.id : null;
   }
 
-  private mostrarLuta(agora: number, idDoAlvo: string | null) {
+  private mostrarLuta(agora: number, idDoAlvo: string | null, lutando: boolean) {
     const { eu } = this.vale;
     if (!eu || agora - this.mostradoEm < 50) return;
     this.mostradoEm = agora;
@@ -241,7 +268,7 @@ export class Mundo extends Phaser.Scene {
     const mesmoAlvo = antes.alvo?.id === idDoAlvo && antes.alvo?.vida === visto?.vida;
     luta.mudar({
       vida: minha.vida, vidaMaxima: minha.vidaMaxima, escudo: minha.escudo, folego: Math.round(corpo.folego / 2) * 2, classe: corpo.classe, nivel: minha.nivel,
-      abertos: corpo.abertos, presteza: corpo.presteza, levantaEm: this.levantaEm,
+      lutando, abertos: corpo.abertos, presteza: corpo.presteza, levantaEm: this.levantaEm,
       ...(recargas.some((r, i) => r !== antes.recargas[i]) ? { recargas } : {}),
       ...(marcas.join() === antes.marcas.join() ? {} : { marcas }),
       ...(bencaos.join() === antes.bencaos.join() ? {} : { bencaos }),
@@ -301,11 +328,10 @@ export class Mundo extends Phaser.Scene {
     });
   }
 
-  /** Quando a copa cobre o personagem, ela fica transparente para ninguém se perder. */
-  private revelarHeroi(delta: number) {
-    const { x, y } = this.posicao;
+  /** Quando a copa cobre o personagem ou quem luta com ele, ela fica transparente para ninguém se perder. */
+  private revelar(quem: readonly Ponto[], delta: number) {
     for (const copa of this.copas) {
-      const cobre = y < copa.y && y > copa.y - copa.height + 8 && Math.abs(x - copa.x) < copa.width / 2 + 2;
+      const cobre = quem.some(({ x, y }) => y < copa.y && y > copa.y - copa.height + 8 && Math.abs(x - copa.x) < copa.width / 2 + 2);
       const alvo = cobre ? 0.42 : 1;
       if (copa.alpha !== alvo) copa.setAlpha(Phaser.Math.Clamp(copa.alpha + Math.sign(alvo - copa.alpha) * (delta / 260), 0.42, 1));
     }

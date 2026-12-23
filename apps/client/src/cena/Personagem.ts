@@ -73,6 +73,7 @@ export class Personagem {
   private esquivandoAte = 0;
   private ultimoRastro = 0;
   private pulouEm = -Infinity;
+  private seguraAte = 0;
   private sombra: Phaser.GameObjects.Ellipse | null = null;
 
   constructor(private readonly cena: Phaser.Scene) {
@@ -117,6 +118,13 @@ export class Personagem {
     if (avanco?.protege) this.esquivandoAte = agora + avanco.passos * umPasso;
     this.folha(animacao);
     this.golpe = { movimento: animacao, inicio: agora, acerto: acerto * umPasso, dura: duracao * umPasso, gira: nome === "redemoinho" };
+  }
+
+  /** Prende o gesto no lugar por um instante: é o que faz um golpe forte parecer pesado. */
+  segurar(ms: number, agora: number) {
+    if (!this.golpe || agora < this.seguraAte) return;
+    this.golpe.inicio += ms;
+    this.seguraAte = agora + ms;
   }
 
   piscar(agora: number) {
@@ -174,7 +182,7 @@ export class Personagem {
     const { golpe } = this;
     const folha = golpe && this.folha(golpe.movimento);
     if (!golpe || !folha) return false;
-    const t = agora - golpe.inicio;
+    const t = Math.max(agora, this.seguraAte) - golpe.inicio;
     const alto = QUADRO_DO_ACERTO[golpe.movimento];
     const quadro =
       t < golpe.acerto ? (t / golpe.acerto) * alto : alto + ((t - golpe.acerto) / Math.max(1, golpe.dura - golpe.acerto)) * (folha.quadros - alto);

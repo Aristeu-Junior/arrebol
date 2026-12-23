@@ -733,6 +733,85 @@ button {
   font-size: 26px;
 }
 
+.caido p.caido-porque {
+  margin: 14px 24px 0;
+  text-align: center;
+  color: #ffb0a8;
+}
+
+/* No meio da luta, o que não ajuda a lutar fica quase apagado; volta ao passar o mouse. */
+.canto,
+.conversa {
+  transition: opacity 0.4s steps(5);
+}
+
+.mundo[data-lutando="true"] :is(.canto, .conversa) {
+  opacity: 0.3;
+}
+
+.mundo[data-lutando="true"] .canto:is(:hover, :focus-within) {
+  opacity: 1;
+}
+
+.mundo[data-lutando="true"] :is(.letreiro, .dica) {
+  opacity: 0;
+}
+
+/* A casa pisca quando a habilidade sai e quando volta a ficar pronta. */
+.casa[data-pronta="false"]:not([data-fechada="true"], [data-qual="6"]) {
+  animation: usada 0.2s steps(3);
+}
+
+.casa[data-pronta="true"]:not([data-qual="0"], [data-qual="6"], [data-qual="7"]) {
+  animation: voltou 0.35s steps(4);
+}
+
+@keyframes usada {
+  from {
+    background: var(--brilho);
+    transform: translateY(3px);
+  }
+}
+
+@keyframes voltou {
+  from {
+    box-shadow: 0 0 0 7px var(--brilho);
+  }
+}
+
+.ajuste {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px 10px;
+  background: #35264f;
+}
+
+.ajuste strong {
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.ajuste-opcoes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ajuste-opcoes button {
+  height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: var(--borda);
+}
+
+.ajuste-opcoes button[aria-pressed="true"] {
+  background: var(--brilho);
+  color: var(--noite);
+}
+
 .ferida {
   position: absolute;
   inset: 0;

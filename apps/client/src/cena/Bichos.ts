@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { type Direcao, type Elemento, ELEMENTOS, type Evento, fichaDe, type Ponto, vidaDoBicho } from "@arrebol/shared";
+import { type Direcao, type Elemento, ELEMENTOS, type Evento, fichaDe, type JeitoDoGolpe, type Ponto, rumo, vidaDoBicho } from "@arrebol/shared";
+import { carimbarComBorda } from "../arte/carimbos.ts";
 import { COR_DO_ELEMENTO } from "../arte/elementos.ts";
 import { desenharBoneco, desenharFogoFatuo, FATUO, QUADROS_DO_FATUO } from "../arte/criaturas.ts";
 import folhas from "../arte/gerado/bichos.json";
@@ -7,6 +8,7 @@ import enderecoDoDraugr from "../arte/gerado/bichos/draugr.png?url";
 import enderecoDoJavali from "../arte/gerado/bichos/javali.png?url";
 import { desenharNome } from "../arte/letras.ts";
 import type { BichoNaTela, ConexaoDoVale } from "../rede/vale.ts";
+import { desenharMarcas } from "./golpes.ts";
 import type { Luz } from "./Penumbra.ts";
 
 const LINHA: Record<Direcao, number> = { cima: 0, esquerda: 1, baixo: 2, direita: 3 };
@@ -20,6 +22,22 @@ const QUEDA_MS = 480;
 const SUMIR = { espera: 900, dura: 700 } as const;
 const BARRAS = 1_090_000;
 const JANELA_DO_BONECO_MS = 5000;
+const RECUO_MS = 130;
+/** O corpo de quem cai ainda voa um pouco. */
+const VOO_DA_QUEDA = { pixels: 26, dura: 320 } as const;
+/** Cor do sinal: contra você, ou contra outra pessoa. */
+const CONTRA_MIM = 0xff2f63;
+const CONTRA_OUTRO = 0xb98a78;
+
+/** O golpe que um inimigo está preparando agora. */
+export interface Ameaca {
+  golpe: string;
+  jeito: JeitoDoGolpe;
+  pesado: boolean;
+  contraMim: boolean;
+  inicio: number;
+  fim: number;
+}
 
 const FOLHAS = { javali: enderecoDoJavali, draugr: enderecoDoDraugr } as const;
 const temFolha = (tipo: string): tipo is keyof typeof FOLHAS => tipo in FOLHAS;
@@ -42,6 +60,9 @@ interface Desenhado {
   clarao: number;
   /** Última vez que apanhou, para mostrar a barra de vida por um tempo. */
   feridoEm: number;
+  /** Para que lado o último golpe o jogou, e com quanta força. */
+  recuo: Ponto;
+  sinal: { texto: string; desenho: Phaser.GameObjects.Image } | null;
 }
 
 /** Desenha os inimigos e o boneco de treino. */
@@ -51,6 +72,8 @@ export class Bichos {
   private readonly anel: Phaser.GameObjects.Graphics;
   private vistos = new Map<string, BichoNaTela>();
   private readonly pancadas: { em: string; quando: number; quanto: number }[] = [];
+  /** Nomes de golpe já postos neste quadro, para um não cair em cima do outro. */
+  private nomes: { x: number; y: number; largura: number }[] = [];
   private contagem: { texto: string; desenho: Phaser.GameObjects.Image } | null = null;
 
   static preload(cena: Phaser.Scene) {
@@ -119,23 +142,31 @@ export class Bichos {
     return perto[(perto.indexOf(atual ?? "") + 1) % perto.length] ?? null;
   }
 
-  ferir({ em, quanto, de }: Extract<Evento, { t: "dano" }>, agora: number) {
+  /** `de` é onde estava quem bateu: o corpo se dobra para o lado contrário. */
+  ferir({ em, quanto, de, critico, continuo }: Extract<Evento, { t: "dano" }>, origem: Ponto, agora: number) {
     const d = this.desenhados.get(em);
-    if (d) Object.assign(d, { clarao: agora + CLARAO_MS, feridoEm: agora });
+    const pose = this.vistos.get(em)?.pose;
+    if (d && pose && !continuo) {
+      const { x, y } = rumo({ x: pose.x - origem.x, y: pose.y - origem.y });
+      const forca = critico ? 6 : 4;
+      Object.assign(d, { clarao: agora + CLARAO_MS, feridoEm: agora, recuo: { x: x * forca, y: y * forca } });
+    }
     if (de === this.vale.id && this.vistos.get(em)?.tipo === "boneco") this.pancadas.push({ em, quando: agora, quanto });
   }
 
   /** Devolve as luzes dos que brilham. */
-  atualizar(agora: number, alvo: string | null): Luz[] {
+  atualizar(agora: number, alvo: string | null, ameacas: ReadonlyMap<string, Ameaca>): Luz[] {
     this.vistos = this.vale.verBichos(performance.now());
     for (const [id, d] of this.desenhados) {
       if (this.vistos.has(id)) continue;
       d.desenho.destroy();
       this.apagarNivel(d);
+      this.apagarSinal(d);
       this.desenhados.delete(id);
     }
     this.barras.clear();
     this.anel.clear();
+    this.nomes = [];
     const luzes: Luz[] = [];
     for (const [id, visto] of this.vistos) {
       const d = this.desenhados.get(id) ?? this.criar(id, visto, agora);
@@ -147,17 +178,22 @@ export class Bichos {
       const { x, y } = visto.pose;
       if (visto.estado === "morto") {
         this.apagarNivel(d);
+        this.apagarSinal(d);
         d.marcas = 0;
         continue;
       }
       if (visto.tipo === "fogo-fatuo") luzes.push({ x, y: y - 26, raio: 56, cor: "fogo", fase: x });
-      if (id === alvo) this.anel.lineStyle(2, 0xffd08a, 1).strokeEllipse(Math.round(x), Math.round(y) - 1, 36, 16);
+      if (id === alvo) this.marcarAlvo(x, y, agora);
       const vida = vidaDoBicho(visto.tipo, visto.nivel);
-      const alto = y - (visto.tipo === "fogo-fatuo" ? 54 : 56);
+      const alto = y - (visto.tipo === "fogo-fatuo" ? 54 : 52);
       if (visto.tipo !== "boneco") {
-        if (visto.vida < vida || id === alvo || visto.marcas) this.barra(x, alto, visto.vida / vida, 0xe2513f, visto.marcas);
+        if (visto.vida < vida || id === alvo || visto.marcas) this.barra(x, alto, visto.vida / vida, 0xe2513f);
         this.mostrarNivel(d, visto.nivel, x, alto);
       }
+      if (visto.marcas) desenharMarcas({ chao: this.anel, ar: this.barras }, elementosDe(visto.marcas), { x, y }, y - alto, agora);
+      const ameaca = visto.estado === "preparando" ? ameacas.get(id) : undefined;
+      if (ameaca) this.mostrarSinal(d, ameaca, x, alto, agora);
+      else this.apagarSinal(d);
       const novas = visto.marcas & ~d.marcas;
       d.marcas = visto.marcas;
       if (novas) for (const elemento of elementosDe(novas)) this.aoMarcar(visto.pose, elemento);
@@ -166,17 +202,68 @@ export class Bichos {
     return luzes;
   }
 
-  /** Barra fina de vida, com um ponto da cor de cada marca. Serve também para as pessoas. */
-  barra(x: number, y: number, parte: number, cor: number, marcas: number, escudo = 0) {
+  /** Quatro cantos que apertam e soltam em volta dos pés: não se confunde com área de golpe. */
+  private marcarAlvo(x: number, y: number, agora: number) {
+    const folga = agora % 700 < 350 ? 0 : 1;
+    const [cx, cy, l, a] = [Math.round(x), Math.round(y) - 1, 18 + folga, 8 + folga];
+    for (const [cor, borda] of [[0x17112b, 1], [0xffd08a, 0]] as const) {
+      this.anel.fillStyle(cor, 1);
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        this.anel.fillRect(cx + sx * l - (sx > 0 ? 7 : 0) - borda, cy + sy * a - 1 - borda, 7 + borda * 2, 2 + borda * 2);
+        this.anel.fillRect(cx + sx * l - (sx > 0 ? 2 : 0) - borda, cy + sy * a - (sy > 0 ? 5 : 0) - borda, 2 + borda * 2, 5 + borda * 2);
+      }
+    }
+  }
+
+  /** Em cima da cabeça: que tipo de golpe vem, o nome dele se for dos perigosos, e quanto falta. */
+  private mostrarSinal(d: Desenhado, { golpe, jeito, pesado, contraMim, inicio, fim }: Ameaca, x: number, y: number, agora: number) {
+    const cor = contraMim ? CONTRA_MIM : CONTRA_OUTRO;
+    const parte = Phaser.Math.Clamp((this.vale.agoraLa() - inicio) / (fim - inicio), 0, 1);
+    const comNome = pesado || jeito !== "corte";
+    const salto = agora - d.mudouEm < 90 ? 3 : 0;
+    const [cx, cy] = [Math.round(x), Math.round(y) - 4 - salto];
+    const escala = contraMim ? 2 : 1;
+    // Nos últimos instantes o sinal pisca: é a hora de sair.
+    const pisca = contraMim && fim - this.vale.agoraLa() < 220 && agora % 90 < 45;
+    carimbarComBorda(this.barras, jeito, cx, cy - 4 * escala, pisca ? 0xffffff : cor, contraMim ? 1 : 0.7, escala, 0xffe6ec);
+    const texto = comNome ? `${golpe}|${contraMim}` : "";
+    if (d.sinal?.texto !== texto) {
+      this.apagarSinal(d);
+      if (texto) {
+        const chave = `sinal:${texto}`;
+        if (!this.cena.textures.exists(chave)) this.cena.textures.addCanvas(chave, desenharNome(golpe, contraMim ? "#ff8fab" : "#c9a698"));
+        d.sinal = { texto, desenho: this.cena.add.image(0, 0, chave).setOrigin(0).setDepth(BARRAS + 2) };
+      }
+    }
+    if (!d.sinal) return;
+    const { desenho } = d.sinal;
+    let topo = cy - 9 * escala - desenho.height;
+    while (this.nomes.some((n) => Math.abs(n.x - cx) < (n.largura + desenho.width) / 2 && Math.abs(n.y - topo) < 20)) topo -= 20;
+    this.nomes.push({ x: cx, y: topo, largura: desenho.width });
+    desenho.setPosition(Math.round(cx - desenho.width / 2), topo).setAlpha(contraMim ? 1 : 0.7);
+    const largura = desenho.width - 2;
+    const esquerda = Math.round(cx - largura / 2);
+    this.barras.fillStyle(0x17112b, 0.9).fillRect(esquerda - 1, topo + desenho.height - 2, largura + 2, 4);
+    this.barras.fillStyle(cor, 1).fillRect(esquerda, topo + desenho.height - 1, Math.round(largura * (1 - parte)), 2);
+  }
+
+  private apagarSinal(d: Desenhado) {
+    d.sinal?.desenho.destroy();
+    d.sinal = null;
+  }
+
+  /** Um corpo no lugar de quem está sofrendo as marcas, para quem não é bicho. */
+  marcasEm(onde: Ponto, marcas: number, agora: number) {
+    if (marcas) desenharMarcas({ chao: this.anel, ar: this.barras }, elementosDe(marcas), onde, 52, agora);
+  }
+
+  /** Barra fina de vida. Serve também para as pessoas. */
+  barra(x: number, y: number, parte: number, cor: number, escudo = 0) {
     const [bx, by, largura] = [Math.round(x) - 14, Math.round(y), 28];
     this.barras.fillStyle(0x17112b, 1).fillRect(bx - 1, by - 1, largura + 2, 5);
     this.barras.fillStyle(0x4a3264, 1).fillRect(bx, by, largura, 3);
     this.barras.fillStyle(cor, 1).fillRect(bx, by, Math.max(parte > 0 ? 1 : 0, Math.round(largura * parte)), 3);
     if (escudo > 0) this.barras.fillStyle(0xbfe6ff, 1).fillRect(bx, by, Math.max(1, Math.round(largura * Math.min(1, escudo))), 1);
-    elementosDe(marcas).forEach((elemento, i) => {
-      this.barras.fillStyle(0x17112b, 1).fillRect(bx + i * 6 - 1, by - 7, 5, 5);
-      this.barras.fillStyle(COR_DO_ELEMENTO[elemento], 1).fillRect(bx + i * 6, by - 6, 3, 3);
-    });
   }
 
   private mostrarNivel(d: Desenhado, nivel: number, x: number, y: number) {
@@ -208,7 +295,7 @@ export class Bichos {
       const { celula } = folhas.bichos[visto.tipo];
       desenho.setOrigin(0.5, ((celula - 64) / 2 + 61) / celula);
     } else desenho.setOrigin(0.5, visto.tipo === "boneco" ? 56 / 58 : 1);
-    const d: Desenhado = { desenho, nivel: null, marcas: visto.marcas, andado: 0, anterior: visto.pose, estado: visto.estado, mudouEm: agora, nasceuEm: agora, clarao: 0, feridoEm: -Infinity };
+    const d: Desenhado = { desenho, nivel: null, marcas: visto.marcas, andado: 0, anterior: visto.pose, estado: visto.estado, mudouEm: agora, nasceuEm: agora, clarao: 0, feridoEm: -Infinity, recuo: { x: 0, y: 0 }, sinal: null };
     this.desenhados.set(id, d);
     return d;
   }
@@ -237,12 +324,21 @@ export class Bichos {
     // Preparando o golpe, treme: o corpo avisa junto com o chão.
     if (estado === "preparando" && tipo !== "fogo-fatuo") dx = agora % 90 < 45 ? 0 : 1;
 
+    const dobra = (agora - d.feridoEm) / RECUO_MS;
+    if (dobra < 1 && tipo !== "boneco") {
+      dx += Math.round(d.recuo.x * (1 - dobra));
+      dy += Math.round(d.recuo.y * (1 - dobra));
+    }
+    if (estado === "morto") {
+      const { x: rx, y: ry } = rumo(d.recuo);
+      const voo = VOO_DA_QUEDA.pixels * (1 - (1 - Math.min(1, passou / VOO_DA_QUEDA.dura)) ** 2);
+      if (d.recuo.x || d.recuo.y) [dx, dy] = [dx + Math.round(rx * voo), dy + Math.round(ry * voo * 0.7)];
+    }
     const alfa = Phaser.Math.Clamp(estado === "morto" ? 1 - (passou - SUMIR.espera) / SUMIR.dura : (agora - d.nasceuEm) / 300, 0, 1);
     desenho.setPosition(Math.round(pose.x) + dx, Math.round(pose.y) + dy).setDepth(estado === "morto" ? pose.y - 6 : pose.y).setAlpha(alfa);
-    const [marca] = elementosDe(marcas);
     if (agora < d.clarao) desenho.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     else if (estado === "preparando") desenho.setTint(0xffb0a0).setTintMode(Phaser.TintModes.MULTIPLY);
-    else if (marca) desenho.setTint(Phaser.Display.Color.IntegerToColor(COR_DO_ELEMENTO[marca]).lighten(20).color).setTintMode(Phaser.TintModes.MULTIPLY);
+    else if (elementosDe(marcas).includes("gelo")) desenho.setTint(Phaser.Display.Color.IntegerToColor(COR_DO_ELEMENTO.gelo).lighten(20).color).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (desenho.isTinted) desenho.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
   }
 
