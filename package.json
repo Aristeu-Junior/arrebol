@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "dev": "concurrently -n servidor,cliente -c yellow,magenta \"npm run dev -w @arrebol/server\" \"npm run dev -w @arrebol/client\"",
+    "amostra": "npm run build -w @arrebol/client -- --mode amostra",
     "build": "npm run build -w @arrebol/client && npm run build -w @arrebol/server",
     "start": "node apps/server/dist/index.js",
     "typecheck": "npm run typecheck --workspaces --if-present",

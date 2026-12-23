@@ -82,7 +82,8 @@ test("um clique ou toque no inimigo faz correr até ele e bater sozinho", async 
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await entrar(page);
   await viajar(page, 34, 33, pertoDe(34, 33));
-  await page.waitForTimeout(500);
+  // O último clique ainda pode estar levando o personagem; a conta do ponto só vale com ele parado.
+  await page.waitForTimeout(1500);
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   const lado = test.info().project.name === "celular" ? 49.3 : 64;
   const [x, y] = await bloco(page);
