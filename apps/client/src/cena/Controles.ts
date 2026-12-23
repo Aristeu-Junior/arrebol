@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { acharCaminho, type Direcao, type Mapa, type Ponto } from "@arrebol/shared";
+import { acharCaminho, type Direcao, type Mapa, type Ponto, RUMO_DA_DIRECAO } from "@arrebol/shared";
 import { acaoDa, type AcaoDeTecla, LUTA_DA_ACAO, teclas } from "../jogo/teclas.ts";
 
 const PERTO = 3;
@@ -13,8 +13,6 @@ const MOUSE_ESQUECIDO_MS = 6000;
 
 /** Enquanto se escreve numa caixa de texto, as letras não mexem o personagem. */
 const escrevendo = () => document.activeElement instanceof HTMLInputElement;
-
-const PARA_ONDE: Record<Direcao, Ponto> = { cima: { x: 0, y: -1 }, baixo: { x: 0, y: 1 }, esquerda: { x: -1, y: 0 }, direita: { x: 1, y: 0 } };
 
 export interface Arena {
   /** Inimigo debaixo de um ponto do mundo. */
@@ -125,7 +123,7 @@ export class Controles {
 
   private miraNoMaisPerto(): Ponto {
     const id = this.alvo ?? this.arena.maisPerto(this.posicao, ALCANCE_DA_AJUDA);
-    const { x, y } = PARA_ONDE[this.direcao];
+    const { x, y } = RUMO_DA_DIRECAO[this.direcao];
     return (id && this.arena.onde(id)) || { x: this.posicao.x + x * 60, y: this.posicao.y + y * 60 };
   }
 

@@ -9,15 +9,15 @@ export type Alcance =
   | { tipo: "area"; forma: Forma }
   /** Tudo o que estiver no caminho da investida. */
   | { tipo: "rastro"; largura: number }
-  | { tipo: "projetil"; velocidade: number; distancia: number; raio: number; atravessa?: true; quantos?: number; leque?: number }
+  | { tipo: "projetil"; velocidade: number; distancia: number; raio: number; atravessa?: true; quantos?: number; leque?: number; /** Ao acertar ou no fim do voo, fere todos até esta distância. */ explode?: number }
   /** Cai no lugar da mira, um pouco depois. */
   | { tipo: "alvo"; raio: number; distancia: number; demora: number }
   /** Só mexe com quem usa e, conforme o `efeito`, com os amigos em volta. */
   | { tipo: "mim" }
   /** Fica no chão até alguém pisar. */
   | { tipo: "armadilha"; raio: number; gatilho: number; dura: number }
-  /** Área em volta de quem usa, que fica ali agindo a cada tanto. */
-  | { tipo: "campo"; raio: number; dura: number; cada: number }
+  /** Área que fica ali agindo a cada tanto: em volta de quem usa ou, com `distancia`, onde se mira. */
+  | { tipo: "campo"; raio: number; dura: number; cada: number; distancia?: number }
   /** Pega o inimigo mais perto da mira e salta para os vizinhos. */
   | { tipo: "corrente"; distancia: number; salto: number; alvos: number };
 
@@ -54,6 +54,12 @@ export interface Habilidade {
   semMarca?: true;
   /** Deixa a marca de outro elemento, como um golpe físico que atordoa. */
   marca?: Elemento;
+  /** Uma segunda marca, junto com a primeira. */
+  tambem?: Elemento;
+  /** Parte do dano desta habilidade que volta como vida. */
+  rouba?: number;
+  /** Quanto o dano cresce, no máximo, conforme quem usa perde vida. */
+  desespero?: number;
   efeito?: Efeito;
   /** Chama para si os inimigos até esta distância. */
   provoca?: number;
@@ -217,7 +223,85 @@ export const HABILIDADES = {
     nome: "Grande final", descricao: "Um estrondo em volta de você, que atordoa.", elemento: "raio", dano: 38, animacao: "estocada", duracao: 36, acerto: 18,
     recarga: 12 * 60, andando: 0.2, empurrao: 26, alcance: { tipo: "area", forma: { tipo: "circulo", raio: 92 } },
   },
+  // ---- Abertas pela árvore (ver `arvore.ts`).
+  estandarte: {
+    nome: "Estandarte", descricao: "Por 7 segundos, quem é amigo e fica perto dele sofre menos e se cura.", elemento: "fisico", dano: 0, animacao: "corte", duracao: 24,
+    acerto: 12, recarga: 15 * 60, andando: 0.4, empurrao: 0, alcance: { tipo: "campo", raio: 96, dura: 7, cada: 1 },
+    efeito: { em: "aliados", raio: 96, cura: 4, bencao: "abrigo" },
+  },
+  terremoto: {
+    nome: "Terremoto", descricao: "Racha o chão à frente e atordoa todos.", elemento: "fisico", dano: 30, animacao: "corte", duracao: 34, acerto: 17,
+    recarga: 10 * 60, andando: 0.15, empurrao: 8, marca: "raio", alcance: { tipo: "area", forma: { tipo: "cone", alcance: 136, abertura: 48 } },
+  },
+  vinganca: {
+    nome: "Vingança", descricao: "Quanto menos vida você tem, mais forte: até o dobro.", elemento: "luz", dano: 32, animacao: "corte", duracao: 30, acerto: 15,
+    recarga: 9 * 60, andando: 0.25, empurrao: 14, desespero: 1, alcance: { tipo: "area", forma: { tipo: "cone", alcance: 74, abertura: 130 } },
+    avanco: { passos: 7, velocidade: 170 },
+  },
+  "nuvem-toxica": {
+    nome: "Nuvem tóxica", descricao: "Um frasco que quebra onde você mira e envenena por 5 segundos.", elemento: "natureza", dano: 8, animacao: "corte", duracao: 24,
+    acerto: 11, recarga: 11 * 60, andando: 0.5, empurrao: 0, alcance: { tipo: "campo", raio: 58, dura: 5, cada: 0.8, distancia: 170 },
+  },
+  "corte-rubro": {
+    nome: "Corte rubro", descricao: "Gira a lâmina em volta e cura metade do dano.", elemento: "fisico", dano: 36, animacao: "corte", duracao: 26, acerto: 11,
+    recarga: 9 * 60, andando: 0.5, empurrao: 6, rouba: 0.5, alcance: { tipo: "area", forma: { tipo: "circulo", raio: 60 } },
+  },
+  fumaca: {
+    nome: "Fumaça", descricao: "Atordoa quem está em volta e deixa você oculto.", elemento: "sombra", dano: 16, animacao: "corte", duracao: 18, acerto: 7,
+    recarga: 12 * 60, andando: 0.6, empurrao: 0, marca: "raio", tambem: "sombra", alcance: { tipo: "area", forma: { tipo: "circulo", raio: 74 } },
+    efeito: { em: "mim", bencao: "oculto" },
+  },
+  "flecha-serpente": {
+    nome: "Flecha-serpente", descricao: "Atravessa todos em linha e envenena.", elemento: "natureza", dano: 28, animacao: "disparo", duracao: 30, acerto: 15,
+    recarga: 8 * 60, andando: 0.4, empurrao: 0, alcance: { tipo: "projetil", velocidade: 330, distancia: 320, raio: 11, atravessa: true },
+  },
+  "flecha-rubra": {
+    nome: "Flecha rubra", descricao: "Um tiro pesado e longo que cura metade do dano.", elemento: "fisico", dano: 42, animacao: "disparo", duracao: 40, acerto: 24,
+    recarga: 9 * 60, andando: 0.2, empurrao: 14, rouba: 0.5, alcance: { tipo: "projetil", velocidade: 520, distancia: 360, raio: 7 },
+  },
+  rede: {
+    nome: "Rede", descricao: "Prende o primeiro que pegar e o deixa lento.", elemento: "fisico", dano: 20, animacao: "disparo", duracao: 26, acerto: 12,
+    recarga: 9 * 60, andando: 0.5, empurrao: 0, marca: "raio", tambem: "gelo", alcance: { tipo: "projetil", velocidade: 280, distancia: 240, raio: 15 },
+  },
+  "bola-de-fogo": {
+    nome: "Bola de fogo", descricao: "Explode onde acertar e queima.", elemento: "fogo", dano: 32, animacao: "estocada", duracao: 30, acerto: 14, recarga: 7 * 60,
+    andando: 0.3, empurrao: 10, alcance: { tipo: "projetil", velocidade: 300, distancia: 280, raio: 10, explode: 50 },
+  },
+  "nova-de-gelo": {
+    nome: "Nova de gelo", descricao: "Congela todos em volta por um instante e os deixa lentos.", elemento: "gelo", dano: 28, animacao: "estocada", duracao: 28, acerto: 12,
+    recarga: 11 * 60, andando: 0.3, empurrao: 0, marca: "raio", tambem: "gelo", alcance: { tipo: "area", forma: { tipo: "circulo", raio: 88 } },
+  },
+  "nuvem-de-trovao": {
+    nome: "Nuvem de trovão", descricao: "Raios caem onde você mira por 5 segundos.", elemento: "raio", dano: 9, animacao: "estocada", duracao: 30, acerto: 14,
+    recarga: 12 * 60, andando: 0.3, empurrao: 0, semMarca: true, alcance: { tipo: "campo", raio: 64, dura: 5, cada: 0.7, distancia: 240 },
+  },
+  aurora: {
+    nome: "Aurora", descricao: "Por 8 segundos, você e os amigos recuperam vida e batem mais forte.", elemento: "luz", dano: 0, animacao: "corte", duracao: 24, acerto: 10,
+    recarga: 14 * 60, andando: 0.5, empurrao: 0, alcance: { tipo: "mim" }, efeito: { em: "aliados", raio: 180, bencao: "aurora" },
+  },
+  "martelo-celeste": {
+    nome: "Martelo celeste", descricao: "Cai depressa onde você mira e atordoa.", elemento: "luz", dano: 28, animacao: "corte", duracao: 28, acerto: 13,
+    recarga: 8 * 60, andando: 0.3, empurrao: 0, marca: "raio", alcance: { tipo: "alvo", raio: 38, distancia: 220, demora: 0.3 },
+  },
+  praga: {
+    nome: "Praga", descricao: "Salta por até quatro inimigos, envenena e enfraquece.", elemento: "sombra", dano: 22, animacao: "corte", duracao: 28, acerto: 13,
+    recarga: 9 * 60, andando: 0.35, empurrao: 0, marca: "natureza", tambem: "sombra", alcance: { tipo: "corrente", distancia: 220, salto: 130, alvos: 4 },
+  },
+  "passo-de-danca": {
+    nome: "Passo de dança", descricao: "Atravessa os inimigos sem ser atingido e fere no caminho.", elemento: "raio", dano: 25, animacao: "estocada", duracao: 18, acerto: 13,
+    recarga: 6 * 60, andando: 0, empurrao: 0, semMarca: true, alcance: { tipo: "rastro", largura: 38 }, avanco: { passos: 12, velocidade: 500, protege: true },
+  },
+  hino: {
+    nome: "Hino", descricao: "Escudo e coragem para você e os amigos em volta.", elemento: "natureza", dano: 0, animacao: "estocada", duracao: 20, acerto: 8,
+    recarga: 13 * 60, andando: 0.7, empurrao: 0, alcance: { tipo: "mim" }, efeito: { em: "aliados", raio: 180, escudo: 28, bencao: "coragem" },
+  },
+  lamento: {
+    nome: "Lamento", descricao: "Assusta quem está em volta, que se afasta lento e fraco.", elemento: "sombra", dano: 34, animacao: "estocada", duracao: 28, acerto: 13,
+    recarga: 10 * 60, andando: 0.3, empurrao: 56, tambem: "gelo", alcance: { tipo: "area", forma: { tipo: "circulo", raio: 100 } },
+  },
 } as const satisfies Record<string, Habilidade>;
 
 export type NomeDeHabilidade = keyof typeof HABILIDADES;
+export const NOMES_DE_HABILIDADE = Object.keys(HABILIDADES) as NomeDeHabilidade[];
+/** A habilidade como ela é para todos. Para a de uma pessoa, com os talentos dela, use `habilidadeDe`. */
 export const habilidade = (nome: NomeDeHabilidade): Habilidade => HABILIDADES[nome];

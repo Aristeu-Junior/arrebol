@@ -15,6 +15,8 @@ export interface Bencao {
   critico?: number;
   /** Vida por segundo. */
   regenera?: number;
+  /** Parte do golpe recebido que volta para quem bateu. */
+  devolve?: number;
   /** O golpe comum deixa a marca deste elemento. */
   marca?: "natureza" | "fogo";
 }
@@ -28,6 +30,10 @@ export const BENCAOS = {
   marcha: { nome: "Marcha", descricao: "Anda e bate mais rápido", segundos: 8, passo: 1.25, ritmo: 1.2 },
   balada: { nome: "Balada", descricao: "Recupera vida e causa 15% mais dano", segundos: 8, causa: 1.15, regenera: 5 },
   furia: { nome: "Fúria de sangue", descricao: "Causa 25% mais dano e recupera 10% dele", segundos: 0.6, causa: 1.25, rouba: 0.1 },
+  abrigo: { nome: "Abrigo", descricao: "Sofre 30% menos e causa 12% mais dano", segundos: 1.6, sofre: 0.7, causa: 1.12 },
+  juramento: { nome: "Juramento", descricao: "Sofre menos da metade e devolve 80% do golpe", segundos: 3.5, sofre: 0.4, devolve: 0.8 },
+  oculto: { nome: "Oculto", descricao: "50% mais crítico e passo leve", segundos: 3, critico: 0.5, passo: 1.2 },
+  aurora: { nome: "Aurora", descricao: "Recupera vida e causa 12% mais dano", segundos: 8, causa: 1.12, regenera: 6 },
 } as const satisfies Record<string, Bencao>;
 
 export type NomeDeBencao = keyof typeof BENCAOS;

@@ -4,10 +4,21 @@ const ENTRE_DORES_MS = 1000;
 /** Depois de atordoado, um tempo sem poder ser atordoado de novo: ninguém fica preso para sempre. */
 const IMUNIDADE_MS = 3500;
 
+/** Até quantas vezes o veneno ou o fogo se somam, para quem tem o talento. */
+const DOSES_MAXIMAS = 3;
+
+/** O que os talentos de quem bate mudam na marca. */
+export interface Reforco {
+  duracao?: number;
+  /** Multiplica a dor de cada segundo. */
+  dor?: number;
+  acumula?: boolean;
+}
+
 interface Ativa {
   ate: number;
-  /** Dano de cada segundo, para as marcas que continuam doendo. */
-  dor: number;
+  /** Dano de cada segundo, para as marcas que continuam doendo. Sem o talento, só a dose mais forte vale. */
+  doses: number[];
   proximaDor: number;
   de: string;
 }
@@ -18,17 +29,19 @@ export class Marcas {
   private imuneAte = 0;
 
   /** Devolve se a marca pegou. */
-  por(elemento: Elemento, dano: number, de: string, agora: number, duracao = 1): boolean {
+  por(elemento: Elemento, dano: number, de: string, agora: number, { duracao = 1, dor = 1, acumula = false }: Reforco = {}): boolean {
     const marca = MARCAS[elemento];
     if (!marca) return false;
     if (marca.prende) {
       if (agora < this.imuneAte) return false;
       this.imuneAte = agora + marca.segundos * 1000 + IMUNIDADE_MS;
     }
+    const antes = this.ativas.get(elemento);
+    const dose = marca.continua ? [Math.max(1, Math.round((dano * marca.continua * dor) / marca.segundos))] : [];
     this.ativas.set(elemento, {
       ate: agora + marca.segundos * 1000 * duracao,
-      dor: marca.continua ? Math.max(1, Math.round((dano * marca.continua) / marca.segundos)) : 0,
-      proximaDor: this.ativas.get(elemento)?.proximaDor ?? agora + ENTRE_DORES_MS,
+      doses: [...(antes?.doses ?? []), ...dose].sort((a, b) => b - a).slice(0, acumula ? DOSES_MAXIMAS : 1),
+      proximaDor: antes?.proximaDor ?? agora + ENTRE_DORES_MS,
       de,
     });
     return true;
@@ -38,9 +51,9 @@ export class Marcas {
   avancar(agora: number): { elemento: Elemento; quanto: number; de: string }[] {
     const dores = [];
     for (const [elemento, ativa] of this.ativas) {
-      if (ativa.dor > 0 && agora >= ativa.proximaDor) {
+      if (ativa.doses.length > 0 && agora >= ativa.proximaDor) {
         ativa.proximaDor += ENTRE_DORES_MS;
-        dores.push({ elemento, quanto: ativa.dor, de: ativa.de });
+        dores.push({ elemento, quanto: ativa.doses.reduce((a, b) => a + b, 0), de: ativa.de });
       }
       if (agora >= ativa.ate) this.ativas.delete(elemento);
     }
@@ -64,6 +77,9 @@ export class Marcas {
   }
   get preso() {
     return this.ativas.has("raio");
+  }
+  tem(elemento: Elemento) {
+    return this.ativas.has(elemento);
   }
   get lista(): Elemento[] {
     return [...this.ativas.keys()];

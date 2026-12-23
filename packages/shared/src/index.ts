@@ -10,6 +10,7 @@ export * from "./mundo/mapa.ts";
 export * from "./mundo/movimento.ts";
 export * from "./mundo/objetos.ts";
 export * from "./mundo/pousoAlto.ts";
+export * from "./combate/arvore.ts";
 export * from "./combate/bencaos.ts";
 export * from "./combate/bichos.ts";
 export * from "./combate/classes.ts";

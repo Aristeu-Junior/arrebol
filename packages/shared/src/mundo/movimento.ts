@@ -13,6 +13,9 @@ export const PE = { largura: 14, altura: 10 } as const;
 export const PASSO_MAXIMO = 0.05;
 
 export type Direcao = "cima" | "esquerda" | "baixo" | "direita";
+export const RUMO_DA_DIRECAO: Readonly<Record<Direcao, Ponto>> = {
+  cima: { x: 0, y: -1 }, baixo: { x: 0, y: 1 }, esquerda: { x: -1, y: 0 }, direita: { x: 1, y: 0 },
+};
 
 export function cabe(mapa: Mapa, x: number, y: number): boolean {
   const esquerda = Math.floor((x - PE.largura / 2) / CELULA);

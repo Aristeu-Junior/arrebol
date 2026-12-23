@@ -34,7 +34,7 @@ export class Bencaos {
     return total;
   }
 
-  soma(campo: "rouba" | "critico"): number {
+  soma(campo: "rouba" | "critico" | "devolve"): number {
     let total = 0;
     for (const nome of this.ativas.keys()) total += bencao(nome)[campo] ?? 0;
     return total;

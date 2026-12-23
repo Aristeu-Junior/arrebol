@@ -1,5 +1,5 @@
 import {
-  type BichoNaRede, CLASSES, codificarCorpo, codificarFicha, DIRECOES, ESCALA_DA_POSICAO, ESTADOS_DO_BICHO, type JogadorNaRede, TIPOS_DE_BICHO,
+  type BichoNaRede, caminhoPrincipal, CLASSES, codificarCorpo, codificarFicha, DIRECOES, ESCALA_DA_POSICAO, ESTADOS_DO_BICHO, type JogadorNaRede, TIPOS_DE_BICHO,
 } from "@arrebol/shared";
 import type { Bicho } from "./Bicho.ts";
 import type { Heroi } from "./Luta.ts";
@@ -19,6 +19,7 @@ export function retratarHeroi({ corpo, ficha, numeros, vida, escudo, marcas, ben
     escudo: Math.ceil(escudo),
     marcas: marcas.bits,
     bencaos: bencaos.bits,
+    caminho: (caminhoPrincipal(ficha.caminhos) ?? -1) + 1,
     ultimo: corpo.ultimo,
     corpo: codificarCorpo(corpo.corpo),
     ficha: codificarFicha(ficha),

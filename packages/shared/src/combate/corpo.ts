@@ -3,8 +3,9 @@ import { andar, type Direcao, olhar, type Ponto, VELOCIDADE } from "../mundo/mov
 import { type Acao, type Entrada, intencaoDe, PASSO } from "../rede/entrada.ts";
 import { rumo } from "./formas.ts";
 import { CLASSES, type Classe } from "../aparencia.ts";
-import { espacosAbertos, kitDaClasse, type Numeros } from "./classes.ts";
-import { habilidade } from "./habilidades.ts";
+import { type Caminhos, habilidadeDe, SEM_CAMINHO } from "./arvore.ts";
+import { espacosAbertos, type Ficha, kitDaClasse, type Numeros } from "./classes.ts";
+import { type Habilidade, type NomeDeHabilidade, NOMES_DE_HABILIDADE } from "./habilidades.ts";
 
 /** De 0 a 5 são os golpes da classe; depois vêm a esquiva e o pulo. */
 export const ESPACOS = 6;
@@ -50,6 +51,9 @@ export interface Corpo {
   y: number;
   direcao: Direcao;
   classe: Classe;
+  /** O golpe comum e as cinco habilidades escolhidas. */
+  barra: readonly NomeDeHabilidade[];
+  caminhos: Caminhos;
   /** Quantos espaços da barra o nível já abriu. */
   abertos: number;
   vivo: boolean;
@@ -75,7 +79,8 @@ export interface Acerto {
   /** `comeco` serve para os outros verem o movimento; `acerto` é quando o golpe vale. */
   fase: "comeco" | "acerto";
   qual: number;
-  classe: Classe;
+  /** null na esquiva e no pulo. */
+  habilidade: NomeDeHabilidade | null;
   mira: Ponto;
   /** De onde o golpe saiu, para as investidas. */
   de: Ponto;
@@ -84,14 +89,23 @@ export interface Acerto {
 }
 
 export const corpoNovo = ({ x, y }: Ponto, classe: Classe, abertos = ESPACOS): Corpo => ({
-  x, y, direcao: "baixo", classe, abertos, vivo: true, fator: 1, ritmo: 1, alento: 1, presteza: 1, pulo: 0, preso: 0, folego: FOLEGO_MAXIMO, esperaDoFolego: 0,
+  x, y, direcao: "baixo", classe, barra: kitDaClasse(classe), caminhos: SEM_CAMINHO, abertos, vivo: true, fator: 1, ritmo: 1, alento: 1, presteza: 1, pulo: 0, preso: 0, folego: FOLEGO_MAXIMO, esperaDoFolego: 0,
   impulso: null, golpe: null, recargas: Array.from({ length: ESPACOS }, () => 0),
 });
 
-/** Aplica no corpo o que a ficha diz. */
-export const afinar = (corpo: Corpo, classe: Classe, nivel: number, { ritmo, alento, recarga }: Numeros): Corpo => ({
-  ...corpo, classe, abertos: espacosAbertos(nivel), ritmo, alento, presteza: recarga,
-});
+/** Aplica no corpo o que a ficha diz. Habilidade que mudou de botão leva junto o tempo que faltava. */
+export function afinar(corpo: Corpo, { classe, nivel, barra, caminhos }: Ficha, { ritmo, alento, recarga }: Numeros): Corpo {
+  const recargas = corpo.barra === barra ? corpo.recargas : barra.map((nome) => corpo.recargas[corpo.barra.indexOf(nome)] ?? 0);
+  // Quem trocou o botão no meio do golpe não termina o golpe com outra habilidade.
+  const golpe = corpo.golpe && barra[corpo.golpe.qual] === corpo.barra[corpo.golpe.qual] ? corpo.golpe : null;
+  return { ...corpo, classe, barra, caminhos, recargas, golpe, abertos: espacosAbertos(nivel), ritmo, alento, presteza: recarga };
+}
+
+/** A habilidade de um botão, com os talentos de quem a usa. */
+export function habilidadeDoCorpo({ classe, caminhos, barra }: Pick<Corpo, "classe" | "caminhos" | "barra">, qual: number): Habilidade | null {
+  const nome = barra[qual];
+  return nome ? habilidadeDe(classe, caminhos, nome) : null;
+}
 
 export const invulneravel = (corpo: Corpo): boolean => corpo.impulso?.protege ?? false;
 
@@ -112,7 +126,7 @@ export function podeAgir(c: Corpo, qual: number): boolean {
 function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto | null {
   if (!podeAgir(c, qual)) return null;
   const mira = { x: mx, y: my };
-  const acerto = { fase: "comeco", qual, classe: c.classe, mira, de: { x: c.x, y: c.y }, visto } as const;
+  const acerto = { fase: "comeco", qual, habilidade: c.barra[qual] ?? null, mira, de: { x: c.x, y: c.y }, visto } as const;
   if (qual === ESQUIVA) {
     // Esquiva para onde está andando; parado, para longe da mira.
     const para = rumo(x !== 0 || y !== 0 ? { x, y } : { x: -mx, y: -my });
@@ -128,9 +142,9 @@ function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto 
     c.pulo = DURACAO_DO_PULO;
     return acerto;
   }
-  const nome = kitDaClasse(c.classe)[qual];
-  if (!nome) return null;
-  const { recarga, avanco } = habilidade(nome);
+  const h = habilidadeDoCorpo(c, qual);
+  if (!h) return null;
+  const { recarga, avanco } = h;
   c.golpe = { qual, passo: 0, tempo: 0, mx, my, visto, dx: c.x, dy: c.y };
   // O golpe comum depende do ritmo; as habilidades, da presteza.
   const espera = Math.round(qual === 0 ? recarga / c.ritmo : recarga * c.presteza);
@@ -164,15 +178,14 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
 
   let andando = 1;
   if (c.golpe) {
-    const nome = kitDaClasse(c.classe)[c.golpe.qual];
-    const h = nome && habilidade(nome);
+    const h = habilidadeDoCorpo(c, c.golpe.qual);
     const antesDele = c.golpe.passo;
     const golpe = { ...c.golpe, passo: antesDele + (c.golpe.qual === 0 ? c.ritmo : 1), tempo: c.golpe.tempo + 1 };
     c.golpe = h && golpe.passo < h.duracao ? golpe : null;
     andando = h ? h.andando : 1;
     if (h && antesDele < h.acerto && golpe.passo >= h.acerto) {
       acertos.push({
-        fase: "acerto", qual: golpe.qual, classe: c.classe, mira: { x: golpe.mx, y: golpe.my }, de: { x: golpe.dx, y: golpe.dy },
+        fase: "acerto", qual: golpe.qual, habilidade: c.barra[golpe.qual] ?? null, mira: { x: golpe.mx, y: golpe.my }, de: { x: golpe.dx, y: golpe.dy },
         visto: golpe.visto + golpe.tempo * PASSO * 1000,
       });
     }
@@ -198,7 +211,7 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
 export function codificarCorpo(c: Corpo): string {
   const { impulso: i, golpe: g } = c;
   return JSON.stringify([
-    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.preso, c.folego, c.esperaDoFolego, c.recargas,
+    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.barra.map((nome) => NOMES_DE_HABILIDADE.indexOf(nome)), c.caminhos, c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.preso, c.folego, c.esperaDoFolego, c.recargas,
     i && [i.passos, i.vx, i.vy, Number(i.protege)], g && [g.qual, g.passo, g.tempo, g.mx, g.my, g.visto, g.dx, g.dy],
   ]);
 }
@@ -207,9 +220,9 @@ const DIRECAO: readonly Direcao[] = ["cima", "esquerda", "baixo", "direita"];
 
 /** Só lê o que o próprio servidor escreveu. */
 export function decodificarCorpo(texto: string): Corpo {
-  const [x, y, d, classe, abertos, vivo, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas, i, g] = JSON.parse(texto);
+  const [x, y, d, classe, barra, caminhos, abertos, vivo, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas, i, g] = JSON.parse(texto);
   return {
-    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas,
+    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", barra: (barra as number[]).map((n) => NOMES_DE_HABILIDADE[n] ?? "soco"), caminhos, abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas,
     impulso: i && { passos: i[0], vx: i[1], vy: i[2], protege: i[3] === 1 },
     golpe: g && { qual: g[0], passo: g[1], tempo: g[2], mx: g[3], my: g[4], visto: g[5], dx: g[6], dy: g[7] },
   };

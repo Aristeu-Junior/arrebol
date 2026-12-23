@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 6;
+export const VERSAO_DO_PROTOCOLO = 7;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -25,6 +25,12 @@ export const Mensagem = {
   Distribuir: "distribuir",
   /** Devolve todos os pontos. */
   Redistribuir: "redistribuir",
+  /** Avança um talento num caminho da árvore: 0, 1 ou 2. */
+  Aprender: "aprender",
+  /** Devolve os talentos. Só na vila. */
+  Esquecer: "esquecer",
+  /** O golpe comum e as cinco habilidades que a pessoa quer nos botões. */
+  Barra: "barra",
   /** Só visitante: experimentar outra classe. */
   TrocarClasse: "trocar-classe",
   /** Ida: o texto. Volta: uma `Fala`. */
@@ -85,6 +91,8 @@ export interface JogadorNaRede {
   bencaos: number;
   /** Um bit por elemento, na ordem de `ELEMENTOS`. */
   marcas: number;
+  /** O caminho da árvore em que mais avançou, de 1 a 3, ou 0. Dá a cor do golpe comum. */
+  caminho: number;
   /** A conexão caiu, mas ainda pode voltar. */
   ausente: boolean;
   /** Último passo já aceito pelo servidor. Só o dono recebe. */
