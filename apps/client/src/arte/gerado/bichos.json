@@ -1,0 +1,16 @@
+{
+ "colunas": {
+  "andar": 9,
+  "parado": 2,
+  "corte": 6,
+  "queda": 6
+ },
+ "bichos": {
+  "javali": {
+   "celula": 64
+  },
+  "draugr": {
+   "celula": 128
+  }
+ }
+}
