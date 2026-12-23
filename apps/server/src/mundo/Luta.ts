@@ -217,7 +217,7 @@ export class Luta {
     heroi.caidoAte = this.agora + SEGUNDOS_CAIDO * 1000;
     heroi.marcas.limpar();
     heroi.provas = [];
-    this.eventos.push({ t: "morte", quem: heroi.id, ...heroi.corpo.posicao });
+    this.eventos.push({ t: "morte", quem: heroi.id, de: dano.de, ...heroi.corpo.posicao });
     for (const bicho of this.bichos.values()) bicho.esquecer(heroi.id);
   }
 
@@ -413,7 +413,7 @@ export class Luta {
       this.eventos.push({ t: "cura", em: quem, quanto: CURA_POR_VITORIA, ...heroi.corpo.posicao });
     }
     bicho.morrer(this.agora);
-    this.eventos.push({ t: "morte", quem: bicho.id, ...bicho.posicao });
+    this.eventos.push({ t: "morte", quem: bicho.id, de, ...bicho.posicao });
   }
 
   private cancelar(bicho: Bicho) {

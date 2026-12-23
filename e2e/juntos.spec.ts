@@ -83,7 +83,7 @@ test("50 robôs e duas pessoas no mesmo vale, com 150 ms de atraso", async ({ br
   test.setTimeout(90_000);
   const robos: ChildProcess = spawn(
     "npx",
-    ["tsx", "apps/server/robos/index.ts", "--endereco", "http://localhost:2599", "--quantos", "50", "--atraso", "150", "--tremor", "40", "--segundos", "30"],
+    ["tsx", "apps/server/robos/index.ts", "--endereco", "http://localhost:2599", "--quantos", "50", "--atraso", "150", "--tremor", "40", "--luta", "--segundos", "30"],
     { stdio: ["ignore", "pipe", "inherit"] },
   );
   let saida = "";

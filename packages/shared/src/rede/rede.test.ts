@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  arredondar, codificarEntradas, Construtor, corpoNovo, lerEntradas, Limite, limparFala, limparNome, Previsao, RelogioDoServidor, Trilha,
+  arredondar, codificarEntradas, Construtor, corpoNovo, ESQUIVA, lerEntradas, Limite, limparFala, limparNome, Previsao, RelogioDoServidor, Trilha,
 } from "../index.ts";
 
 describe("entradas", () => {
@@ -88,6 +88,37 @@ describe("Previsao", () => {
     p.avancar(0.02, para(0, 0));
     pedir();
     for (let i = 0; i < 10; i++) expect(p.avancar(0.1, para(0, 0)).filter((e) => e.acao)).toHaveLength(0);
+  });
+
+  /** O ataque automático pede o golpe comum a cada passo. */
+  const batendoSempre = (p: Previsao, segundos: number) => {
+    const acoes: number[] = [];
+    for (let t = 0; t < segundos; t += 1 / 60) {
+      p.pedirAcao({ qual: 0, mx: 50, my: 0, visto: 0 });
+      acoes.push(...p.avancar(1 / 60 + 1e-6, para(0, 0)).flatMap((e) => (e.acao ? [e.acao.qual] : [])));
+      p.confirmar(1e9, p.corpo);
+    }
+    return acoes;
+  };
+
+  it("com o ataque automático ligado, a habilidade apertada sai assim que o golpe termina", () => {
+    for (const espera of [0.02, 0.1, 0.2, 0.35]) {
+      const p = new Previsao(mapa, em(300, 300));
+      batendoSempre(p, espera);
+      p.pedirAcao({ qual: 2, mx: 50, my: 0, visto: 0 });
+      expect(batendoSempre(p, 0.6)[0], `apertada ${espera} s depois do golpe`).toBe(2);
+    }
+  });
+
+  it("apertar uma habilidade em recarga, ou esquivar sem fôlego, não interrompe o ataque", () => {
+    const p = new Previsao(mapa, em(300, 300));
+    p.pedirAcao({ qual: 2, mx: 50, my: 0, visto: 0 });
+    batendoSempre(p, 1);
+    p.pedirAcao({ qual: 2, mx: 50, my: 0, visto: 0 });
+    expect(batendoSempre(p, 0.5)).toContain(0);
+    const semFolego = new Previsao(mapa, { ...em(300, 300), folego: 5 });
+    semFolego.pedirAcao({ qual: ESQUIVA, mx: 50, my: 0, visto: 0 });
+    expect(batendoSempre(semFolego, 0.05)).toEqual([0]);
   });
 
   it("parado e sossegado, não manda nada", () => {

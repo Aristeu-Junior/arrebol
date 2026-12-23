@@ -62,6 +62,19 @@ describe("Andarilho", () => {
     expect(Math.min(...andado.slice(comeco))).toBeGreaterThan(VELOCIDADE * PASSO * 2);
   });
 
+  it("esvaziar a fila sem perder nenhuma batida não é recomeçar: ninguém para no meio do caminho", () => {
+    const a = new Andarilho(mapa, inicio);
+    let seq = 1;
+    const andado = [1, 1, 0, 1, 1, 2, 1].map((lotes) => {
+      a.receber(passos(seq, lotes * 3));
+      seq += lotes * 3;
+      const antes = a.posicao.x;
+      a.avancar(BATIDA);
+      return a.posicao.x - antes;
+    });
+    expect(Math.min(...andado.slice(1))).toBeCloseTo(VELOCIDADE * PASSO * 3);
+  });
+
   it("andando, batendo, investindo e esquivando, navegador e servidor nunca discordam, com 150 ms de atraso", () => {
     for (const arma of ["espada", "arco", "cajado", "maca"] as const) {
       const servidor = new Andarilho(mapa, { x: 900, y: 300 }, arma);

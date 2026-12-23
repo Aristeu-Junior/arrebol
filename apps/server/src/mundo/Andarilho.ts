@@ -25,6 +25,8 @@ export class Andarilho {
   private fila: { entrada: Entrada; tempo: number }[] = [];
   private credito = CREDITO_MAXIMO;
   private espera = 0;
+  /** Passou uma batida inteira sem ter o que fazer. Esvaziar a fila na conta certa não é o mesmo que ficar sem passos. */
+  private ocioso = true;
 
   constructor(
     private readonly mapa: Mapa,
@@ -51,7 +53,10 @@ export class Andarilho {
   }
 
   receber({ entradas, tempo }: Lote) {
-    if (this.fila.length === 0) this.espera = ESPERA_MAXIMA;
+    if (this.ocioso && entradas.length > 0) {
+      this.ocioso = false;
+      this.espera = ESPERA_MAXIMA;
+    }
     entradas.forEach((entrada, i) => {
       if (entrada.seq <= this.recebido) return;
       this.recebido = entrada.seq;
@@ -64,6 +69,10 @@ export class Andarilho {
   /** Uma batida do mundo. `aoPassar` recebe cada passo já dado, com o relógio que a pessoa tinha nele. */
   avancar(segundos: number, aoPassar?: (acertos: readonly Acerto[], tempo: number) => void) {
     this.credito = Math.min(CREDITO_MAXIMO, this.credito + segundos * FOLGA);
+    if (this.fila.length === 0) {
+      this.ocioso = true;
+      return;
+    }
     if (this.espera > 0 && this.fila.length < PASSOS_POR_LOTE * 2) {
       this.espera -= 1;
       return;

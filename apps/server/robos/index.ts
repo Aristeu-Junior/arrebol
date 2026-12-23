@@ -8,6 +8,9 @@ const { values } = parseArgs({
     segundos: { type: "string", default: "0" },
     endereco: { type: "string", default: "http://localhost:2567" },
     atraso: { type: "string", default: "0" },
+    /** Procuram covis e lutam. */
+    luta: { type: "boolean", default: false },
+    "sem-esquiva": { type: "boolean", default: false },
     tremor: { type: "string", default: "0" },
   },
 });
@@ -23,7 +26,7 @@ if (atraso > 0) {
   endereco = `http://127.0.0.1:${tunel.porta}`;
 }
 
-const robos = Array.from({ length: quantos }, () => new Robo(endereco));
+const robos = Array.from({ length: quantos }, () => new Robo(endereco, values.luta, !values["sem-esquiva"]));
 for (const robo of robos) {
   await robo.entrar();
   await new Promise((ok) => setTimeout(ok, 40));
@@ -38,6 +41,7 @@ function resumo() {
     correcoes: soma((r) => r.vale.eu?.correcoes ?? 0),
     passosSemResposta: Math.max(...robos.map((r) => r.vale.eu?.aguardando ?? 0)),
     blocosAndados: Math.round(soma((r) => r.andado) / 32),
+    ...(values.luta ? { vitorias: soma((r) => r.vitorias), derrotas: soma((r) => r.derrotas), danoSofrido: soma((r) => r.danoSofrido) } : {}),
     piorQuadroMs: Math.round(Math.max(...robos.map((r) => r.piorQuadro))),
   };
 }

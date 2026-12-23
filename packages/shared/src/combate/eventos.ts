@@ -17,5 +17,5 @@ export type Evento = Ponto &
     | { t: "some"; id: string }
     | { t: "dano"; em: string; de: string; quanto: number; elemento: Elemento; critico: boolean; relacao: -1 | 0 | 1; continuo: boolean }
     | { t: "cura"; em: string; quanto: number }
-    | { t: "morte"; quem: string }
+    | { t: "morte"; quem: string; de: string }
   );

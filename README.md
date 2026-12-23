@@ -2,6 +2,8 @@
 
 MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de todas as mitologias.
 
+![Luta contra os draugr na Boca da Gruta](docs/luta.png)
+
 ![A vila de Pouso Alto](docs/vila.png)
 
 ![Várias pessoas no vale](docs/juntos.png)
@@ -10,7 +12,7 @@ MMORPG de fantasia em pixel art que abre direto no navegador, com criaturas de t
 
 ![Tela inicial](docs/tela-inicial.png)
 
-**Andamento:** fase 4 de 24. Veja [docs/fases.md](docs/fases.md).
+**Andamento:** fase 5 de 24. Veja [docs/fases.md](docs/fases.md).
 
 ## Rodar no seu computador
 
@@ -25,6 +27,18 @@ Abra http://localhost:5173. As contas criadas aqui ficam na pasta `.dados`, só 
 
 Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale, rode `npm run robos` em outro terminal.
 
+## Como se joga
+
+| | Computador | Celular |
+| --- | --- | --- |
+| Andar | WASD, setas ou clique no chão | Toque no chão |
+| Lutar | Clique no inimigo; andando com WASD, o clique bate para onde aponta | Toque no inimigo ou no botão grande |
+| Habilidades | Q, E e R | Botões menores |
+| Esquivar | Espaço | Botão da bota |
+| Conversar | Enter | Conversar |
+
+Saia da área vermelha antes que ela encha.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -32,7 +46,7 @@ Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale
 | `npm run dev` | Liga cliente e servidor, atualizando a cada mudança |
 | `npm test` | Testes rápidos das regras, do servidor e da arte |
 | `npm run test:e2e` | Abre o jogo num navegador de verdade e confere a tela (peça `npm run build` antes) |
-| `npm run robos` | Põe 50 jogadores de mentira no vale. Aceita `-- --quantos 10 --atraso 150` |
+| `npm run robos` | Põe 50 jogadores de mentira no vale. Aceita `-- --quantos 10 --atraso 150 --luta` |
 | `npm run arte` | Remonta as folhas de arte e a lista de créditos (só quando a arte mudar) |
 | `npm run build` e `npm start` | Monta e roda a versão final em http://localhost:2567 |
 

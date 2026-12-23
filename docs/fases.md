@@ -8,8 +8,8 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 2 | Mundo em pixel art e personagem | Pronta |
 | 3 | Multijogador | Pronta |
 | 4 | Contas e personagens salvos | Pronta; falta criar o banco no ar |
-| 5 | Combate | A seguir |
-| 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | |
+| 5 | Combate | Pronta para experimentar; só fecha quando o autor jogar dez minutos e achar a luta gostosa |
+| 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | A seguir |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
 | 18 a 20 | O mundo cresce (**marco 4: beta**) | |
@@ -64,12 +64,35 @@ Medido neste repositório com 50 robôs, 150 ms de atraso e tremor de até 40 ms
 
 O que se guarda de cada pessoa: usuário, senha e código embaralhados (não dá para lê-los de volta) e os personagens. Endereço de internet só fica na memória, por minutos, para segurar quem tenta adivinhar senhas.
 
-## O que a fase 5 precisa saber
+## Fase 5: o que foi feito
 
-- `nivel` já existe no banco e na lista de personagens, mas nada o muda ainda. Vida, experiência e o resto entram com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
+- Golpe comum e três habilidades por arma, esquiva que gasta fôlego, seis elementos com marcas (queimando, lento, atordoado, envenenado, enfraquecido, exposto), fraquezas e resistências.
+- Todo golpe de inimigo aparece no chão antes de valer: a mancha enche e acerta quando completa. O contorno passa por cima das árvores.
+- Javali de Erimanto na Mata Vermelha, draugr na Boca da Gruta, fogo-fátuo no Açude Parado e dois bonecos de treino na vila, que mostram o dano por segundo. Ninguém ataca dentro da vila.
+- Inimigos se revezam: dois golpes contra a mesma pessoa chegam com pelo menos 0,42 s de folga. Sem isso, três draugr juntos tiravam 80 de vida num instante.
+- Cair faz acordar na praça em 5 segundos, sem perder nada, com 3 segundos de proteção.
+- O navegador mostra o próprio golpe na hora; o dano é do servidor. Ele confere cada acerto pelo que a pessoa via na tela (até 0,4 s atrás) e cada golpe sofrido pelo relógio dela (até 0,3 s), para que esquivar na hora certa funcione mesmo com internet lenta.
+- Computador: clique no inimigo para correr e bater sozinho; quem anda com WASD bate para onde o cursor aponta. Q, E, R ou 1, 2, 3 nas habilidades, espaço na esquiva, J bate no mais perto. Celular: toque no inimigo ou use os botões.
+- Golpe comum sai sozinho enquanto há alvo, mas nunca passa na frente de uma habilidade ou esquiva que a pessoa apertou.
+- Sons simples, feitos na hora por código, com botão de desligar. Som de verdade é a fase 23.
+- `npm run robos -- --luta`: robôs que caçam, batem e esquivam. Com `--sem-esquiva`, servem para medir se a luta castiga quem não desvia.
+- Corrigido um engasgo que vinha da fase 3: de vez em quando, quem começava a andar parava por 50 ms na tela dos outros.
+
+Medido com 50 robôs lutando, 150 ms de atraso e tremor de 40 ms: nenhuma correção de posição, nenhuma queda de conexão, 9% de um processador no servidor e 105 MB de memória sem banco. No navegador, 4,7 ms de código por quadro.
+
+Quatro robôs em dois minutos: esquivando, 22 vitórias, nenhuma derrota e 14 de dano sofrido; sem esquivar, 32 vitórias, 3 derrotas e 1.081 de dano sofrido.
+
+## O que a fase 6 precisa saber
+
+- Quem decide as habilidades hoje é a arma (`kitDaArma`, em `packages/shared/src/combate/habilidades.ts`). As classes entram no lugar dela, com cinco habilidades: a barra, os ícones (`arte/icones.ts`) e as teclas hoje têm quatro espaços mais a esquiva.
+- `VIDA_MAXIMA`, `FOLEGO_MAXIMO` e o dano são iguais para todos. Os atributos precisam entrar em `Corpo` ou ao lado dele, e valer dos dois lados, porque o navegador prevê os próprios golpes.
+- O acontecimento `morte` já diz quem derrubou (`de`), e `Bicho.odio` diz quem ajudou: é daí que sai a experiência.
+- A vida não fica guardada: quem sai e volta entra com ela cheia. Quem cai da internet pode apanhar durante os 20 segundos em que o personagem espera.
+- Quem sai enquanto está caído volta na praça.
+- Não há luta entre pessoas; os golpes só acertam bichos.
+- `nivel` já existe no banco e na lista de personagens, mas nada o muda ainda. Experiência e o resto entram com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
 - O que precisa ser guardado passa por `Vale.guardar`, que só grava se algo mudou. Para o que não pode se perder nem por 10 segundos (saque raro, troca), chame `guardar` na hora.
 - `ficha.versao` impede que um servidor antigo escreva por cima de um novo; toda gravação de personagem deve conferi-la.
-- Cair da internet deixa o personagem parado no mapa por 20 segundos. Com combate, é preciso decidir se ele pode apanhar nesse tempo.
 - O menu Aparência ainda troca qualquer roupa de graça; os equipamentos de verdade chegam com o inventário.
 
 ## Antes do alfa aberto

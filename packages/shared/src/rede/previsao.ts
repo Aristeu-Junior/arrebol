@@ -1,4 +1,4 @@
-import { type Acerto, type Corpo, darPasso, inquieto, podeAgir } from "../combate/corpo.ts";
+import { type Acerto, type Corpo, darPasso, ESQUIVA, FOLEGO_DA_ESQUIVA, inquieto, podeAgir } from "../combate/corpo.ts";
 import type { Mapa } from "../mundo/mapa.ts";
 import type { Direcao, Ponto } from "../mundo/movimento.ts";
 import { type Acao, arredondar, arredondarAcao, type Entrada, PASSO } from "./entrada.ts";
@@ -13,6 +13,8 @@ const SUAVIZACAO = 0.12;
 const MAXIMO_PENDENTE = 120;
 /** Passos em que um botão apertado cedo demais ainda vale. */
 const PACIENCIA = 14;
+/** Uma habilidade espera mais: tem de caber o golpe comum mais demorado, o da maça. */
+const PACIENCIA_DA_HABILIDADE = 36;
 
 /**
  * Faz o próprio personagem responder na hora, sem esperar o servidor. Cada passo é
@@ -56,7 +58,13 @@ export class Previsao {
 
   /** Guarda o botão apertado. Ele vale assim que o corpo puder, ou é esquecido logo depois. */
   pedirAcao(acao: Acao) {
-    this.pedido = { ...arredondarAcao(acao), passos: PACIENCIA };
+    const comum = acao.qual === 0;
+    // O ataque automático insiste a cada passo; ele nunca toma o lugar de algo que a pessoa escolheu.
+    if (comum && this.pedido && this.pedido.qual !== 0) return;
+    const passos = comum || acao.qual === ESQUIVA ? PACIENCIA : PACIENCIA_DA_HABILIDADE;
+    // O que não vai ficar pronto a tempo não ocupa a vez.
+    if (acao.qual === ESQUIVA ? this.corpo.folego < FOLEGO_DA_ESQUIVA : (this.corpo.recargas[acao.qual] ?? 0) > passos) return;
+    this.pedido = { ...arredondarAcao(acao), passos };
   }
 
   /** Avança o tempo e devolve os passos novos, para mandar ao servidor. */
