@@ -9,6 +9,7 @@ export * from "./mundo/mapa.ts";
 export * from "./mundo/movimento.ts";
 export * from "./mundo/objetos.ts";
 export * from "./mundo/pousoAlto.ts";
+export * from "./conta.ts";
 export * from "./protocolo.ts";
 export * from "./rede/entrada.ts";
 export * from "./rede/limite.ts";

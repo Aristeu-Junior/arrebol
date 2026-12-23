@@ -1,15 +1,23 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
   type Aparencia, codificarAparencia, codificarEntradas, criarPousoAlto, DIRECOES, type Direcao, type Entrada, ERRO_VERSAO,
-  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, type JogadorNaRede, type Mapa, Mensagem, PASSOS_POR_LOTE, type Ponto, type Pose,
-  Previsao, RelogioDoServidor, SALA_VALE, Trilha, VERSAO_DO_PROTOCOLO,
+  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, type JogadorNaRede, type Mapa, Mensagem, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
+  Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
 
 export type SituacaoNoVale = "fora" | "entrando" | "dentro" | "voltando";
+
+/** Como a pessoa entra: com um personagem salvo ou só para experimentar. */
+export type Ingresso =
+  | { tipo: "visitante"; aparencia: Aparencia }
+  /** O passe vale uma vez; cada entrada pede outro. */
+  | { tipo: "personagem"; pedirPasse: () => Promise<string> };
+
 type Sala = Room<any, EstadoDoVale>;
 
 interface Outro {
   nome: string;
+  visitante: boolean;
   aparencia: string;
   ausente: boolean;
   trilha: Trilha;
@@ -56,18 +64,22 @@ export class ConexaoDoVale {
   private relogio = new RelogioDoServidor();
   private lote: Entrada[] = [];
   private baloes = new Map<string, { texto: string; ate: number }>();
-  private nome = "";
-  private aparencia = "";
+  private ingresso: Ingresso | null = null;
+  /** Roupa como o servidor a conhece, em texto. */
+  aparencia = "";
+  /** Troca feita enquanto a conexão estava caída. */
+  private roupaPorAvisar = false;
   private esperaDaRoupa: ReturnType<typeof setTimeout> | undefined;
   /** Muda a cada entrada ou saída; o que sobrou de uma visita antiga percebe que não vale mais. */
   private visita = 0;
 
   constructor(private readonly endereco: string) {}
 
-  async entrar(nome: string, aparencia: Aparencia): Promise<void> {
+  async entrar(ingresso: Ingresso): Promise<void> {
     const visita = ++this.visita;
-    this.nome = nome;
-    this.aparencia = codificarAparencia(aparencia);
+    this.ingresso = ingresso;
+    this.aparencia = ingresso.tipo === "visitante" ? codificarAparencia(ingresso.aparencia) : "";
+    this.roupaPorAvisar = false;
     this.mudar("entrando");
     try {
       const sala = await this.pedirLugar();
@@ -122,11 +134,18 @@ export class ConexaoDoVale {
   }
 
   vestir(aparencia: Aparencia) {
-    this.aparencia = codificarAparencia(aparencia);
+    const nova = codificarAparencia(aparencia);
+    if (nova === this.aparencia) return;
+    this.aparencia = nova;
+    this.roupaPorAvisar = true;
     clearTimeout(this.esperaDaRoupa);
-    this.esperaDaRoupa = setTimeout(() => {
-      if (this.situacao === "dentro") this.sala?.send(Mensagem.Vestir, this.aparencia);
-    }, ESPERA_DA_ROUPA);
+    this.esperaDaRoupa = setTimeout(() => this.avisarRoupa(), ESPERA_DA_ROUPA);
+  }
+
+  private avisarRoupa() {
+    if (this.situacao !== "dentro" || !this.roupaPorAvisar) return;
+    this.sala?.send(Mensagem.Vestir, this.aparencia);
+    this.roupaPorAvisar = false;
   }
 
   private mudar(situacao: SituacaoNoVale) {
@@ -141,11 +160,10 @@ export class ConexaoDoVale {
   }
 
   private async pedirLugar(): Promise<Sala> {
-    const sala = await new Client(this.endereco).joinOrCreate<EstadoDoVale>(SALA_VALE, {
-      protocolo: VERSAO_DO_PROTOCOLO,
-      nome: this.nome,
-      aparencia: this.aparencia,
-    });
+    const { ingresso } = this;
+    const quem = ingresso?.tipo === "personagem" ? { passe: await ingresso.pedirPasse() } : { aparencia: this.aparencia };
+    const opcoes: OpcoesDoVale = { protocolo: VERSAO_DO_PROTOCOLO, ...quem };
+    const sala = await new Client(this.endereco).joinOrCreate<EstadoDoVale>(SALA_VALE, opcoes);
     return this.esperarEstado(sala);
   }
 
@@ -180,7 +198,7 @@ export class ConexaoDoVale {
           ok(sala);
         }
       });
-      sala.onLeave((codigo) => (sala === this.sala ? this.aoCair() : desistir(`Conexão encerrada (${codigo}).`)));
+      sala.onLeave((codigo) => (sala === this.sala ? this.aoCair(codigo) : desistir(`Conexão encerrada (${codigo}).`)));
     });
   }
 
@@ -197,8 +215,9 @@ export class ConexaoDoVale {
     this.eu = new Previsao(this.mapa, meuLugar(eu), direcaoDe(eu));
     this.eu.recomecar(eu.ultimo ?? 0, meuLugar(eu));
     this.receber(sala, sala.state);
-    if (eu.aparencia !== this.aparencia) sala.send(Mensagem.Vestir, this.aparencia);
+    if (!this.roupaPorAvisar) this.aparencia = eu.aparencia;
     this.mudar("dentro");
+    this.avisarRoupa();
   }
 
   private receber(sala: Sala, estado: EstadoDoVale) {
@@ -212,10 +231,11 @@ export class ConexaoDoVale {
       }
       let outro = this.outros.get(id);
       if (!outro) {
-        outro = { nome: "", aparencia: "", ausente: false, trilha: new Trilha() };
+        outro = { nome: "", visitante: false, aparencia: "", ausente: false, trilha: new Trilha() };
         this.outros.set(id, outro);
       }
       outro.nome = jogador.nome;
+      outro.visitante = jogador.visitante;
       outro.aparencia = jogador.aparencia;
       outro.ausente = jogador.ausente;
       // Toda batida conta, mesmo parado: assim ninguém "desliza" ao recomeçar a andar.
@@ -223,7 +243,13 @@ export class ConexaoDoVale {
     });
   }
 
-  private aoCair() {
+  private desistir(motivo: string) {
+    void this.sair();
+    this.aoReceberRecado(motivo);
+  }
+
+  private aoCair(codigo: number) {
+    if (codigo === SUBSTITUIDO) return this.desistir("Sua conta entrou no vale por outro aparelho.");
     const token = this.sala?.reconnectionToken;
     this.sala = null;
     this.lote = [];
@@ -252,10 +278,9 @@ export class ConexaoDoVale {
       } catch (erro) {
         if (visita !== this.visita) return;
         if ((erro as { code?: number }).code === ERRO_VERSAO) {
-          await this.sair();
-          this.aoReceberRecado("Saiu uma versão nova do jogo. Recarregue a página para continuar.");
-          return;
+          return this.desistir("Saiu uma versão nova do jogo. Recarregue a página para continuar.");
         }
+        if ((erro as { definitivo?: boolean }).definitivo) return this.desistir((erro as Error).message);
       }
     }
   }

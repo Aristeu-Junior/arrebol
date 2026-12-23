@@ -21,8 +21,8 @@ export function limparFala(bruto: unknown): string | null {
   return cortar(normalizar(bruto), TAMANHO_DA_FALA) || null;
 }
 
-/** Nome válido, ou null. Aceita letras de qualquer língua, números, espaço, hífen e apóstrofo. */
+/** Nome válido, ou null. Aceita letras latinas com qualquer acento, números, espaço, hífen e apóstrofo. */
 export function limparNome(bruto: unknown): string | null {
-  const nome = cortar(normalizar(bruto).replace(/[^\p{L}\p{M}\p{N} '-]/gu, "").replace(/\s+/gu, " ").trim(), TAMANHO_DO_NOME.maximo);
+  const nome = cortar(normalizar(bruto).replace(/[^\p{Script=Latin}\p{M}0-9 '-]/gu, "").replace(/\s+/gu, " ").trim(), TAMANHO_DO_NOME.maximo);
   return [...nome].length >= TAMANHO_DO_NOME.minimo && /\p{L}/u.test(nome) ? nome : null;
 }

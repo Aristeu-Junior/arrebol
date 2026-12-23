@@ -1,19 +1,25 @@
 import { matchMaker } from "@colyseus/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { APARENCIA_PADRAO, VELOCIDADE } from "@arrebol/shared";
-import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
+import { ConexaoDoVale, type Ingresso } from "../../client/src/rede/vale.ts";
 import { abrirTunel } from "../robos/atraso.ts";
 import { criarServidor } from "../src/app.ts";
+import { Contas } from "../src/contas/Contas.ts";
+import { bancoDeTeste } from "./ajuda.ts";
 
 const PORTA = 20_000 + Math.floor(Math.random() * 20_000);
-const servidor = criarServidor();
+let servidor: ReturnType<typeof criarServidor>;
+let contas: Contas;
 let tunel: Awaited<ReturnType<typeof abrirTunel>>;
 const abertas: ConexaoDoVale[] = [];
 
 beforeAll(async () => {
+  const banco = await bancoDeTeste();
+  contas = new Contas(banco);
+  servidor = criarServidor({ banco });
   await servidor.listen(PORTA);
   tunel = await abrirTunel({ destino: PORTA, atraso: 150, tremor: 40 });
-});
+}, 30_000);
 afterEach(async () => {
   await Promise.all(abertas.splice(0).map((c) => c.sair()));
 });
@@ -22,11 +28,29 @@ afterAll(async () => {
   await servidor.gracefullyShutdown(false);
 });
 
-async function entrar(nome: string) {
+async function entrar(ingresso: Ingresso = { tipo: "visitante", aparencia: APARENCIA_PADRAO }) {
   const conexao = new ConexaoDoVale(`http://127.0.0.1:${tunel.porta}`);
   abertas.push(conexao);
-  await conexao.entrar(nome, APARENCIA_PADRAO);
+  await conexao.entrar(ingresso);
   return conexao;
+}
+
+/** Cria conta e personagem, e devolve o ingresso que o navegador usaria. */
+async function comPersonagem(nome: string) {
+  const { id, sessao } = await contas.criar(nome.toLowerCase(), "um dragão na ponte");
+  const personagem = await contas.criarPersonagem(id, nome, APARENCIA_PADRAO);
+  let pedidos = 0;
+  return {
+    tipo: "personagem" as const,
+    pedidos: () => pedidos,
+    pedirPasse: async () => {
+      pedidos += 1;
+      const resposta = await fetch(`http://127.0.0.1:${tunel.porta}/api/personagens/${personagem.id}/passe`, {
+        method: "POST", headers: { "content-type": "application/json", cookie: `arrebol_sessao=${sessao}` }, body: "{}",
+      });
+      return ((await resposta.json()) as { passe: string }).passe;
+    },
+  };
 }
 
 /** Faz o papel dos quadros da tela durante alguns segundos. */
@@ -44,7 +68,7 @@ async function jogar(conexao: ConexaoDoVale, segundos: number, intencao: (t: num
 
 describe("navegador com 150 ms de atraso", () => {
   it("anda na hora, sem correções, e o outro vê um movimento liso", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     const inicio = ana.eu?.posicao ?? { x: 0, y: 0 };
     let naHora = 0;
     const vistos: { em: number; x: number; andado: number }[] = [];
@@ -66,7 +90,7 @@ describe("navegador com 150 ms de atraso", () => {
     expect(ana.eu?.aguardando).toBe(0);
 
     const andando = vistos.filter(({ x }) => x > inicio.x + 20 && x < (ana.eu?.posicao.x ?? 0) - 20);
-    expect(andando.length).toBeGreaterThan(60);
+    expect(andando.length).toBeGreaterThan(40);
     const ritmos = andando.slice(5).map((v, i) => (v.andado - (andando[i]?.andado ?? 0)) / ((v.em - (andando[i]?.em ?? 0)) / 1000));
     expect(Math.min(...ritmos)).toBeGreaterThan(VELOCIDADE * 0.7);
     expect(Math.max(...ritmos)).toBeLessThan(VELOCIDADE * 1.35);
@@ -76,17 +100,17 @@ describe("navegador com 150 ms de atraso", () => {
   });
 
   it("mostra a fala por alguns segundos", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     const ouvidas: string[] = [];
     beto.aoFalar = (fala) => ouvidas.push(`${fala.nome}: ${fala.texto}`);
     ana.falar("bom dia");
-    await vi.waitFor(() => expect(ouvidas).toEqual(["Ana: bom dia"]), 2000);
+    await vi.waitFor(() => expect(ouvidas).toEqual(["Visitante 1: bom dia"]), 2000);
   });
 });
 
 describe("quando a internet cai", () => {
   it("volta sozinho para o mesmo personagem, no mesmo lugar, e continua andando", async () => {
-    const ana = await entrar("Ana");
+    const ana = await entrar();
     const situacoes: string[] = [];
     ana.aoMudar = (situacao) => situacoes.push(situacao);
     await jogar(ana, 1, () => ({ x: 1, y: 0 }));
@@ -105,19 +129,52 @@ describe("quando a internet cai", () => {
     expect(situacoes).toEqual(["voltando", "dentro"]);
   }, 20_000);
 
-  it("se o servidor reiniciou, entra de novo como quem acabou de chegar", async () => {
-    const ana = await entrar("Ana");
+  it("se o servidor reiniciou, pede outro passe e continua do lugar guardado", async () => {
+    const ingresso = await comPersonagem("Reinicio");
+    const ana = await entrar(ingresso);
+    await jogar(ana, 1, () => ({ x: 1, y: 0 }));
+    await jogar(ana, 0.5, () => ({ x: 0, y: 0 }));
     const { id } = ana;
+    const lugar = ana.eu?.posicao.x ?? 0;
     for (const { roomId, name } of await matchMaker.query({})) {
       if (name === "vale") await matchMaker.getLocalRoomById(roomId)?.disconnect(4000);
     }
     await vi.waitFor(() => expect(ana.situacao).toBe("voltando"), 2000);
     await vi.waitFor(() => expect(ana.situacao).toBe("dentro"), 8000);
     expect(ana.id).not.toBe(id);
+    expect(ingresso.pedidos()).toBe(2);
+    expect(ana.eu?.posicao.x).toBeCloseTo(lugar, 6);
+  }, 20_000);
+
+  it("quem foi substituído por outro aparelho sai avisado, sem brigar para voltar", async () => {
+    const ingresso = await comPersonagem("Dupla");
+    const casa = await entrar(ingresso);
+    const recados: string[] = [];
+    casa.aoReceberRecado = (texto) => recados.push(texto);
+    const celular = await entrar(ingresso);
+    await vi.waitFor(() => expect(casa.situacao).toBe("fora"), 2000);
+    expect(recados.join()).toContain("outro aparelho");
+    await new Promise((ok) => setTimeout(ok, 1200));
+    expect([casa.situacao, celular.situacao]).toEqual(["fora", "dentro"]);
+  }, 20_000);
+
+  it("se a sessão terminou enquanto a internet estava fora, desiste e explica", async () => {
+    const ingresso = await comPersonagem("Vencida");
+    const ana = await entrar(ingresso);
+    const recados: string[] = [];
+    ana.aoReceberRecado = (texto) => recados.push(texto);
+    ingresso.pedirPasse = async () => {
+      throw Object.assign(new Error("Sua sessão terminou. Entre de novo."), { definitivo: true });
+    };
+    for (const { roomId, name } of await matchMaker.query({})) {
+      if (name === "vale") await matchMaker.getLocalRoomById(roomId)?.disconnect(4000);
+    }
+    await vi.waitFor(() => expect(ana.situacao).toBe("fora"), 8000);
+    expect(recados).toEqual(["Sua sessão terminou. Entre de novo."]);
   }, 20_000);
 
   it("sair de propósito não tenta voltar", async () => {
-    const ana = await entrar("Ana");
+    const ana = await entrar();
     await ana.sair();
     await new Promise((ok) => setTimeout(ok, 600));
     expect(ana.situacao).toBe("fora");

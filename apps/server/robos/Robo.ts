@@ -1,7 +1,6 @@
 import { acharCaminho, type Aparencia, BLOCO, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, limparAparencia, OPCOES, type Ponto, RACAS, TRAJES } from "@arrebol/shared";
 import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
 
-const NOMES = ["Tainá", "Ícaro", "Brisa", "Odara", "Ravi", "Cauã", "Freya", "Anúbis", "Yara", "Bento", "Luna", "Thor", "Maya", "Gael", "Iris", "Zeca"];
 const FALAS = [
   "Alguém viu um dragão?", "Bom dia, vale!", "A cachoeira fica ao norte", "Vamos para a ponte?", "Que luz bonita hoje",
   "Estou procurando um grupo", "oi", "Cuidado com a mata", "Alguém tem uma tocha?", "kkkk", "Já volto",
@@ -37,7 +36,7 @@ export class Robo {
   private falarEm = performance.now() + 3000 + Math.random() * 40_000;
   private relogio: ReturnType<typeof setInterval> | undefined;
 
-  constructor(endereco: string, readonly numero: number) {
+  constructor(endereco: string) {
     this.vale = new ConexaoDoVale(endereco);
     this.vale.aoMudar = (situacao) => {
       if (situacao === "voltando") this.quedas += 1;
@@ -45,7 +44,7 @@ export class Robo {
   }
 
   async entrar() {
-    await this.vale.entrar(`${NOMES[this.numero % NOMES.length]} Robô`, roupaAoAcaso());
+    await this.vale.entrar({ tipo: "visitante", aparencia: roupaAoAcaso() });
     let antes = performance.now();
     this.relogio = setInterval(() => {
       const agora = performance.now();

@@ -23,7 +23,7 @@ if (atraso > 0) {
   endereco = `http://127.0.0.1:${tunel.porta}`;
 }
 
-const robos = Array.from({ length: quantos }, (_, i) => new Robo(endereco, i));
+const robos = Array.from({ length: quantos }, () => new Robo(endereco));
 for (const robo of robos) {
   await robo.entrar();
   await new Promise((ok) => setTimeout(ok, 40));

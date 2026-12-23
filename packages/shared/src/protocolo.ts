@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 2;
+export const VERSAO_DO_PROTOCOLO = 3;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -29,14 +29,20 @@ export const Mensagem = {
 
 /** Código devolvido quando o cliente está desatualizado. */
 export const ERRO_VERSAO = 4426;
+/** O passe de entrada não vale, já foi usado ou venceu. */
+export const ERRO_PASSE = 4401;
+/** A mesma conta entrou no mundo por outro aparelho. */
+export const SUBSTITUIDO = 4409;
 
 export interface OpcoesDeEntrada {
   protocolo: number;
 }
 
 export interface OpcoesDoVale extends OpcoesDeEntrada {
-  nome: string;
-  aparencia: string;
+  /** Entrada com personagem salvo. Sem passe, entra como visitante. */
+  passe?: string;
+  /** Só vale para visitante. */
+  aparencia?: string;
 }
 
 /** Estado público da sala portal, como o cliente o enxerga. */
@@ -55,6 +61,8 @@ export const DIRECOES: readonly Direcao[] = ["cima", "esquerda", "baixo", "direi
 /** Uma pessoa como o navegador a recebe. Só chega quem está por perto. */
 export interface JogadorNaRede {
   nome: string;
+  /** Joga sem conta: nada dele fica guardado. */
+  visitante: boolean;
   aparencia: string;
   x: number;
   y: number;

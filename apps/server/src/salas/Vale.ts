@@ -1,17 +1,24 @@
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { type SchemaType, schema, StateView, t } from "@colyseus/schema";
 import {
-  ALCANCE_DA_VOZ, BATIDA_MS, cabe, codificarAparencia, criarPousoAlto, decodificarAparencia, DIRECOES, ERRO_VERSAO, ESCALA_DA_POSICAO,
-  type Fala, lerEntradas, limparFala, limparNome, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
-  TAMANHO_DO_NOME,
+  ALCANCE_DA_VOZ, BATIDA_MS, cabe, codificarAparencia, criarPousoAlto, decodificarAparencia, DIRECOES, ERRO_PASSE, ERRO_VERSAO, ESCALA_DA_POSICAO,
+  type Fala, lerEntradas, limparFala, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
+  SUBSTITUIDO,
 } from "@arrebol/shared";
+import type { Contas, PersonagemAberto } from "../contas/Contas.ts";
+import type { Passe, Passes } from "../contas/Passes.ts";
 import { Andarilho } from "../mundo/Andarilho.ts";
+import type { Presencas } from "../mundo/Presencas.ts";
+
+/** Como este mapa é chamado no banco. */
+const MAPA = "pouso-alto";
 
 /** Marca do que só o dono do personagem recebe. */
 const DONO = 1;
 
 const Jogador = schema({
   nome: t.string(),
+  visitante: t.boolean().default(false),
   aparencia: t.string(),
   x: t.uint16(),
   y: t.uint16(),
@@ -31,6 +38,18 @@ const EstadoVale = schema({
 }, "EstadoVale");
 type EstadoVale = SchemaType<typeof EstadoVale>;
 
+/** O que liga um personagem do mundo ao que está guardado no banco. */
+interface Ficha {
+  contaId: string;
+  id: string;
+  versao: number;
+  /** O que já está no banco, para não gravar à toa. */
+  guardado: string;
+  /** Gravações deste personagem, uma depois da outra. */
+  fila: Promise<unknown>;
+  retirar: () => Promise<void>;
+}
+
 interface Pessoa {
   id: string;
   /** null enquanto a conexão está caída. */
@@ -42,6 +61,17 @@ interface Pessoa {
   falas: Limite;
   trocas: Limite;
   avisadaEm: number;
+  /** null para visitante. */
+  ficha: Ficha | null;
+  /** Lugar reservado enquanto a conexão está caída. */
+  desistirDaVolta: (() => void) | null;
+}
+
+export interface ServicosDoVale {
+  contas: Contas | null;
+  passes: Passes;
+  presencas: Presencas;
+  guardarACadaMs: number;
 }
 
 /** Metade da área enviada a cada um: a maior tela comum, com folga para ninguém surgir do nada. */
@@ -52,12 +82,14 @@ const FOLGA = 64;
 const BATIDAS_POR_RONDA = 4;
 const SEGUNDOS_PARA_VOLTAR = 20;
 const ENTRE_AVISOS_MS = 4000;
+const TENTATIVAS_DE_GUARDAR = 3;
 
-export class Vale extends Room<{ state: EstadoVale }> {
+export abstract class Vale extends Room<{ state: EstadoVale }> {
   override state = new EstadoVale();
   override maxClients = PESSOAS_POR_VALE;
   // São vinte por segundo andando; a folga é para quando a internet segura e solta tudo de uma vez.
   override maxMessagesPerSecond = 120;
+  protected abstract readonly servicos: ServicosDoVale;
   private readonly mapa: Mapa = criarPousoAlto();
   private readonly gente = new Map<string, Pessoa>();
   private readonly inicio = performance.now();
@@ -85,20 +117,63 @@ export class Vale extends Room<{ state: EstadoVale }> {
     // O envio sai junto com a batida; dois relógios separados fariam o movimento tremer.
     this.patchRate = null;
     this.setSimulationInterval(() => this.bater(), BATIDA_MS);
+    this.clock.setInterval(() => {
+      for (const pessoa of this.gente.values()) void this.guardar(pessoa);
+    }, this.servicos.guardarACadaMs);
   }
 
-  override onAuth(_cliente: Client, opcoes: unknown) {
+  override onAuth(_cliente: Client, opcoes: unknown): { passe: Passe | null } {
     if (!protocoloCompativel(opcoes)) throw new ServerError(ERRO_VERSAO, "versao-desatualizada");
-    return true;
+    const pedido = (opcoes as { passe?: unknown }).passe;
+    if (pedido === undefined) return { passe: null };
+    const passe = this.servicos.passes.usar(pedido);
+    if (!passe) throw new ServerError(ERRO_PASSE, "passe-invalido");
+    return { passe };
   }
 
-  override onJoin(cliente: Client, opcoes?: { nome?: unknown; aparencia?: unknown }) {
-    const corpo = new Andarilho(this.mapa, this.lugarParaNascer());
+  override async onJoin(cliente: Client, opcoes?: { aparencia?: unknown }) {
+    const { passe } = cliente.auth as { passe: Passe | null };
+    const { contas, presencas } = this.servicos;
+    if (!passe || !contas) return this.receberVisitante(cliente, opcoes?.aparencia);
+    await presencas.naVez(passe.contaId, async () => {
+      // Se a conta já estiver no mundo, sai de lá e é guardada antes de ser lida.
+      await presencas.desocupar(passe.contaId);
+      const salvo = await contas.abrirPersonagem(passe.contaId, passe.personagemId);
+      if (!salvo) throw new ServerError(ERRO_PASSE, "personagem-inexistente");
+      const pessoa = this.receberPersonagem(cliente, passe.contaId, salvo);
+      if (pessoa.ficha) await presencas.ocupar(passe.contaId, pessoa.ficha.retirar);
+    });
+  }
+
+  private receberVisitante(cliente: Client, aparencia: unknown) {
+    const usados = new Set([...this.gente.values()].map(({ jogador }) => jogador.nome));
+    let numero = 1;
+    while (usados.has(`Visitante ${numero}`)) numero += 1;
+    this.por(cliente, `Visitante ${numero}`, codificarAparencia(decodificarAparencia(aparencia)), this.lugarParaNascer(), null);
+  }
+
+  private receberPersonagem(cliente: Client, contaId: string, salvo: PersonagemAberto): Pessoa {
+    const { lugar } = salvo;
+    // O mapa pode ter mudado desde a última visita: quem ficou dentro de uma parede volta para a praça.
+    const serve = lugar && lugar.mapa === MAPA && cabe(this.mapa, lugar.x, lugar.y);
+    const pessoa = this.por(cliente, salvo.nome, codificarAparencia(salvo.aparencia), serve ? lugar : this.lugarParaNascer(), {
+      contaId, id: salvo.id, versao: salvo.versao, guardado: "", fila: Promise.resolve(),
+      retirar: () => this.retirar(pessoa),
+    });
+    if (serve) pessoa.corpo.direcao = lugar.direcao;
+    this.publicar(pessoa);
+    return pessoa;
+  }
+
+  private por(cliente: Client, nome: string, aparencia: string, { x, y }: Ponto, ficha: Ficha | null): Pessoa {
+    const corpo = new Andarilho(this.mapa, { x, y });
     const jogador = new Jogador();
-    jogador.nome = this.nomeLivre(limparNome(opcoes?.nome) ?? "Viajante");
-    jogador.aparencia = codificarAparencia(decodificarAparencia(opcoes?.aparencia));
+    jogador.nome = nome;
+    jogador.visitante = ficha === null;
+    jogador.aparencia = aparencia;
     const pessoa: Pessoa = {
       id: cliente.sessionId, cliente, jogador, corpo, vendo: new Set(), falas: new Limite(5, 0.7), trocas: new Limite(10, 4), avisadaEm: -Infinity,
+      ficha, desistirDaVolta: null,
     };
     this.publicar(pessoa);
     this.gente.set(pessoa.id, pessoa);
@@ -106,6 +181,7 @@ export class Vale extends Room<{ state: EstadoVale }> {
     this.state.pessoas = this.gente.size;
     this.abrirOsOlhos(pessoa, cliente);
     this.ronda();
+    return pessoa;
   }
 
   override onDrop(cliente: Client) {
@@ -116,14 +192,17 @@ export class Vale extends Room<{ state: EstadoVale }> {
       pessoa.jogador.ausente = true;
       this.publicar(pessoa);
     }
+    const volta = this.allowReconnection(cliente, SEGUNDOS_PARA_VOLTAR);
+    if (pessoa) pessoa.desistirDaVolta = () => void volta.reject(new Error("substituido"));
     // Quem não voltar a tempo cai no onLeave; a promessa recusada não é um erro.
-    this.allowReconnection(cliente, SEGUNDOS_PARA_VOLTAR).catch(() => undefined);
+    volta.catch(() => undefined);
   }
 
   override onReconnect(cliente: Client) {
     const pessoa = this.gente.get(cliente.sessionId);
     if (!pessoa) return;
     pessoa.cliente = cliente;
+    pessoa.desistirDaVolta = null;
     pessoa.jogador.ausente = false;
     // Visão nova em folha: o navegador que volta não sabe o que mudou enquanto esteve fora.
     cliente.view?.dispose();
@@ -131,16 +210,70 @@ export class Vale extends Room<{ state: EstadoVale }> {
     this.ronda();
   }
 
-  override onLeave(cliente: Client) {
+  override async onLeave(cliente: Client) {
+    cliente.view?.dispose();
     const pessoa = this.gente.get(cliente.sessionId);
     if (!pessoa) return;
+    this.tirar(pessoa);
+    const { ficha } = pessoa;
+    if (!ficha) return;
+    // Na vez da conta: quem voltar logo em seguida espera esta gravação terminar.
+    await this.servicos.presencas.naVez(ficha.contaId, async () => {
+      this.servicos.presencas.esquecer(ficha.contaId, ficha.retirar);
+      await this.guardar(pessoa);
+    });
+  }
+
+  /** Quem ainda estiver aqui no fim, como quem caiu e não teve tempo de voltar, também é guardado. */
+  override async onDispose() {
+    await Promise.all([...this.gente.values()].map((pessoa) => this.guardar(pessoa)));
+  }
+
+  private tirar(pessoa: Pessoa) {
     this.gente.delete(pessoa.id);
     for (const outra of this.gente.values()) {
       if (outra.vendo.delete(pessoa.id)) outra.cliente?.view?.remove(pessoa.jogador);
     }
     this.state.jogadores.delete(pessoa.id);
     this.state.pessoas = this.gente.size;
-    cliente.view?.dispose();
+  }
+
+  /** A conta entrou por outro lugar, ou o personagem foi apagado. */
+  private async retirar(pessoa: Pessoa) {
+    if (this.gente.get(pessoa.id) !== pessoa) return;
+    this.tirar(pessoa);
+    await this.guardar(pessoa);
+    pessoa.cliente?.leave(SUBSTITUIDO);
+    pessoa.desistirDaVolta?.();
+  }
+
+  /** Grava o que mudou. Nunca falha: se o banco não responder, tenta de novo e, no fim, avisa no registro. */
+  private guardar(pessoa: Pessoa): Promise<void> {
+    const { ficha, corpo, jogador } = pessoa;
+    const { contas } = this.servicos;
+    if (!ficha || !contas) return Promise.resolve();
+    const agora = { ...corpo.posicao, direcao: corpo.direcao, mapa: MAPA, aparencia: decodificarAparencia(jogador.aparencia) };
+    const texto = JSON.stringify(agora);
+    const gravacao = ficha.fila.then(async () => {
+      if (texto === ficha.guardado) return;
+      for (let i = 1; i <= TENTATIVAS_DE_GUARDAR; i++) {
+        try {
+          const valeu = await contas.guardar({ id: ficha.id, versao: ficha.versao, ...agora });
+          ficha.guardado = texto;
+          // Outro servidor já abriu este personagem, e é ele quem manda agora.
+          if (!valeu && this.gente.get(pessoa.id) === pessoa) {
+            this.tirar(pessoa);
+            pessoa.cliente?.leave(SUBSTITUIDO);
+          }
+          return;
+        } catch (erro) {
+          console.error(`Não guardei o personagem ${ficha.id} (tentativa ${i}).`, erro);
+          if (i < TENTATIVAS_DE_GUARDAR) await new Promise((ok) => setTimeout(ok, 400 * i));
+        }
+      }
+    });
+    ficha.fila = gravacao;
+    return gravacao;
   }
 
   /** Põe alguém em outro lugar de uma vez, sem andar até lá. */
@@ -239,15 +372,11 @@ export class Vale extends Room<{ state: EstadoVale }> {
     }
     return melhor;
   }
+}
 
-  /** Dois nomes iguais no mesmo vale confundem; o segundo ganha um número. */
-  private nomeLivre(nome: string): string {
-    const usados = new Set([...this.gente.values()].map(({ jogador }) => jogador.nome.toLocaleLowerCase("pt-BR")));
-    let livre = nome;
-    for (let n = 2; usados.has(livre.toLocaleLowerCase("pt-BR")); n++) {
-      const fim = ` ${n}`;
-      livre = [...nome].slice(0, TAMANHO_DO_NOME.maximo - fim.length).join("").trim() + fim;
-    }
-    return livre;
-  }
+/** O Colyseus cria as salas sozinho; é assim que elas recebem o que compartilham. */
+export function valeCom(servicos: ServicosDoVale) {
+  return class ValeDoArrebol extends Vale {
+    protected override readonly servicos = servicos;
+  };
 }

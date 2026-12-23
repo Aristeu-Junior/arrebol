@@ -21,9 +21,9 @@ afterEach(async () => {
   await Promise.all(abertas.splice(0).map((sala) => sala.leave().catch(() => undefined)));
 });
 
-async function entrar(nome: string, opcoes: Record<string, unknown> = {}): Promise<Sala> {
+async function entrar(opcoes: Record<string, unknown> = {}): Promise<Sala> {
   const sala = await new Client(ENDERECO).joinOrCreate<EstadoDoVale>(SALA_VALE, {
-    protocolo: VERSAO_DO_PROTOCOLO, nome, aparencia: codificarAparencia(APARENCIA_PADRAO), ...opcoes,
+    protocolo: VERSAO_DO_PROTOCOLO, aparencia: codificarAparencia(APARENCIA_PADRAO), ...opcoes,
   });
   sala.reconnection.enabled = false;
   for (const tipo of [Mensagem.Falar, Mensagem.Recado]) sala.onMessage(tipo, () => undefined);
@@ -47,34 +47,29 @@ const ouvir = (sala: Sala, tipo: string) => {
 };
 
 describe("entrar no vale", () => {
-  it("nasce em lugar livre, com o nome e a roupa conferidos", async () => {
-    const ana = await entrar("  Ana\u200B ", { aparencia: "lixo" });
-    expect(eu(ana)).toMatchObject({ nome: "Ana", aparencia: codificarAparencia(APARENCIA_PADRAO), ausente: false });
+  it("nasce em lugar livre, com a roupa conferida", async () => {
+    const ana = await entrar({ aparencia: "lixo" });
+    expect(eu(ana)).toMatchObject({ nome: "Visitante 1", aparencia: codificarAparencia(APARENCIA_PADRAO), ausente: false });
     expect(cabe(mapa, eu(ana).x, eu(ana).y)).toBe(true);
   });
 
   it("não nasce em cima de quem já está na praça", async () => {
     const salas = [];
-    for (let i = 0; i < 6; i++) salas.push(await entrar(`Pessoa ${"abcdef"[i]}`));
+    for (let i = 0; i < 6; i++) salas.push(await entrar());
     const lugares = salas.map(eu);
     for (const [i, a] of lugares.entries()) {
       for (const b of lugares.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(18);
     }
   });
 
-  it("quem não manda nome entra como Viajante e nomes iguais ganham número", async () => {
-    const salas = [await entrar(""), await entrar("Ana"), await entrar("ana")];
-    await vi.waitFor(() => expect(nomes(salas[0] as Sala)).toEqual(["Ana", "Viajante", "ana 2"]), 3000);
-  });
-
   it("recusa versão antiga", async () => {
-    await expect(entrar("Ana", { protocolo: 1 })).rejects.toMatchObject({ code: ERRO_VERSAO });
+    await expect(entrar({ protocolo: 1 })).rejects.toMatchObject({ code: ERRO_VERSAO });
   });
 });
 
 describe("andar", () => {
   it("anda o que foi pedido, e os outros veem", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     levar(ana, mapa.nascer.x, mapa.nascer.y);
     await vi.waitFor(() => expect(eu(ana).x).toBeCloseTo(mapa.nascer.x, 0), 3000);
     ana.send(Mensagem.Andar, [1, ...Array.from({ length: 15 }, () => [127, 0]).flat()]);
@@ -86,7 +81,7 @@ describe("andar", () => {
   });
 
   it("anda na velocidade certa pelo relógio de verdade", async () => {
-    const ana = await entrar("Ana");
+    const ana = await entrar();
     const inicio = performance.now();
     let seq = 1;
     const relogio = setInterval(() => {
@@ -99,7 +94,7 @@ describe("andar", () => {
   });
 
   it("aguenta mensagens malformadas sem cair nem mexer ninguém", async () => {
-    const ana = await entrar("Ana");
+    const ana = await entrar();
     const antes = eu(ana);
     for (const lixo of [null, "x", {}, [1], [1, 9999, 0], [1, Number.NaN, 0], { x: 5000, y: 5000 }]) ana.send(Mensagem.Andar, lixo);
     for (const lixo of [null, 5, { a: 1 }]) {
@@ -114,40 +109,40 @@ describe("andar", () => {
 
 describe("ver só quem está perto", () => {
   it("quem se afasta some, quem volta aparece", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
-    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Ana", "Beto"]), 3000);
+    const [ana, beto] = [await entrar(), await entrar()];
+    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1", "Visitante 2"]), 3000);
     const { x, y } = eu(beto);
     levar(beto, 200, 1700);
-    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Ana"]), 3000);
-    expect(nomes(beto)).toEqual(["Beto"]);
+    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1"]), 3000);
+    expect(nomes(beto)).toEqual(["Visitante 2"]);
     expect(ana.state.pessoas).toBe(2);
     levar(beto, x, y);
-    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Ana", "Beto"]), 3000);
+    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1", "Visitante 2"]), 3000);
     expect(eu(beto).ultimo).toBeDefined();
   });
 
   it("quem sai do jogo some para todos", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     await vi.waitFor(() => expect(nomes(ana)).toHaveLength(2), 3000);
     await beto.leave();
-    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Ana"]), 3000);
+    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1"]), 3000);
   });
 });
 
 describe("conversa e roupa", () => {
   it("a fala chega limpa a quem está perto, e só a eles", async () => {
-    const [ana, beto, caio] = [await entrar("Ana"), await entrar("Beto"), await entrar("Caio")];
+    const [ana, beto, caio] = [await entrar(), await entrar(), await entrar()];
     levar(caio, 200, 1700);
-    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Ana", "Beto"]), 3000);
+    await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1", "Visitante 2"]), 3000);
     const [emAna, emBeto, emCaio] = [ana, beto, caio].map((s) => ouvir(s, Mensagem.Falar)) as [Fala[], Fala[], Fala[]];
     ana.send(Mensagem.Falar, "  oi,\n gente  ");
-    await vi.waitFor(() => expect(emBeto).toEqual([{ de: ana.sessionId, nome: "Ana", texto: "oi, gente" }]), 3000);
+    await vi.waitFor(() => expect(emBeto).toEqual([{ de: ana.sessionId, nome: "Visitante 1", texto: "oi, gente" }]), 3000);
     expect(emAna).toHaveLength(1);
     expect(emCaio).toHaveLength(0);
   });
 
   it("segura quem fala rápido demais e avisa", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     const falas = ouvir(beto, Mensagem.Falar);
     const recados = ouvir(ana, Mensagem.Recado);
     for (let i = 0; i < 15; i++) ana.send(Mensagem.Falar, `spam ${i}`);
@@ -158,7 +153,7 @@ describe("conversa e roupa", () => {
   });
 
   it("a roupa nova aparece para os outros, já conferida", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     const nova = codificarAparencia({ ...APARENCIA_PADRAO, raca: "elfo" });
     ana.send(Mensagem.Vestir, nova);
     await vi.waitFor(() => expect(beto.state.jogadores.get(ana.sessionId)?.aparencia).toContain("elfo"), 3000);
@@ -167,7 +162,7 @@ describe("conversa e roupa", () => {
 
 describe("queda de conexão", () => {
   it("guarda o lugar, marca como ausente e devolve o personagem onde estava", async () => {
-    const [ana, beto] = [await entrar("Ana"), await entrar("Beto")];
+    const [ana, beto] = [await entrar(), await entrar()];
     levar(ana, mapa.nascer.x + 64, mapa.nascer.y);
     await vi.waitFor(() => expect(eu(ana).x).toBeCloseTo(mapa.nascer.x + 64, 0), 3000);
     const token = ana.reconnectionToken;
@@ -178,7 +173,7 @@ describe("queda de conexão", () => {
     await beto.leave();
     const volta = await new Client(ENDERECO).reconnect<EstadoDoVale>(token);
     abertas.push(volta as Sala);
-    await vi.waitFor(() => expect(nomes(volta as Sala)).toEqual(["Ana"]), 3000);
+    await vi.waitFor(() => expect(nomes(volta as Sala)).toEqual(["Visitante 1"]), 3000);
     expect(eu(volta as Sala)).toMatchObject({ ausente: false });
     expect(eu(volta as Sala).x).toBeCloseTo(mapa.nascer.x + 64, 0);
     expect(eu(volta as Sala).ultimo).toBeDefined();
