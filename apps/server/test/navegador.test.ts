@@ -1,6 +1,6 @@
 import { matchMaker } from "@colyseus/core";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { APARENCIA_PADRAO, VELOCIDADE } from "@arrebol/shared";
+import { APARENCIA_PADRAO, type Evento, VELOCIDADE } from "@arrebol/shared";
 import { ConexaoDoVale, type Ingresso } from "../../client/src/rede/vale.ts";
 import { abrirTunel } from "../robos/atraso.ts";
 import { criarServidor } from "../src/app.ts";
@@ -98,6 +98,27 @@ describe("navegador com 150 ms de atraso", () => {
       expect(beto.verOutros(performance.now()).get(ana.id ?? "")?.pose.x).toBeCloseTo(ana.eu?.posicao.x ?? 0, 0);
     }, 2000);
   });
+
+  it("luta: bate no boneco com tudo, sem nenhuma correção, e vê o dano", async () => {
+    const ana = await entrar();
+    const eventos: Evento[] = [];
+    ana.aoAcontecer = (novos) => eventos.push(...novos);
+    const [boneco] = [...ana.verBichos(performance.now())].filter(([, b]) => b.tipo === "boneco");
+    if (!boneco) throw new Error("sem boneco por perto");
+    const [id, { pose }] = boneco;
+    const ate = () => ({ x: pose.x - 34 - (ana.eu?.posicao.x ?? 0), y: pose.y - (ana.eu?.posicao.y ?? 0) });
+    await jogar(ana, 3, () => (Math.hypot(ate().x, ate().y) < 6 ? { x: 0, y: 0 } : { x: ate().x / 20, y: ate().y / 20 }));
+    let vez = 0;
+    await jogar(ana, 4, () => ({ x: 0, y: 0 }), () => {
+      if (vez++ % 12 === 0) ana.agir([0, 0, 2, 0, 3][(vez / 12) % 5 | 0] ?? 0, pose);
+    });
+    ana.agir(4, { x: pose.x + 100, y: pose.y });
+    await jogar(ana, 0.8, () => ({ x: 0, y: 0 }));
+    const danos = eventos.filter((e) => e.t === "dano" && e.em === id && e.de === ana.id);
+    expect(danos.length).toBeGreaterThan(6);
+    expect(eventos.some((e) => e.t === "dano" && e.elemento === "fogo")).toBe(true);
+    expect(ana.eu?.correcoes).toBe(0);
+  }, 20_000);
 
   it("mostra a fala por alguns segundos", async () => {
     const [ana, beto] = [await entrar(), await entrar()];

@@ -1,7 +1,8 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
-  type Aparencia, codificarAparencia, codificarEntradas, criarPousoAlto, DIRECOES, type Direcao, type Entrada, ERRO_VERSAO,
-  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, type JogadorNaRede, type Mapa, Mensagem, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
+  type Acao, type Acerto, type Aparencia, type BichoNaRede, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
+  type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
+  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
 
@@ -17,6 +18,8 @@ type Sala = Room<any, EstadoDoVale>;
 
 interface Outro {
   nome: string;
+  vida: number;
+  marcas: number;
   visitante: boolean;
   aparencia: string;
   ausente: boolean;
@@ -24,6 +27,18 @@ interface Outro {
 }
 
 export interface OutroNaTela extends Omit<Outro, "trilha"> {
+  pose: Pose;
+}
+
+interface Bicho {
+  tipo: TipoDeBicho;
+  vida: number;
+  marcas: number;
+  estado: EstadoDoBicho;
+  trilha: Trilha;
+}
+
+export interface BichoNaTela extends Omit<Bicho, "trilha"> {
   pose: Pose;
 }
 
@@ -40,9 +55,9 @@ const ESPERA_DA_ROUPA = 300;
 const tempoDoBalao = (texto: string) => Math.min(9000, 2600 + texto.length * 65);
 
 const pausa = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
-const direcaoDe = (j: JogadorNaRede): Direcao => DIRECOES[j.direcao] ?? "baixo";
-const meuLugar = (j: JogadorNaRede): Ponto => ({ x: j.exataX ?? 0, y: j.exataY ?? 0 });
-const lugarDe = (j: JogadorNaRede): Ponto => ({ x: j.x / ESCALA_DA_POSICAO, y: j.y / ESCALA_DA_POSICAO });
+const direcaoDe = (j: { direcao: number }): Direcao => DIRECOES[j.direcao] ?? "baixo";
+const meuCorpo = (j: JogadorNaRede): Corpo => decodificarCorpo(j.corpo ?? "");
+const lugarDe = (j: Ponto): Ponto => ({ x: j.x / ESCALA_DA_POSICAO, y: j.y / ESCALA_DA_POSICAO });
 
 /**
  * O vale visto pela rede. Não desenha nada: guarda onde cada um está e conversa com
@@ -53,7 +68,11 @@ export class ConexaoDoVale {
   /** O próprio personagem, já com o movimento previsto. */
   eu: Previsao | null = null;
   id: string | null = null;
+  vida = 100;
+  marcas = 0;
   pessoas = 0;
+  aoAgir: (acerto: Acerto) => void = () => undefined;
+  aoAcontecer: (eventos: readonly Evento[]) => void = () => undefined;
   aoFalar: (fala: Fala) => void = () => undefined;
   aoReceberRecado: (texto: string) => void = () => undefined;
   aoMudar: (situacao: SituacaoNoVale) => void = () => undefined;
@@ -61,6 +80,7 @@ export class ConexaoDoVale {
 
   private sala: Sala | null = null;
   private outros = new Map<string, Outro>();
+  private bichos = new Map<string, Bicho>();
   private relogio = new RelogioDoServidor();
   private lote: Entrada[] = [];
   private baloes = new Map<string, { texto: string; ate: number }>();
@@ -99,8 +119,21 @@ export class ConexaoDoVale {
     this.eu = null;
     this.id = null;
     this.outros.clear();
+    this.bichos.clear();
     this.mudar("fora");
     await sala?.leave().catch(() => undefined);
+  }
+
+  /** Relógio do servidor, atrasado só pela viagem. Vale para os avisos no chão e os tiros dos inimigos. */
+  agoraLa(): number {
+    return this.relogio.agoraLa(performance.now());
+  }
+
+  /** Pede um golpe ou a esquiva, mirando num ponto do mundo. */
+  agir(qual: Acao["qual"], mira: Ponto) {
+    if (!this.eu || this.situacao !== "dentro") return;
+    const { x, y } = this.eu.posicao;
+    this.eu.pedirAcao({ qual, mx: mira.x - x, my: mira.y - y, visto: this.relogio.instante(performance.now()) });
   }
 
   /** Um quadro da tela: anda na hora e manda os passos ao servidor. */
@@ -109,7 +142,8 @@ export class ConexaoDoVale {
     const novos = this.eu.avancar(segundos, intencao);
     this.lote.push(...novos);
     // Quem parou não segura o resto do lote.
-    if (this.lote.length >= PASSOS_POR_LOTE || (this.lote.length > 0 && !this.eu.andando)) this.enviarLote();
+    const parou = novos.length === 0 && this.lote.length > 0 && !this.eu.andando && !inquieto(this.eu.corpo);
+    if (this.lote.length >= PASSOS_POR_LOTE || parou) this.enviarLote();
   }
 
   /** Todos os outros por perto, na posição em que devem ser desenhados agora. */
@@ -117,6 +151,16 @@ export class ConexaoDoVale {
     const instante = this.relogio.instante(agora);
     const vistos = new Map<string, OutroNaTela>();
     for (const [id, { trilha, ...resto }] of this.outros) {
+      const pose = trilha.em(instante);
+      if (pose) vistos.set(id, { ...resto, pose });
+    }
+    return vistos;
+  }
+
+  verBichos(agora: number): Map<string, BichoNaTela> {
+    const instante = this.relogio.instante(agora);
+    const vistos = new Map<string, BichoNaTela>();
+    for (const [id, { trilha, ...resto }] of this.bichos) {
       const pose = trilha.em(instante);
       if (pose) vistos.set(id, { ...resto, pose });
     }
@@ -155,7 +199,7 @@ export class ConexaoDoVale {
   }
 
   private enviarLote() {
-    this.sala?.send(Mensagem.Andar, codificarEntradas(this.lote));
+    this.sala?.send(Mensagem.Andar, codificarEntradas({ entradas: this.lote, tempo: this.agoraLa() }));
     this.lote = [];
   }
 
@@ -181,6 +225,7 @@ export class ConexaoDoVale {
       this.baloes.set(fala.de, { texto: fala.texto, ate: performance.now() + tempoDoBalao(fala.texto) });
       this.aoFalar(fala);
     });
+    sala.onMessage(Mensagem.Eventos, (eventos: Evento[]) => sala === this.sala && this.aoAcontecer(eventos));
     sala.onMessage(Mensagem.Recado, (texto: string) => sala === this.sala && this.aoReceberRecado(texto));
     return new Promise((ok, falhou) => {
       const desistir = (motivo: string) => {
@@ -210,10 +255,12 @@ export class ConexaoDoVale {
     this.id = sala.sessionId;
     this.lote = [];
     this.outros = new Map();
+    this.bichos = new Map();
     this.baloes.clear();
     this.relogio = new RelogioDoServidor();
-    this.eu = new Previsao(this.mapa, meuLugar(eu), direcaoDe(eu));
-    this.eu.recomecar(eu.ultimo ?? 0, meuLugar(eu));
+    this.eu = new Previsao(this.mapa, meuCorpo(eu));
+    this.eu.aoAgir = (acerto) => this.aoAgir(acerto);
+    this.eu.recomecar(eu.ultimo ?? 0, meuCorpo(eu));
     this.receber(sala, sala.state);
     if (!this.roupaPorAvisar) this.aparencia = eu.aparencia;
     this.mudar("dentro");
@@ -226,20 +273,40 @@ export class ConexaoDoVale {
     for (const id of this.outros.keys()) if (!estado.jogadores.has(id)) this.outros.delete(id);
     estado.jogadores.forEach((jogador, id) => {
       if (id === sala.sessionId) {
-        this.eu?.confirmar(jogador.ultimo ?? 0, meuLugar(jogador));
+        this.vida = jogador.vida;
+        this.marcas = jogador.marcas;
+        this.eu?.confirmar(jogador.ultimo ?? 0, meuCorpo(jogador));
         return;
       }
       let outro = this.outros.get(id);
       if (!outro) {
-        outro = { nome: "", visitante: false, aparencia: "", ausente: false, trilha: new Trilha() };
+        outro = { nome: "", vida: 100, marcas: 0, visitante: false, aparencia: "", ausente: false, trilha: new Trilha() };
         this.outros.set(id, outro);
       }
       outro.nome = jogador.nome;
+      outro.vida = jogador.vida;
+      outro.marcas = jogador.marcas;
       outro.visitante = jogador.visitante;
       outro.aparencia = jogador.aparencia;
       outro.ausente = jogador.ausente;
       // Toda batida conta, mesmo parado: assim ninguém "desliza" ao recomeçar a andar.
       outro.trilha.adicionar(estado.tempo, lugarDe(jogador), direcaoDe(jogador));
+    });
+    this.receberBichos(estado);
+  }
+
+  private receberBichos({ bichos, tempo }: EstadoDoVale) {
+    for (const id of this.bichos.keys()) if (!bichos.has(id)) this.bichos.delete(id);
+    bichos.forEach((visto: BichoNaRede, id) => {
+      let bicho = this.bichos.get(id);
+      const estado = ESTADOS_DO_BICHO[visto.estado] ?? "solto";
+      // Quem renasce aparece em casa, sem deslizar de onde caiu.
+      if (!bicho || (bicho.estado === "morto" && estado !== "morto")) {
+        bicho = { tipo: TIPOS_DE_BICHO[visto.tipo] ?? "boneco", vida: 0, marcas: 0, estado, trilha: new Trilha() };
+        this.bichos.set(id, bicho);
+      }
+      Object.assign(bicho, { vida: visto.vida, marcas: visto.marcas, estado });
+      bicho.trilha.adicionar(tempo, lugarDe(visto), direcaoDe(visto));
     });
   }
 

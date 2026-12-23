@@ -38,12 +38,12 @@ export const OPCOES = {
 
 type Chave<T> = Extract<keyof T, string>;
 export type Raca = Chave<typeof RACAS>;
-export type Corpo = Chave<typeof CORPOS>;
+export type Porte = Chave<typeof CORPOS>;
 export type Parte = Chave<typeof OPCOES>;
 
 export type Aparencia = {
   raca: Raca;
-  corpo: Corpo;
+  corpo: Porte;
   pele: string;
   corDoCabelo: (typeof CORES_DE_CABELO)[number];
   corDoTecido: (typeof CORES_DE_TECIDO)[number];

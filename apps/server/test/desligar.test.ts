@@ -1,6 +1,6 @@
 import { Client } from "@colyseus/sdk";
 import { expect, it, vi } from "vitest";
-import { type EstadoDoVale, Mensagem, SALA_VALE, VERSAO_DO_PROTOCOLO } from "@arrebol/shared";
+import { decodificarCorpo, type EstadoDoVale, Mensagem, SALA_VALE, VERSAO_DO_PROTOCOLO } from "@arrebol/shared";
 import { criarServidor } from "../src/app.ts";
 import type { Banco } from "../src/banco/Banco.ts";
 import { Contas } from "../src/contas/Contas.ts";
@@ -26,10 +26,10 @@ it("desligar o servidor guarda quem está jogando e também quem caiu há pouco"
     const sala = await new Client(`http://127.0.0.1:${porta}`).joinOrCreate<EstadoDoVale>(SALA_VALE, { protocolo: VERSAO_DO_PROTOCOLO, passe });
     sala.reconnection.enabled = false;
     await vi.waitFor(() => expect(sala.state.jogadores?.get(sala.sessionId)).toBeDefined(), 3000);
-    sala.send(Mensagem.Andar, [1, ...Array.from({ length: 12 }, () => [0, 127]).flat()]);
+    sala.send(Mensagem.Andar, [1, 0, Array.from({ length: 12 }, () => [0, 127]).flat()]);
     await vi.waitFor(() => expect(sala.state.jogadores.get(sala.sessionId)?.ultimo).toBe(12), 3000);
-    const { exataX, exataY } = sala.state.jogadores.get(sala.sessionId) ?? {};
-    return { sala, conta: id, personagem: personagem.id, lugar: { x: exataX, y: exataY } };
+    const { x, y } = decodificarCorpo(sala.state.jogadores.get(sala.sessionId)?.corpo ?? "");
+    return { sala, conta: id, personagem: personagem.id, lugar: { x, y } };
   };
   const ana = await entrar("ana", "Ana");
   const beto = await entrar("beto", "Beto");

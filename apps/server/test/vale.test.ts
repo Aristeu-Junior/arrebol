@@ -72,7 +72,7 @@ describe("andar", () => {
     const [ana, beto] = [await entrar(), await entrar()];
     levar(ana, mapa.nascer.x, mapa.nascer.y);
     await vi.waitFor(() => expect(eu(ana).x).toBeCloseTo(mapa.nascer.x, 0), 3000);
-    ana.send(Mensagem.Andar, [1, ...Array.from({ length: 15 }, () => [127, 0]).flat()]);
+    ana.send(Mensagem.Andar, [1, 0, Array.from({ length: 15 }, () => [127, 0]).flat()]);
     await vi.waitFor(() => expect(eu(ana).ultimo).toBe(15), 3000);
     expect(eu(ana).x - mapa.nascer.x).toBeCloseTo(32, 0);
     await vi.waitFor(() => expect(beto.state.jogadores.get(ana.sessionId)?.x).toBe(ana.state.jogadores.get(ana.sessionId)?.x), 3000);
@@ -85,7 +85,7 @@ describe("andar", () => {
     const inicio = performance.now();
     let seq = 1;
     const relogio = setInterval(() => {
-      for (; seq < ((performance.now() - inicio) / 1000) * 60; seq += 3) ana.send(Mensagem.Andar, [seq, 0, 127, 0, 127, 0, 127]);
+      for (; seq < ((performance.now() - inicio) / 1000) * 60; seq += 3) ana.send(Mensagem.Andar, [seq, 0, [0, 127, 0, 127, 0, 127]]);
     }, 25);
     await new Promise((ok) => setTimeout(ok, 1500));
     clearInterval(relogio);
@@ -96,7 +96,7 @@ describe("andar", () => {
   it("aguenta mensagens malformadas sem cair nem mexer ninguém", async () => {
     const ana = await entrar();
     const antes = eu(ana);
-    for (const lixo of [null, "x", {}, [1], [1, 9999, 0], [1, Number.NaN, 0], { x: 5000, y: 5000 }]) ana.send(Mensagem.Andar, lixo);
+    for (const lixo of [null, "x", {}, [1], [1, 0, [9999, 0]], [1, 0, [Number.NaN, 0]], { x: 5000, y: 5000 }]) ana.send(Mensagem.Andar, lixo);
     for (const lixo of [null, 5, { a: 1 }]) {
       ana.send(Mensagem.Falar, lixo);
       ana.send(Mensagem.Vestir, lixo);

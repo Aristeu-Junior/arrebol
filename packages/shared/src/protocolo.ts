@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 3;
+export const VERSAO_DO_PROTOCOLO = 4;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -18,11 +18,13 @@ export const PESSOAS_POR_VALE = 100;
 export const Mensagem = {
   Ping: "ping",
   Pong: "pong",
-  /** Navegador pede para andar. Formato em `rede/entrada.ts`. */
+  /** Navegador pede para andar e lutar. Formato em `rede/entrada.ts`. */
   Andar: "andar",
   Vestir: "vestir",
   /** Ida: o texto. Volta: uma `Fala`. */
   Falar: "falar",
+  /** Lista de `Evento` da luta, só do que está perto. */
+  Eventos: "eventos",
   /** Recado do servidor só para uma pessoa. */
   Recado: "recado",
 } as const;
@@ -67,20 +69,38 @@ export interface JogadorNaRede {
   x: number;
   y: number;
   direcao: number;
+  vida: number;
+  /** Um bit por elemento, na ordem de `ELEMENTOS`. */
+  marcas: number;
   /** A conexão caiu, mas ainda pode voltar. */
   ausente: boolean;
   /** Último passo já aceito pelo servidor. Só o dono recebe. */
   ultimo?: number;
-  /** Posição sem arredondar, para a previsão do dono bater exatamente. */
-  exataX?: number;
-  exataY?: number;
+  /** Estado completo, sem arredondar, para a previsão do dono bater exatamente. Ver `combate/corpo.ts`. */
+  corpo?: string;
 }
+
+export interface BichoNaRede {
+  /** Posição em `TIPOS_DE_BICHO`. */
+  tipo: number;
+  x: number;
+  y: number;
+  direcao: number;
+  vida: number;
+  marcas: number;
+  /** Posição em `ESTADOS_DO_BICHO`. */
+  estado: number;
+}
+
+export const ESTADOS_DO_BICHO = ["solto", "preparando", "golpeando", "morto"] as const;
+export type EstadoDoBicho = (typeof ESTADOS_DO_BICHO)[number];
 
 export interface EstadoDoVale {
   /** Relógio do servidor, em milissegundos desde que a sala abriu. */
   tempo: number;
   pessoas: number;
   jogadores: ReadonlyMap<string, JogadorNaRede>;
+  bichos: ReadonlyMap<string, BichoNaRede>;
 }
 
 export interface Fala {

@@ -1,4 +1,6 @@
-import { andar, type Direcao, type Entrada, intencaoDe, type Mapa, olhar, PASSO, PASSOS_POR_LOTE, type Ponto } from "@arrebol/shared";
+import {
+  type Acerto, type Arma, type Corpo, corpoNovo, darPasso, type Direcao, type Entrada, type Lote, type Mapa, PASSO, PASSOS_POR_LOTE, type Ponto,
+} from "@arrebol/shared";
 
 /** Folga para relógios que não batem exatamente com o do servidor. */
 const FOLGA = 1.04;
@@ -12,39 +14,55 @@ const FILA_CHEIA = PASSOS_POR_LOTE * 3;
 const ESPERA_MAXIMA = 2;
 
 /**
- * Onde alguém está de verdade. Recebe pedidos de passo e só os cumpre conforme o
- * tempo real passa: mandar passos mais depressa não faz ninguém andar mais depressa.
+ * Como alguém está de verdade. Recebe pedidos de passo e só os cumpre conforme o
+ * tempo real passa: mandar passos mais depressa não faz ninguém andar nem bater mais depressa.
  */
 export class Andarilho {
-  posicao: Ponto;
-  direcao: Direcao = "baixo";
+  corpo: Corpo;
   /** Último passo já resolvido, cumprido ou descartado. */
   ultimo = 0;
   private recebido = 0;
-  private fila: Entrada[] = [];
+  private fila: { entrada: Entrada; tempo: number }[] = [];
   private credito = CREDITO_MAXIMO;
   private espera = 0;
 
   constructor(
     private readonly mapa: Mapa,
     inicio: Ponto,
+    arma: Arma = "nada",
   ) {
-    this.posicao = inicio;
+    this.corpo = corpoNovo(inicio, arma);
   }
 
-  receber(entradas: readonly Entrada[]) {
+  get posicao(): Ponto {
+    return { x: this.corpo.x, y: this.corpo.y };
+  }
+
+  set posicao({ x, y }: Ponto) {
+    this.corpo = { ...this.corpo, x, y };
+  }
+
+  get direcao(): Direcao {
+    return this.corpo.direcao;
+  }
+
+  set direcao(direcao: Direcao) {
+    this.corpo = { ...this.corpo, direcao };
+  }
+
+  receber({ entradas, tempo }: Lote) {
     if (this.fila.length === 0) this.espera = ESPERA_MAXIMA;
-    for (const entrada of entradas) {
-      if (entrada.seq <= this.recebido) continue;
+    entradas.forEach((entrada, i) => {
+      if (entrada.seq <= this.recebido) return;
       this.recebido = entrada.seq;
-      this.fila.push(entrada);
-    }
+      this.fila.push({ entrada, tempo: tempo - (entradas.length - 1 - i) * PASSO * 1000 });
+    });
     const sobra = this.fila.length - FILA_MAXIMA;
-    if (sobra > 0) this.ultimo = this.fila.splice(0, sobra).at(-1)?.seq ?? this.ultimo;
+    if (sobra > 0) this.ultimo = this.fila.splice(0, sobra).at(-1)?.entrada.seq ?? this.ultimo;
   }
 
-  /** Uma batida do mundo. */
-  avancar(segundos: number) {
+  /** Uma batida do mundo. `aoPassar` recebe cada passo já dado, com o relógio que a pessoa tinha nele. */
+  avancar(segundos: number, aoPassar?: (acertos: readonly Acerto[], tempo: number) => void) {
     this.credito = Math.min(CREDITO_MAXIMO, this.credito + segundos * FOLGA);
     if (this.espera > 0 && this.fila.length < PASSOS_POR_LOTE * 2) {
       this.espera -= 1;
@@ -54,13 +72,13 @@ export class Andarilho {
     const normal = Math.max(1, Math.round(segundos / PASSO));
     const extra = this.fila.length > FILA_CHEIA ? Math.ceil((this.fila.length - FILA_CHEIA) / 4) : 0;
     for (let i = 0; i < normal + extra && this.credito >= PASSO; i++) {
-      const entrada = this.fila.shift();
-      if (!entrada) return;
+      const proximo = this.fila.shift();
+      if (!proximo) return;
       this.credito -= PASSO;
-      const intencao = intencaoDe(entrada);
-      this.posicao = andar(this.mapa, this.posicao, intencao, PASSO);
-      this.direcao = olhar(intencao, this.direcao);
-      this.ultimo = entrada.seq;
+      const { corpo, acertos } = darPasso(this.mapa, this.corpo, proximo.entrada);
+      this.corpo = corpo;
+      this.ultimo = proximo.entrada.seq;
+      aoPassar?.(acertos, proximo.tempo);
     }
   }
 

@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  arredondar, codificarEntradas, Construtor, lerEntradas, Limite, limparFala, limparNome, Previsao, RelogioDoServidor, Trilha,
+  arredondar, codificarEntradas, Construtor, corpoNovo, lerEntradas, Limite, limparFala, limparNome, Previsao, RelogioDoServidor, Trilha,
 } from "../index.ts";
 
 describe("entradas", () => {
-  it("vão e voltam iguais", () => {
-    const lote = [{ seq: 7, x: 127, y: 0 }, { seq: 8, x: -90, y: 90 }];
-    expect(lerEntradas(codificarEntradas(lote))).toEqual(lote);
+  it("vão e voltam iguais, com as ações no passo certo", () => {
+    const lote = { tempo: 5021, entradas: [{ seq: 7, x: 127, y: 0 }, { seq: 8, x: -90, y: 90, acao: { qual: 4, mx: -31, my: 200, visto: 4900 } }] };
+    expect(lerEntradas(JSON.parse(JSON.stringify(codificarEntradas(lote))))).toEqual(lote);
   });
 
+  const ok = [1, 10, [1, 1]];
   it.each([
-    [null], ["1,2,3"], [[]], [[1]], [[1, 2]], [[1, 2, 3, 4]], [[0, 1, 1]], [[1, 128, 0]], [[1, 0.5, 0]], [[1, Number.NaN, 0]],
-    [[1, "1", 0]], [[-5, 1, 1]], [[1, ...new Array(200).fill(1)]], [{ length: 3 }],
+    [null], ["1,2,3"], [[]], [[1, 10]], [[1, 10, []]], [[1, 10, [1]]], [[0, 10, [1, 1]]], [[1, -1, [1, 1]]], [[1, 10, [128, 0]]], [[1, 10, [0.5, 0]]],
+    [[1, 10, [Number.NaN, 0]]], [[1, 10, ["1", 0]]], [[1, 10, new Array(200).fill(1)]], [{ length: 3 }], [[...ok, 5]], [[...ok, [0, 9, 1, 1, 1]]],
+    [[...ok, [1, 0, 1, 1, 1]]], [[...ok, [0, 0, 9999, 1, 1]]], [[...ok, [0, 0, 1, 1]]], [[...ok, [0, 0, 1, 1, null]]], [[...ok, ...new Array(50).fill([0, 0, 1, 1, 1])]],
   ])("recusa %j", (lixo) => {
     expect(lerEntradas(lixo)).toBeNull();
   });
@@ -51,23 +53,51 @@ describe("Limite", () => {
 
 describe("Previsao", () => {
   const mapa = new Construtor(20, 20).terminar("teste", { x: 0, y: 0 });
+  const em = (x: number, y: number) => corpoNovo({ x, y }, "espada");
+  const para = (x: number, y: number) => () => ({ x, y });
 
   it("obedece ao servidor quando ele discorda, sem pular na tela", () => {
-    const p = new Previsao(mapa, { x: 300, y: 300 });
-    p.avancar(0.1, () => ({ x: 1, y: 0 }));
+    const p = new Previsao(mapa, em(300, 300));
+    p.avancar(0.1, para(1, 0));
     const antes = p.naTela();
-    p.confirmar(6, { x: 290, y: 300 });
+    p.confirmar(6, { ...p.corpo, x: 290, y: 300 });
     expect(p.correcoes).toBe(1);
-    expect(p.posicao).toEqual({ x: 290, y: 300 });
+    expect(p.posicao).toMatchObject({ x: 290, y: 300 });
     expect(Math.abs(p.naTela().x - antes.x)).toBeLessThan(3);
-    p.avancar(1, () => ({ x: 0, y: 0 }));
+    p.avancar(1, para(0, 0));
     expect(p.naTela().x).toBeCloseTo(290, 0);
   });
 
   it("para de prever quando o servidor some por muito tempo", () => {
-    const p = new Previsao(mapa, { x: 50, y: 300 });
-    for (let i = 0; i < 100; i++) p.avancar(0.1, () => ({ x: 1, y: 0 }));
+    const p = new Previsao(mapa, em(50, 300));
+    for (let i = 0; i < 100; i++) p.avancar(0.1, para(1, 0));
     expect(p.posicao.x).toBeLessThan(50 + 128 * 2.1);
+  });
+
+  it("a ação sai no passo seguinte e, se ainda não puder, espera um instante por ela", () => {
+    const p = new Previsao(mapa, em(300, 300));
+    const pedir = () => p.pedirAcao({ qual: 0, mx: 50, my: 0, visto: 0 });
+    pedir();
+    expect(p.avancar(0.02, para(0, 0))[0]?.acao).toMatchObject({ qual: 0, mx: 50 });
+    p.avancar(0.3, para(0, 0));
+    // Pedido um pouco cedo: guarda e solta assim que o primeiro golpe termina.
+    pedir();
+    const depois = [...p.avancar(0.1, para(0, 0)), ...p.avancar(0.1, para(0, 0))].filter((e) => e.acao);
+    expect(depois).toHaveLength(1);
+    // Pedido cedo demais: esquece, para não sair sozinho muito depois.
+    p.avancar(0.02, para(0, 0));
+    pedir();
+    for (let i = 0; i < 10; i++) expect(p.avancar(0.1, para(0, 0)).filter((e) => e.acao)).toHaveLength(0);
+  });
+
+  it("parado e sossegado, não manda nada", () => {
+    const p = new Previsao(mapa, em(300, 300));
+    expect(p.avancar(0.2, para(0, 0))).toHaveLength(0);
+    p.pedirAcao({ qual: 4, mx: 50, my: 0, visto: 0 });
+    p.avancar(0.02, para(0, 0));
+    expect(p.avancar(0.2, para(0, 0)).length).toBeGreaterThan(8);
+    for (let i = 0; i < 40; i++) p.confirmar(1e9, p.corpo), p.avancar(0.2, para(0, 0));
+    expect(p.avancar(0.2, para(0, 0))).toHaveLength(0);
   });
 });
 

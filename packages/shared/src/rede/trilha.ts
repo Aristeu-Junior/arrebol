@@ -21,6 +21,14 @@ export class RelogioDoServidor {
     while (this.diferencas[0] && this.diferencas[0].em < agora - JANELA_MS) this.diferencas.shift();
   }
 
+  /**
+   * Que horas são no servidor, até onde dá para saber daqui: atrasado só pelo tempo da
+   * viagem. Os avisos no chão usam este relógio, para dar o maior tempo possível de reação.
+   */
+  agoraLa(agora: number): number {
+    return this.diferencas.length === 0 ? 0 : agora + Math.max(...this.diferencas.map((d) => d.valor));
+  }
+
   /** Instante do servidor que deve estar na tela agora. */
   instante(agora: number): number {
     if (this.diferencas.length === 0) return 0;

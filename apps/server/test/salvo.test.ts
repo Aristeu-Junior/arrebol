@@ -1,7 +1,7 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  APARENCIA_PADRAO, codificarAparencia, ERRO_PASSE, type EstadoDoVale, limparAparencia, Mensagem, type RespostaDaConta, SALA_VALE,
+  APARENCIA_PADRAO, codificarAparencia, decodificarCorpo, ERRO_PASSE, type EstadoDoVale, limparAparencia, Mensagem, type RespostaDaConta, SALA_VALE,
   SUBSTITUIDO, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
 import { criarServidor } from "../src/app.ts";
@@ -58,6 +58,10 @@ async function entrarNoVale(opcoes: object): Promise<Sala> {
   await vi.waitFor(() => expect(eu(sala)).toBeDefined(), 3000);
   return sala;
 }
+const onde = (sala: Sala) => {
+  const { x, y } = decodificarCorpo(eu(sala)?.corpo ?? "");
+  return { x, y };
+};
 const eu = (sala: Sala) => sala.state.jogadores?.get(sala.sessionId);
 
 async function comPersonagem() {
@@ -72,9 +76,9 @@ async function comPersonagem() {
 
 async function andar(sala: Sala, passos: number) {
   const inicio = (eu(sala)?.ultimo ?? 0) + 1;
-  sala.send(Mensagem.Andar, [inicio, ...Array.from({ length: passos }, () => [0, 127]).flat()]);
+  sala.send(Mensagem.Andar, [inicio, 0, Array.from({ length: passos }, () => [0, 127]).flat()]);
   await vi.waitFor(() => expect(eu(sala)?.ultimo).toBe(inicio + passos - 1), 3000);
-  return { x: eu(sala)?.exataX, y: eu(sala)?.exataY };
+  return onde(sala);
 }
 
 describe("rotas da conta", () => {
@@ -134,7 +138,8 @@ describe("personagem no mundo", () => {
     const { corpo } = await celular.pedir("/conta/entrar", { usuario, senha: SENHA });
     expect(corpo.conta?.personagens).toEqual([expect.objectContaining({ id, nome, nivel: 1 })]);
     const volta = await celular.jogar(id);
-    expect(eu(volta)).toMatchObject({ nome, exataX: lugar.x, exataY: lugar.y, aparencia: codificarAparencia(elfo) });
+    expect(eu(volta)).toMatchObject({ nome, aparencia: codificarAparencia(elfo) });
+    expect(onde(volta)).toEqual(lugar);
     expect((await celular.pedir("/conta")).corpo.conta?.personagens[0]).toMatchObject({ aparencia: elfo, lugar: "Vila de Pouso Alto" });
   });
 
@@ -145,7 +150,7 @@ describe("personagem no mundo", () => {
     const saiu = new Promise<number>((ok) => primeira.onLeave((codigo) => ok(codigo)));
     const segunda = await aparelho.jogar(id);
     expect(await saiu).toBe(SUBSTITUIDO);
-    expect(eu(segunda)).toMatchObject({ exataX: lugar.x, exataY: lugar.y });
+    expect(onde(segunda)).toEqual(lugar);
     await vi.waitFor(() => expect(segunda.state.pessoas).toBe(1), 3000);
   });
 

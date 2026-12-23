@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Construtor, type Entrada, PASSO, Previsao, VELOCIDADE } from "@arrebol/shared";
+import { codificarCorpo, Construtor, type Corpo, corpoNovo, decodificarCorpo, type Entrada, type Lote, PASSO, Previsao, VELOCIDADE } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 
 const mapa = new Construtor(60, 20).terminar("teste", { x: 100, y: 300 });
 const inicio = { x: 100, y: 300 };
 const BATIDA = 0.05;
-const passos = (de: number, quantos: number): Entrada[] => Array.from({ length: quantos }, (_, i) => ({ seq: de + i, x: 127, y: 0 }));
+const passos = (de: number, quantos: number): Lote => ({ tempo: 0, entradas: Array.from({ length: quantos }, (_, i) => ({ seq: de + i, x: 127, y: 0 })) });
 
 describe("Andarilho", () => {
   it("quem manda passos dez vezes mais rápido não anda mais rápido", () => {
@@ -62,33 +62,38 @@ describe("Andarilho", () => {
     expect(Math.min(...andado.slice(comeco))).toBeGreaterThan(VELOCIDADE * PASSO * 2);
   });
 
-  it("navegador e servidor chegam ao mesmo lugar sem nenhuma correção, com 150 ms de atraso", () => {
-    const servidor = new Andarilho(mapa, inicio);
-    const previsao = new Previsao(mapa, inicio);
-    const ida: { em: number; lote: Entrada[] }[] = [];
-    const volta: { em: number; ultimo: number; x: number; y: number }[] = [];
-    let lote: Entrada[] = [];
-    for (let ms = 0; ms < 12_000; ms += 10) {
-      const angulo = Math.floor(ms / 700) * 1.9;
-      const parado = ms > 11_000 || Math.floor(ms / 1000) % 4 === 3;
-      lote.push(...previsao.avancar(0.01, () => (parado ? { x: 0, y: 0 } : { x: Math.cos(angulo), y: Math.sin(angulo) })));
-      if (ms % 50 === 0 && lote.length) {
-        ida.push({ em: ms + 60 + ((ms * 7) % 30), lote });
-        lote = [];
+  it("andando, batendo, investindo e esquivando, navegador e servidor nunca discordam, com 150 ms de atraso", () => {
+    for (const arma of ["espada", "arco", "cajado", "maca"] as const) {
+      const servidor = new Andarilho(mapa, { x: 900, y: 300 }, arma);
+      const previsao = new Previsao(mapa, corpoNovo({ x: 900, y: 300 }, arma));
+      const golpes = { la: 0, ca: 0 };
+      previsao.aoAgir = () => (golpes.ca += 1);
+      const ida: { em: number; lote: Lote }[] = [];
+      const volta: { em: number; ultimo: number; corpo: Corpo }[] = [];
+      let lote: Entrada[] = [];
+      for (let ms = 0; ms < 20_000; ms += 10) {
+        const angulo = Math.floor(ms / 700) * 1.9;
+        const parado = ms > 14_000 || Math.floor(ms / 1000) % 4 === 3;
+        if (ms % 230 === 0 && ms < 13_000) previsao.pedirAcao({ qual: (ms / 230) % 5, mx: Math.cos(ms) * 90, my: Math.sin(ms) * 90, visto: ms });
+        lote.push(...previsao.avancar(0.01, () => (parado ? { x: 0, y: 0 } : { x: Math.cos(angulo), y: Math.sin(angulo) })));
+        if (ms % 50 === 0 && lote.length) {
+          ida.push({ em: ms + 60 + ((ms * 7) % 30), lote: { entradas: lote, tempo: ms } });
+          lote = [];
+        }
+        while (ida[0] && ida[0].em <= ms) servidor.receber(ida.shift()?.lote ?? { entradas: [], tempo: 0 });
+        if (ms % 50 === 0) {
+          servidor.avancar(BATIDA, (acertos) => (golpes.la += acertos.length));
+          volta.push({ em: ms + 75, ultimo: servidor.ultimo, corpo: decodificarCorpo(codificarCorpo(servidor.corpo)) });
+        }
+        while (volta[0] && volta[0].em <= ms) {
+          const r = volta.shift();
+          if (r) previsao.confirmar(r.ultimo, r.corpo);
+        }
       }
-      while (ida[0] && ida[0].em <= ms) servidor.receber(ida.shift()?.lote ?? []);
-      if (ms % 50 === 0) {
-        servidor.avancar(BATIDA);
-        volta.push({ em: ms + 75, ultimo: servidor.ultimo, ...servidor.posicao });
-      }
-      while (volta[0] && volta[0].em <= ms) {
-        const r = volta.shift();
-        if (r) previsao.confirmar(r.ultimo, { x: r.x, y: r.y });
-      }
+      expect(previsao.correcoes, arma).toBe(0);
+      expect(golpes.la, arma).toBe(golpes.ca);
+      expect(golpes.la, arma).toBeGreaterThan(30);
+      expect({ x: previsao.corpo.x, y: previsao.corpo.y }, arma).toEqual({ x: servidor.corpo.x, y: servidor.corpo.y });
     }
-    expect(previsao.correcoes).toBe(0);
-    expect(previsao.aguardando).toBe(0);
-    expect(previsao.posicao.x).toBeCloseTo(servidor.posicao.x, 6);
-    expect(previsao.posicao.y).toBeCloseTo(servidor.posicao.y, 6);
   });
 });

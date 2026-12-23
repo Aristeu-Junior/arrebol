@@ -1,6 +1,7 @@
+import { type Acerto, type Corpo, darPasso, inquieto, podeAgir } from "../combate/corpo.ts";
 import type { Mapa } from "../mundo/mapa.ts";
-import { andar, type Direcao, olhar, type Ponto } from "../mundo/movimento.ts";
-import { arredondar, type Entrada, intencaoDe, PASSO } from "./entrada.ts";
+import type { Direcao, Ponto } from "../mundo/movimento.ts";
+import { type Acao, arredondar, arredondarAcao, type Entrada, PASSO } from "./entrada.ts";
 
 /** As duas contas são idênticas; qualquer diferença maior que esta, em pixels, é discordância de verdade. */
 const TOLERANCIA = 0.01;
@@ -10,37 +11,52 @@ const SALTO = 96;
 const SUAVIZACAO = 0.12;
 /** Dois segundos sem resposta: não adianta prever mais. */
 const MAXIMO_PENDENTE = 120;
+/** Passos em que um botão apertado cedo demais ainda vale. */
+const PACIENCIA = 14;
 
 /**
  * Faz o próprio personagem responder na hora, sem esperar o servidor. Cada passo é
  * guardado até o servidor confirmar; se ele discordar, os passos que faltam são
- * refeitos a partir da posição dele.
+ * refeitos a partir do que ele disse.
  */
 export class Previsao {
-  posicao: Ponto;
-  direcao: Direcao;
-  /** Quantas vezes o servidor discordou. Em jogo normal fica em zero. */
+  corpo: Corpo;
+  /** Quantas vezes o servidor discordou. Só acontece quando algo de fora mexe na pessoa, como um empurrão. */
   correcoes = 0;
   /** O último passo teve direção, e não foi só espera. */
   andando = false;
+  /** Chamado na hora em que um golpe próprio começa ou acerta, sem esperar o servidor. */
+  aoAgir: (acerto: Acerto) => void = () => undefined;
   private anterior: Ponto;
   private pendentes: Entrada[] = [];
   private seq = 0;
   private sobra = 0;
   private desvio: Ponto = { x: 0, y: 0 };
+  private pedido: (Acao & { passos: number }) | null = null;
 
   constructor(
     private readonly mapa: Mapa,
-    inicio: Ponto,
-    direcao: Direcao = "baixo",
+    inicio: Corpo,
   ) {
-    this.posicao = inicio;
+    this.corpo = inicio;
     this.anterior = inicio;
-    this.direcao = direcao;
+  }
+
+  get posicao(): Ponto {
+    return this.corpo;
+  }
+
+  get direcao(): Direcao {
+    return this.corpo.direcao;
   }
 
   get aguardando(): number {
     return this.pendentes.length;
+  }
+
+  /** Guarda o botão apertado. Ele vale assim que o corpo puder, ou é esquecido logo depois. */
+  pedirAcao(acao: Acao) {
+    this.pedido = { ...arredondarAcao(acao), passos: PACIENCIA };
   }
 
   /** Avança o tempo e devolve os passos novos, para mandar ao servidor. */
@@ -50,14 +66,16 @@ export class Previsao {
     this.sobra += Math.min(segundos, 0.25);
     while (this.sobra >= PASSO) {
       this.sobra -= PASSO;
-      this.anterior = this.posicao;
+      this.anterior = this.corpo;
       const { x, y } = arredondar(intencao());
-      this.andando = x !== 0 || y !== 0;
-      if (!this.andando || this.pendentes.length >= MAXIMO_PENDENTE) continue;
+      this.andando = this.corpo.vivo && (x !== 0 || y !== 0);
+      const acao = this.acaoDoPasso();
+      if (this.pendentes.length >= MAXIMO_PENDENTE || !(this.andando || acao || inquieto(this.corpo))) continue;
       this.seq += 1;
-      const entrada = { seq: this.seq, x, y };
-      this.posicao = andar(this.mapa, this.posicao, intencaoDe(entrada), PASSO);
-      this.direcao = olhar(intencaoDe(entrada), this.direcao);
+      const entrada: Entrada = { seq: this.seq, x, y, ...(acao ? { acao } : {}) };
+      const { corpo, acertos } = darPasso(this.mapa, this.corpo, entrada);
+      this.corpo = corpo;
+      for (const acerto of acertos) this.aoAgir(acerto);
       this.pendentes.push(entrada);
       novos.push(entrada);
     }
@@ -66,23 +84,34 @@ export class Previsao {
     return novos;
   }
 
-  /** O servidor respondeu: "até o passo `ultimo`, você está aqui". */
-  confirmar(ultimo: number, doServidor: Ponto) {
+  private acaoDoPasso(): Acao | null {
+    if (!this.pedido) return null;
+    const { passos, ...acao } = this.pedido;
+    if (podeAgir(this.corpo, acao.qual)) {
+      this.pedido = null;
+      return acao;
+    }
+    this.pedido = passos > 1 ? { ...acao, passos: passos - 1 } : null;
+    return null;
+  }
+
+  /** O servidor respondeu: "até o passo `ultimo`, você está assim". */
+  confirmar(ultimo: number, doServidor: Corpo) {
     this.pendentes = this.pendentes.filter((entrada) => entrada.seq > ultimo);
     this.seq = Math.max(this.seq, ultimo);
-    let certa = doServidor;
-    for (const entrada of this.pendentes) certa = andar(this.mapa, certa, intencaoDe(entrada), PASSO);
-    const erro = { x: this.posicao.x - certa.x, y: this.posicao.y - certa.y };
+    let certo = doServidor;
+    for (const entrada of this.pendentes) certo = darPasso(this.mapa, certo, entrada).corpo;
+    const erro = { x: this.corpo.x - certo.x, y: this.corpo.y - certo.y };
+    this.corpo = certo;
     const tamanho = Math.sqrt(erro.x * erro.x + erro.y * erro.y);
     if (tamanho <= TOLERANCIA) return;
     this.correcoes += 1;
-    this.posicao = certa;
-    this.anterior = certa;
+    this.anterior = certo;
     this.desvio = tamanho > SALTO ? { x: 0, y: 0 } : { x: this.desvio.x + erro.x, y: this.desvio.y + erro.y };
   }
 
   /** Depois de uma queda de conexão, os passos sem resposta se perderam. */
-  recomecar(ultimo: number, doServidor: Ponto) {
+  recomecar(ultimo: number, doServidor: Corpo) {
     this.pendentes = [];
     this.confirmar(ultimo, doServidor);
   }
@@ -91,8 +120,8 @@ export class Previsao {
   naTela(): Ponto {
     const t = this.sobra / PASSO;
     return {
-      x: this.anterior.x + (this.posicao.x - this.anterior.x) * t + this.desvio.x,
-      y: this.anterior.y + (this.posicao.y - this.anterior.y) * t + this.desvio.y,
+      x: this.anterior.x + (this.corpo.x - this.anterior.x) * t + this.desvio.x,
+      y: this.anterior.y + (this.corpo.y - this.anterior.y) * t + this.desvio.y,
     };
   }
 }
