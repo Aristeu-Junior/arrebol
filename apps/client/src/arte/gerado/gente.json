@@ -1,0 +1,932 @@
+{
+ "sombra": {
+  "m": [
+   {
+    "z": 0,
+    "arquivo": "sombra-0.png",
+    "celula": 64
+   }
+  ],
+  "f": [
+   {
+    "z": 0,
+    "arquivo": "sombra-0.png",
+    "celula": 64
+   }
+  ]
+ },
+ "corpo": {
+  "m": [
+   {
+    "z": 10,
+    "arquivo": "corpo-10-m.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ],
+  "f": [
+   {
+    "z": 10,
+    "arquivo": "corpo-10-f.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ]
+ },
+ "cabeca-humana": {
+  "m": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-humana-100-m.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ],
+  "f": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-humana-100-f.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ]
+ },
+ "cabeca-orc": {
+  "m": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-orc-100-m.png",
+    "celula": 64,
+    "material": "pele",
+    "base": "green"
+   }
+  ],
+  "f": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-orc-100-f.png",
+    "celula": 64,
+    "material": "pele",
+    "base": "green"
+   }
+  ]
+ },
+ "cabeca-draconica": {
+  "m": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-draconica-100-m.png",
+    "celula": 64,
+    "material": "pele",
+    "base": "green"
+   }
+  ],
+  "f": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-draconica-100-f.png",
+    "celula": 64,
+    "material": "pele",
+    "base": "green"
+   }
+  ]
+ },
+ "orelhas-de-elfo": {
+  "m": [
+   {
+    "z": 126,
+    "arquivo": "orelhas-de-elfo-126.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ],
+  "f": [
+   {
+    "z": 126,
+    "arquivo": "orelhas-de-elfo-126.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ]
+ },
+ "cauda": {
+  "m": [
+   {
+    "z": 85,
+    "arquivo": "cauda-85.png",
+    "celula": 64,
+    "material": "pele"
+   },
+   {
+    "z": 5,
+    "arquivo": "cauda-5.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ],
+  "f": [
+   {
+    "z": 85,
+    "arquivo": "cauda-85.png",
+    "celula": 64,
+    "material": "pele"
+   },
+   {
+    "z": 5,
+    "arquivo": "cauda-5.png",
+    "celula": 64,
+    "material": "pele"
+   }
+  ]
+ },
+ "cabelo-partido": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-partido-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-partido-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-revolto": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-revolto-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-revolto-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-longo": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-longo-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-longo-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-tranca": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-tranca-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   },
+   {
+    "z": 9,
+    "arquivo": "cabelo-tranca-9.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-tranca-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   },
+   {
+    "z": 9,
+    "arquivo": "cabelo-tranca-9.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-princesa": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-princesa-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   },
+   {
+    "z": 9,
+    "arquivo": "cabelo-princesa-9.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-princesa-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   },
+   {
+    "z": 9,
+    "arquivo": "cabelo-princesa-9.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-pajem": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-pajem-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-pajem-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-cacheado": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-cacheado-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-cacheado-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-espetado": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-espetado-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-espetado-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabelo-raspado": {
+  "m": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-raspado-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 120,
+    "arquivo": "cabelo-raspado-120.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "barba-aparada": {
+  "m": [
+   {
+    "z": 110,
+    "arquivo": "barba-aparada-110.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 110,
+    "arquivo": "barba-aparada-110.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "barba-media": {
+  "m": [
+   {
+    "z": 110,
+    "arquivo": "barba-media-110.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 110,
+    "arquivo": "barba-media-110.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "barba-longa": {
+  "m": [
+   {
+    "z": 110,
+    "arquivo": "barba-longa-110-m.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 110,
+    "arquivo": "barba-longa-110-f.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "barba-bigode": {
+  "m": [
+   {
+    "z": 111,
+    "arquivo": "barba-bigode-111.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ],
+  "f": [
+   {
+    "z": 111,
+    "arquivo": "barba-bigode-111.png",
+    "celula": 64,
+    "material": "cabelo"
+   }
+  ]
+ },
+ "cabeca-capuz": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-capuz-130.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-capuz-130.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ]
+ },
+ "cabeca-elmo": {
+  "m": [
+   {
+    "z": 135,
+    "arquivo": "cabeca-elmo-135.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 135,
+    "arquivo": "cabeca-elmo-135.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "cabeca-elmo-fechado": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-elmo-fechado-130-m.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-elmo-fechado-130-f.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "cabeca-elmo-de-chifres": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-elmo-de-chifres-130.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-elmo-de-chifres-130.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "cabeca-chapeu-de-mago": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-chapeu-de-mago-130.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-chapeu-de-mago-130.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ]
+ },
+ "tronco-camisa": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-camisa-35-m.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-camisa-35-f.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ]
+ },
+ "tronco-couro": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-couro-35-m.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-couro-60-m.png",
+    "celula": 64,
+    "material": "couro"
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-couro-35-f.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-couro-60-f.png",
+    "celula": 64,
+    "material": "couro"
+   }
+  ]
+ },
+ "tronco-malha": {
+  "m": [
+   {
+    "z": 50,
+    "arquivo": "tronco-malha-50-m.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 50,
+    "arquivo": "tronco-malha-50-f.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "tronco-placas": {
+  "m": [
+   {
+    "z": 60,
+    "arquivo": "tronco-placas-60-m.png",
+    "celula": 64,
+    "material": "metal"
+   },
+   {
+    "z": 61,
+    "arquivo": "tronco-placas-61-m.png",
+    "celula": 64,
+    "material": "metal"
+   },
+   {
+    "z": 70,
+    "arquivo": "tronco-placas-70-m.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 60,
+    "arquivo": "tronco-placas-60-f.png",
+    "celula": 64,
+    "material": "metal"
+   },
+   {
+    "z": 61,
+    "arquivo": "tronco-placas-61-f.png",
+    "celula": 64,
+    "material": "metal"
+   },
+   {
+    "z": 70,
+    "arquivo": "tronco-placas-70-f.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "pernas-calca": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-calca-20-m.png",
+    "celula": 64,
+    "material": "tecido-escuro"
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-calca-20-f.png",
+    "celula": 64,
+    "material": "tecido-escuro"
+   }
+  ]
+ },
+ "pernas-saia": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-saia-20-m.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-saia-20-f.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ]
+ },
+ "pernas-grevas": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-grevas-20-m.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-grevas-20-f.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "pes-botas": {
+  "m": [
+   {
+    "z": 25,
+    "arquivo": "pes-botas-25-m.png",
+    "celula": 64,
+    "material": "couro"
+   }
+  ],
+  "f": [
+   {
+    "z": 25,
+    "arquivo": "pes-botas-25-f.png",
+    "celula": 64,
+    "material": "couro"
+   }
+  ]
+ },
+ "pes-placas": {
+  "m": [
+   {
+    "z": 15,
+    "arquivo": "pes-placas-15-m.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 15,
+    "arquivo": "pes-placas-15-f.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ },
+ "capa-lisa": {
+  "m": [
+   {
+    "z": 85,
+    "arquivo": "capa-lisa-85.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 5,
+    "arquivo": "capa-lisa-5.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ],
+  "f": [
+   {
+    "z": 85,
+    "arquivo": "capa-lisa-85.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 5,
+    "arquivo": "capa-lisa-5.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ]
+ },
+ "capa-rasgada": {
+  "m": [
+   {
+    "z": 85,
+    "arquivo": "capa-rasgada-85.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 5,
+    "arquivo": "capa-rasgada-5.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ],
+  "f": [
+   {
+    "z": 85,
+    "arquivo": "capa-rasgada-85.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 5,
+    "arquivo": "capa-rasgada-5.png",
+    "celula": 64,
+    "material": "tecido"
+   }
+  ]
+ },
+ "arma-espada": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-espada-140.png",
+    "celula": 64
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-espada-9.png",
+    "celula": 64
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-espada-140.png",
+    "celula": 64
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-espada-9.png",
+    "celula": 64
+   }
+  ]
+ },
+ "arma-cimitarra": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-cimitarra-140.png",
+    "celula": 128
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cimitarra-9.png",
+    "celula": 128
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-cimitarra-140.png",
+    "celula": 128
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cimitarra-9.png",
+    "celula": 128
+   }
+  ]
+ },
+ "arma-cajado": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-cajado-140.png",
+    "celula": 64
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cajado-9.png",
+    "celula": 64
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-cajado-140.png",
+    "celula": 64
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cajado-9.png",
+    "celula": 64
+   }
+  ]
+ },
+ "arma-arco": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-arco-140.png",
+    "celula": 128
+   },
+   {
+    "z": 4,
+    "arquivo": "arma-arco-4.png",
+    "celula": 128
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-arco-140.png",
+    "celula": 128
+   },
+   {
+    "z": 4,
+    "arquivo": "arma-arco-4.png",
+    "celula": 128
+   }
+  ]
+ },
+ "arma-maca": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-maca-140.png",
+    "celula": 64
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-maca-9.png",
+    "celula": 64
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-maca-140.png",
+    "celula": 64
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-maca-9.png",
+    "celula": 64
+   }
+  ]
+ },
+ "escudo": {
+  "m": [
+   {
+    "z": 111,
+    "arquivo": "escudo-111.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 115,
+    "arquivo": "escudo-115.png",
+    "celula": 64,
+    "material": "metal"
+   },
+   {
+    "z": 3,
+    "arquivo": "escudo-3.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 6,
+    "arquivo": "escudo-6.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ],
+  "f": [
+   {
+    "z": 111,
+    "arquivo": "escudo-111.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 115,
+    "arquivo": "escudo-115.png",
+    "celula": 64,
+    "material": "metal"
+   },
+   {
+    "z": 3,
+    "arquivo": "escudo-3.png",
+    "celula": 64,
+    "material": "tecido"
+   },
+   {
+    "z": 6,
+    "arquivo": "escudo-6.png",
+    "celula": 64,
+    "material": "metal"
+   }
+  ]
+ }
+}

@@ -1,0 +1,868 @@
+:root {
+  --noite: #17112b;
+  --placa: #241a3d;
+  --borda: #5b3a6b;
+  --brilho: #ffd08a;
+  --texto: #ffeccf;
+  --quieto: #cbb0c4;
+  --bom: #8fe388;
+  --espera: #ffb454;
+  --ruim: #ff7a6b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--noite);
+  color: var(--texto);
+  font-family: "Jersey 15", ui-monospace, monospace;
+  -webkit-font-smoothing: none;
+}
+
+#jogo {
+  position: fixed;
+  inset: 0;
+}
+
+#jogo canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.tela {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 16px max(20px, env(safe-area-inset-bottom));
+}
+
+.placa {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: min(330px, 100%);
+  max-width: 100%;
+  padding: 12px 20px 12px 18px;
+  background: var(--placa);
+  /* Cantos recortados em degrau, como uma janela de jogo antigo. */
+  box-shadow:
+    0 -4px 0 0 var(--borda),
+    0 4px 0 0 var(--borda),
+    -4px 0 0 0 var(--borda),
+    4px 0 0 0 var(--borda),
+    0 8px 0 0 var(--noite),
+    inset 0 4px 0 0 #35264f;
+}
+
+.placa p,
+.andamento {
+  margin: 0;
+}
+
+.placa-titulo {
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.placa-detalhe {
+  font-size: 20px;
+  line-height: 1.2;
+  color: var(--quieto);
+  font-variant-numeric: tabular-nums;
+}
+
+.brasa {
+  --cor: var(--espera);
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--cor);
+  box-shadow:
+    0 -4px 0 -2px var(--cor),
+    0 4px 0 -2px var(--cor),
+    -4px 0 0 -2px var(--cor),
+    4px 0 0 -2px var(--cor);
+  animation: pulsar 1.2s steps(2, jump-none) infinite;
+}
+
+[data-situacao="online"] .brasa {
+  --cor: var(--bom);
+  animation: none;
+}
+
+[data-situacao="fora"] .brasa {
+  --cor: var(--ruim);
+}
+
+.placa button {
+  padding: 8px 14px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.placa button:hover {
+  background: #fff0cf;
+}
+
+.placa button:focus-visible {
+  outline: 4px solid var(--texto);
+  outline-offset: 4px;
+}
+
+.andamento {
+  font-size: 19px;
+  color: var(--quieto);
+  text-align: center;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes pulsar {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brasa {
+    animation: none;
+  }
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.entrar {
+  padding: 10px 28px 12px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  font-size: 28px;
+  line-height: 1.1;
+  box-shadow:
+    0 -4px 0 0 var(--noite),
+    0 4px 0 0 var(--noite),
+    -4px 0 0 0 var(--noite),
+    4px 0 0 0 var(--noite),
+    inset 0 -4px 0 0 #e08a4a;
+}
+
+.entrar:hover:enabled {
+  background: #fff0cf;
+}
+
+.entrar:active:enabled {
+  transform: translateY(2px);
+}
+
+.entrar:disabled {
+  cursor: progress;
+  background: #c9a184;
+}
+
+.chegada {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* Caixas de texto e botões sem destaque, iguais no jogo todo. */
+:is(.conversa, .formulario) input:not([type="checkbox"]) {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--noite);
+  color: var(--texto);
+  font: inherit;
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.conversa input::placeholder {
+  color: var(--quieto);
+  opacity: 1;
+}
+
+:is(.conversa, .formulario) input:not([type="checkbox"]):focus {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--brilho);
+}
+
+.simples,
+.perigo {
+  padding: 8px 18px 10px;
+  border: 0;
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.simples:hover {
+  background: #4a3264;
+  color: var(--brilho);
+}
+
+.perigo {
+  background: var(--ruim);
+  color: var(--noite);
+  box-shadow: 0 0 0 4px var(--noite);
+}
+
+.discreto {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--quieto);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.discreto:hover {
+  color: var(--brilho);
+}
+
+.chegada .simples {
+  font-size: 24px;
+}
+
+:is(.entrar, .simples, .perigo, .discreto, .conversa button, .botoes button, .painel button, .aviso button, .painel a):focus-visible {
+  outline: 4px solid var(--texto);
+  outline-offset: 3px;
+}
+
+/* A camada do mundo deixa os cliques passarem para o jogo; só os menus os seguram. */
+.mundo {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.mundo > * {
+  pointer-events: auto;
+}
+
+.canto {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.onde {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 12px 7px;
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.onde strong {
+  font-weight: 400;
+}
+
+.onde span {
+  color: var(--quieto);
+  font-variant-numeric: tabular-nums;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.botoes button,
+.trajes button,
+.fechar {
+  padding: 6px 12px 7px;
+  border: 0;
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.botoes button:hover,
+.trajes button:hover,
+.fechar:hover,
+.botoes button[aria-pressed="true"] {
+  background: #4a3264;
+  color: var(--brilho);
+}
+
+.conversa {
+  position: absolute;
+  left: 16px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(380px, calc(100% - 32px));
+}
+
+.conversa[data-aberta="false"] {
+  pointer-events: none;
+}
+
+.conversa ol {
+  margin: 0;
+  padding: 0;
+  max-height: 34vh;
+  overflow: hidden;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.conversa[data-aberta="true"] ol {
+  padding: 8px 12px;
+  overflow-y: auto;
+  background: #241a3de6;
+  box-shadow: 0 0 0 4px var(--borda);
+  scrollbar-color: var(--borda) transparent;
+}
+
+.conversa li {
+  text-shadow:
+    0 2px 0 var(--noite),
+    2px 0 0 var(--noite),
+    -2px 0 0 var(--noite),
+    0 -2px 0 var(--noite);
+}
+
+.conversa strong {
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.conversa [data-tipo="minha"] strong {
+  color: var(--bom);
+}
+
+.conversa [data-tipo="recado"] {
+  color: var(--quieto);
+}
+
+.conversa form {
+  display: flex;
+  gap: 12px;
+}
+
+.conversa input {
+  flex: 1;
+  padding: 7px 12px 8px;
+}
+
+.conversa button {
+  padding: 6px 14px 7px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  box-shadow: 0 0 0 4px var(--noite);
+}
+
+.letreiro {
+  position: absolute;
+  top: 88px;
+  left: 50%;
+  margin: 0;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  font-size: 40px;
+  line-height: 1.1;
+  color: var(--brilho);
+  text-shadow:
+    0 4px 0 var(--noite),
+    4px 0 0 var(--noite),
+    -4px 0 0 var(--noite),
+    0 -4px 0 var(--noite);
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.6s steps(5);
+}
+
+.letreiro[data-visivel="false"] {
+  opacity: 0;
+}
+
+.dica,
+.aviso {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+  text-align: center;
+}
+
+.mundo .dica,
+.mundo .aviso {
+  position: absolute;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  transform: translateX(-50%);
+}
+
+.dica {
+  pointer-events: none;
+}
+
+.aviso {
+  box-shadow: 0 0 0 4px var(--ruim);
+}
+
+.aviso button {
+  margin-left: 12px;
+  padding: 2px 10px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+}
+
+.so-com-toque {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .so-com-toque {
+    display: inline;
+  }
+  .so-com-mouse {
+    display: none;
+  }
+}
+
+.painel {
+  position: absolute;
+  top: 72px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  width: 348px;
+  max-height: calc(100% - 92px);
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+}
+
+.painel-largo {
+  width: 460px;
+}
+
+.painel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #35264f;
+}
+
+.painel h2,
+.painel h3 {
+  margin: 0;
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.painel h2 {
+  font-size: 26px;
+}
+
+.painel h3 {
+  margin-top: 16px;
+  font-size: 22px;
+}
+
+.fechar {
+  padding: 3px 10px 4px;
+}
+
+.painel-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  scrollbar-color: var(--borda) transparent;
+}
+
+.painel hr {
+  width: 100%;
+  height: 4px;
+  margin: 4px 0;
+  border: 0;
+  background: #35264f;
+}
+
+.texto p {
+  margin: 4px 0 0;
+}
+
+.texto ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.texto a {
+  color: var(--brilho);
+}
+
+.retrato {
+  position: relative;
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(ellipse 50% 14% at 50% 90%, #5b3a6b 98%, transparent) #35264f;
+}
+
+.retrato canvas {
+  display: block;
+  width: 216px;
+  height: 216px;
+  image-rendering: pixelated;
+}
+
+.retrato span {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  color: var(--quieto);
+}
+
+.trajes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 4px 4px 6px;
+}
+
+.trajes button {
+  padding: 4px 2px 5px;
+}
+
+.escolha {
+  display: grid;
+  grid-template-columns: 76px 36px 1fr 36px;
+  align-items: center;
+  text-align: center;
+}
+
+.escolha-rotulo {
+  text-align: left;
+  color: var(--quieto);
+}
+
+.escolha button {
+  height: 34px;
+  border: 0;
+  background: #35264f;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.escolha button:hover {
+  background: var(--borda);
+  color: var(--brilho);
+}
+
+.cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cores legend {
+  padding: 0 0 6px;
+  color: var(--quieto);
+}
+
+.amostra {
+  width: 34px;
+  height: 34px;
+  border: 4px solid var(--noite);
+}
+
+.amostra[aria-pressed="true"] {
+  border-color: var(--texto);
+}
+
+/* Quando não cabem lado a lado, a conversa sobe para não ficar embaixo do recado. */
+@media (max-width: 1420px) {
+  .mundo:has(> .dica, > .aviso) .conversa {
+    bottom: 96px;
+  }
+}
+
+/* Janelas da tela inicial. */
+.porta {
+  inset: 0;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.porta:not([open]) {
+  display: none;
+}
+
+.porta::backdrop {
+  background: #17112bb8;
+}
+
+.porta p {
+  margin: 0;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formulario label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formulario input:not([type="checkbox"]) {
+  margin: 0 4px;
+  padding: 8px 12px 9px;
+  font-size: 22px;
+}
+
+.formulario small,
+.nota {
+  font-size: 18px;
+  color: var(--quieto);
+}
+
+.formulario .marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.marcar input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--brilho);
+}
+
+.porta .entrar {
+  align-self: center;
+  font-size: 24px;
+}
+
+.abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 4px 8px;
+}
+
+.abas button {
+  padding: 6px 8px 8px;
+  border: 0;
+  background: #35264f;
+}
+
+.abas button[aria-pressed="true"] {
+  background: #4a3264;
+  color: var(--brilho);
+  box-shadow: 0 4px 0 0 var(--brilho);
+}
+
+.falha {
+  padding: 8px 12px;
+  background: #4a1f36;
+  box-shadow: 0 0 0 4px var(--ruim);
+}
+
+.formulario .falha {
+  margin: 0 4px;
+}
+
+.codigo {
+  padding: 14px 8px;
+  background: var(--noite);
+  color: var(--brilho);
+  font-size: clamp(20px, 6.4vw, 28px);
+  text-align: center;
+  user-select: all;
+}
+
+.lado-a-lado {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  margin: 6px 0;
+}
+
+.cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartoes li {
+  background: #35264f;
+}
+
+.cartao {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 0;
+}
+
+.cartao > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cartao strong {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--brilho);
+  overflow-wrap: anywhere;
+}
+
+.cartao span {
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--quieto);
+}
+
+.cartao .cartao-botoes {
+  align-items: center;
+  gap: 6px;
+}
+
+.cartao .entrar {
+  padding: 4px 16px 7px;
+  font-size: 22px;
+}
+
+.miniatura {
+  /* 1,5 não seria inteiro: a figura de 64 aparece no tamanho 1 com o excesso cortado ou no 2. */
+  width: 128px;
+  height: 128px;
+  margin: -36px -24px -12px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.confirmar {
+  padding: 12px;
+}
+
+.da-conta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.da-conta span {
+  flex-basis: 100%;
+  color: var(--quieto);
+}
+
+/* Fica à vista enquanto as escolhas rolam por trás. */
+.pe-fixo {
+  position: sticky;
+  bottom: -18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 -16px -18px;
+  padding: 14px 16px 18px;
+  background: var(--placa);
+  box-shadow:
+    0 -4px 0 0 #35264f,
+    0 18px 0 0 var(--placa);
+}
+
+.painel-corpo > .simples {
+  margin: 4px;
+}
+
+.criacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .mundo:has(> .dica, > .aviso) .conversa {
+    bottom: 120px;
+  }
+  .onde {
+    font-size: 18px;
+  }
+  .latencia {
+    display: none;
+  }
+  .conversa[data-aberta="true"] {
+    z-index: 1;
+  }
+  .letreiro {
+    top: 124px;
+    font-size: 32px;
+  }
+  .painel:not(.porta) {
+    top: auto;
+    bottom: 0;
+    left: 4px;
+    right: 4px;
+    width: auto;
+    max-height: 56%;
+  }
+}
