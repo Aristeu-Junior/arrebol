@@ -40,6 +40,7 @@ export interface EstadoDoJogo {
   lugar: string | null;
   bloco: { x: number; y: number };
   jaAndou: boolean;
+  jaLutou: boolean;
   erro: string | null;
 }
 
@@ -56,6 +57,7 @@ export const jogo = criarLoja<EstadoDoJogo>({
   lugar: null,
   bloco: { x: 0, y: 0 },
   jaAndou: false,
+  jaLutou: false,
   erro: null,
 });
 

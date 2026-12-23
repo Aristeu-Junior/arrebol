@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { sons } from "../arte/som.ts";
 import { type EstadoDoJogo, jogo } from "../jogo/estado.ts";
 import type { ConexaoDoPortal } from "../rede/portal.ts";
 import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
 import { Espelho } from "./Espelho.tsx";
+import { Luta } from "./Luta.tsx";
 
 const TEMPO_DO_LETREIRO = 2800;
 
@@ -33,14 +35,16 @@ function Companhia({ portal, pessoas }: { portal: ConexaoDoPortal; pessoas: numb
   );
 }
 
-export function NoMundo({ estado, portal, aoSair, aoFalar }: {
+export function NoMundo({ estado, portal, aoSair, aoFalar, aoAgir }: {
   estado: EstadoDoJogo;
   portal: ConexaoDoPortal;
   aoSair: () => void;
   aoFalar: (texto: string) => void;
+  aoAgir: (qual: number) => void;
 }) {
-  const { painel, lugar, bloco, jaAndou, aparencia, erro, conversa, pessoas, voltando } = estado;
+  const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando } = estado;
   const [falando, setFalando] = useState(false);
+  const [comSom, setComSom] = useState(sons.ligado);
   const alternar = (qual: EstadoDoJogo["painel"]) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
   const fechar = () => jogo.mudar({ painel: "nenhum" });
 
@@ -56,8 +60,16 @@ export function NoMundo({ estado, portal, aoSair, aoFalar }: {
       if (evento.key === "Escape") jogo.mudar({ painel: "nenhum" });
       if (evento.key.toLowerCase() === "c") jogo.mudar({ painel: jogo.ler().painel === "espelho" ? "nenhum" : "espelho" });
     };
+    // Um menu clicado com o mouse ficaria com o foco, e a barra de espaço o apertaria de novo no meio da luta.
+    const aoClicar = (evento: MouseEvent) => {
+      if (evento.detail > 0 && evento.target instanceof Element) evento.target.closest("button")?.blur();
+    };
     window.addEventListener("keydown", aoApertar);
-    return () => window.removeEventListener("keydown", aoApertar);
+    window.addEventListener("click", aoClicar);
+    return () => {
+      window.removeEventListener("keydown", aoApertar);
+      window.removeEventListener("click", aoClicar);
+    };
   }, []);
 
   return (
@@ -77,6 +89,9 @@ export function NoMundo({ estado, portal, aoSair, aoFalar }: {
           <button type="button" aria-pressed={painel === "espelho"} onClick={() => alternar("espelho")}>
             Aparência
           </button>
+          <button type="button" aria-pressed={comSom} aria-label="Som" onClick={() => setComSom(sons.alternar())}>
+            {comSom ? "Som" : "Mudo"}
+          </button>
           <button type="button" aria-pressed={painel === "creditos"} onClick={() => alternar("creditos")}>
             Créditos
           </button>
@@ -86,6 +101,7 @@ export function NoMundo({ estado, portal, aoSair, aoFalar }: {
         </nav>
       </div>
       {lugar && <Letreiro key={lugar} lugar={lugar} />}
+      <Luta aoAgir={aoAgir} />
       <Conversa linhas={conversa} aberta={falando} aoAbrir={setFalando} aoFalar={aoFalar} />
       {voltando && (
         <p className="aviso" role="alert">
@@ -96,6 +112,12 @@ export function NoMundo({ estado, portal, aoSair, aoFalar }: {
         <p className="dica">
           <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. Enter conversa, C abre a aparência.</span>
           <span className="so-com-toque">Toque no chão para andar. Segure para continuar.</span>
+        </p>
+      )}
+      {jaAndou && !jaLutou && !falando && painel === "nenhum" && (
+        <p className="dica">
+          <span className="so-com-mouse">Clique num inimigo para lutar. Q, E e R são habilidades, espaço esquiva. Saia do vermelho no chão.</span>
+          <span className="so-com-toque">Toque num inimigo para lutar. Saia do vermelho no chão.</span>
         </p>
       )}
       {erro && !voltando && (

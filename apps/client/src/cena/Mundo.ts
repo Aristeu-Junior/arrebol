@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { alcanceDaArma, BLOCO, type Evento, habilidade, invulneravel, kitDaArma, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { alcanceDaArma, BLOCO, ESQUIVA, type Evento, habilidade, invulneravel, kitDaArma, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
@@ -91,7 +91,10 @@ export class Mundo extends Phaser.Scene {
     };
     this.game.events.on("agir", pedir);
     this.vale.aoAgir = (acerto) => {
-      if (acerto.fase === "comeco") this.heroi.golpear(acerto.qual, acerto.arma, performance.now());
+      if (acerto.fase === "comeco") {
+        this.heroi.golpear(acerto.qual, acerto.arma, performance.now());
+        if (acerto.qual !== ESQUIVA) jogo.mudar({ jaLutou: true });
+      }
       this.efeitos.meuGolpe(acerto);
     };
     this.vale.aoAcontecer = (eventos) => {
@@ -210,6 +213,10 @@ export class Mundo extends Phaser.Scene {
     this.mostradoEm = agora;
     const { corpo } = eu;
     if (corpo.vivo) this.levantaEm = null;
+    else {
+      this.controles.alvo = null;
+      this.ultimoAlvo = null;
+    }
     const recargas = kitDaArma(corpo.arma).map((nome, i) => {
       const falta = (corpo.recargas[i] ?? 0) / habilidade(nome).recarga;
       // Em degraus, para a tela só redesenhar quando algo muda de verdade.

@@ -373,3 +373,30 @@ it("cinquenta pessoas lutando cabem folgadas numa batida", () => {
   // Duzentas batidas de 50 ms; usar mais que um quinto do tempo seria caro demais para o servidor gratuito.
   expect((performance.now() - inicio) / 200).toBeLessThan(10);
 });
+
+describe("vários inimigos contra a mesma pessoa", () => {
+  it("revezam: cada golpe chega com tempo de escapar do anterior", () => {
+    const arena = new Arena([
+      { tipo: "draugr", x: 1040, y: 1000 }, { tipo: "draugr", x: 960, y: 1000 }, { tipo: "draugr", x: 1000, y: 1040 }, { tipo: "javali", x: 1000, y: 950 },
+    ]);
+    const j = arena.jogador("ana", perto);
+    arena.passar(12, () => {
+      // Fica viva para dar tempo de ver muitos golpes.
+      j.heroi.vida = VIDA_MAXIMA;
+    });
+    const fins = arena.de("aviso").map((a) => a.fim).sort((a, b) => a - b);
+    expect(fins.length).toBeGreaterThan(12);
+    const menorFolga = Math.min(...fins.slice(1).map((f, i) => f - (fins[i] ?? 0)));
+    expect(menorFolga).toBeGreaterThanOrEqual(400);
+    // Todos participam: ninguém fica só olhando.
+    expect(new Set(arena.de("aviso").map((a) => a.de)).size).toBe(4);
+  });
+
+  it("não faz fila entre pessoas diferentes", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }, { tipo: "draugr", x: 1540, y: 1000 }]);
+    arena.jogador("ana", perto);
+    arena.jogador("bia", { x: 1500, y: 1000 });
+    arena.passar(0.3);
+    expect(arena.de("aviso")).toHaveLength(2);
+  });
+});

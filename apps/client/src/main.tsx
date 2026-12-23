@@ -35,5 +35,6 @@ createRoot(interfaceDoJogo).render(
     }}
     aoSair={() => cenario?.sair()}
     aoFalar={(texto) => vale.falar(texto)}
+    aoAgir={(qual) => cenario?.agir(qual)}
   />,
 );

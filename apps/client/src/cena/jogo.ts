@@ -105,6 +105,10 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
       phaser.scene.stop("titulo");
       phaser.scene.start("mundo", { vale });
     },
+    /** Golpe ou esquiva pedidos pelos botões da tela. */
+    agir(qual: number) {
+      phaser.events.emit("agir", qual);
+    },
     sair() {
       void vale.sair();
       mostrarTitulo(null);

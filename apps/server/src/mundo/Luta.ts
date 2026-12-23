@@ -14,6 +14,8 @@ const RAIO_DO_HEROI = 7;
 const PASSADO_MAXIMO_MS = 400;
 /** Até quanto se espera pelos passos de alguém para decidir se ele saiu da área. */
 const ATRASO_MAXIMO_MS = 300;
+/** Folga entre dois golpes contra a mesma pessoa: sem ela, três inimigos juntos não dão chance de escapar. */
+const REVEZAMENTO_MS = 420;
 const PROTECAO_AO_LEVANTAR_MS = 3000;
 const CALMA_MS = 6000;
 const CURA_POR_SEGUNDO = 7;
@@ -43,6 +45,8 @@ export interface Heroi {
   feridoEm: number;
   caidoAte: number;
   protegidoAte: number;
+  /** Instantes dos golpes inimigos já marcados contra ela. */
+  golpesMarcados: number[];
 }
 
 interface Tiro {
@@ -103,7 +107,7 @@ export class Luta {
 
   entrar(id: string, corpo: Andarilho): Heroi {
     const heroi: Heroi = {
-      id, corpo, vida: VIDA_MAXIMA, marcas: new Marcas(), provas: [], atraso: 0, feridoEm: -Infinity, caidoAte: 0, protegidoAte: 0,
+      id, corpo, vida: VIDA_MAXIMA, marcas: new Marcas(), provas: [], atraso: 0, feridoEm: -Infinity, caidoAte: 0, protegidoAte: 0, golpesMarcados: [],
     };
     this.herois.set(id, heroi);
     return heroi;
@@ -319,6 +323,15 @@ export class Luta {
 
   // ---------------------------------------------------------------- inimigos
 
+  private marcarGolpe(quem: string, fim: number): boolean {
+    const heroi = this.herois.get(quem);
+    if (!heroi) return false;
+    heroi.golpesMarcados = heroi.golpesMarcados.filter((outro) => outro > this.agora - REVEZAMENTO_MS);
+    if (heroi.golpesMarcados.some((outro) => Math.abs(outro - fim) < REVEZAMENTO_MS)) return false;
+    heroi.golpesMarcados.push(fim);
+    return true;
+  }
+
   private viverBichos(segundos: number) {
     const alvos = [...this.herois.values()].filter((h) => h.corpo.corpo.vivo).map((h) => ({ id: h.id, ...h.corpo.posicao }));
     for (const bicho of this.bichos.values()) {
@@ -334,6 +347,11 @@ export class Luta {
       const decisao = bicho.viver(this.agora, segundos, alvos);
       if (decisao?.fazer === "preparar") {
         const { ataque, indice, alvo } = decisao;
+        // Fora da vez, o bicho espera ao lado e tenta na próxima batida.
+        if (!this.marcarGolpe(alvo.id, this.agora + ataque.preparo * 1000)) {
+          bicho.lembrar(this.agora);
+          continue;
+        }
         const mira = { x: Math.round(alvo.x - bicho.posicao.x), y: Math.round(alvo.y - bicho.posicao.y) || 1 };
         const origem = ataque.onde === "no-alvo" ? { x: alvo.x, y: alvo.y } : bicho.posicao;
         const fim = this.agora + ataque.preparo * 1000;

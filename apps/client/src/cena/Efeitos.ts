@@ -9,8 +9,9 @@ import type { ConexaoDoVale } from "../rede/vale.ts";
 import type { Luz } from "./Penumbra.ts";
 
 /** Os avisos ficam no chão, embaixo de todo mundo; os números, por cima de tudo. */
-const PROFUNDIDADE = { chao: -15, numero: 1_150_000, brilho: 1_050_000 } as const;
-const PERIGO = 0xff3b2f;
+const PROFUNDIDADE = { chao: -15, porCima: 1_020_000, numero: 1_150_000, brilho: 1_050_000 } as const;
+/** Puxa para o rosa de propósito: vermelho puro sumiria no meio do outono do vale. */
+const PERIGO = 0xff1450;
 const SOBE_MS = 750;
 const ALTURA_DO_TIRO = 18;
 /** Distância em que um som ainda se ouve. */
@@ -62,6 +63,8 @@ interface Numero {
 export class Efeitos {
   private readonly chao: Phaser.GameObjects.Graphics;
   private readonly brilho: Phaser.GameObjects.Graphics;
+  /** Repete o contorno do perigo por cima de árvores e casas, para nenhum golpe ficar escondido. */
+  private readonly porCima: Phaser.GameObjects.Graphics;
   private readonly fagulhas: Phaser.GameObjects.Particles.ParticleEmitter;
   private avisos: Aviso[] = [];
   private tiros: Tiro[] = [];
@@ -75,6 +78,7 @@ export class Efeitos {
     private readonly vale: ConexaoDoVale,
   ) {
     this.chao = cena.add.graphics().setDepth(PROFUNDIDADE.chao);
+    this.porCima = cena.add.graphics().setDepth(PROFUNDIDADE.porCima);
     this.brilho = cena.add.graphics().setDepth(PROFUNDIDADE.brilho);
     if (!cena.textures.exists("fagulha")) {
       const g = cena.make.graphics({}, false);
@@ -292,6 +296,7 @@ export class Efeitos {
   private desenharAvisos() {
     const la = this.vale.agoraLa();
     this.chao.clear();
+    this.porCima.clear();
     this.avisos = this.avisos.filter((a) => {
       if (la >= a.fim) {
         this.terminarAviso(a);
@@ -300,12 +305,19 @@ export class Efeitos {
       const parte = Phaser.Math.Clamp((la - a.inicio) / (a.fim - a.inicio), 0, 1);
       const cor = a.amigo ? COR_DO_ELEMENTO[a.elemento] : PERIGO;
       const quase = !a.amigo && a.fim - la < 130;
-      this.chao.fillStyle(cor, a.amigo ? 0.14 : 0.24);
+      this.chao.fillStyle(cor, a.amigo ? 0.14 : 0.34);
       this.tracar(this.chao, a.forma, a.onde, a.mira, 1, false);
-      this.chao.fillStyle(quase ? 0xffe0c0 : cor, a.amigo ? 0.22 : quase ? 0.6 : 0.42);
+      this.chao.fillStyle(quase ? 0xffe0c0 : cor, a.amigo ? 0.22 : quase ? 0.75 : 0.55);
       this.tracar(this.chao, a.forma, a.onde, a.mira, parte, false);
-      this.chao.lineStyle(1, a.amigo ? cor : 0xffc9a0, a.amigo ? 0.6 : 0.95);
-      this.tracar(this.chao, a.forma, a.onde, a.mira, 1, true);
+      if (a.amigo) {
+        this.chao.lineStyle(1, cor, 0.6);
+        this.tracar(this.chao, a.forma, a.onde, a.mira, 1, true);
+      } else {
+        this.chao.lineStyle(3, PERIGO, 1);
+        this.tracar(this.chao, a.forma, a.onde, a.mira, 1, true);
+        this.porCima.lineStyle(1, 0xffd9e2, 0.9);
+        this.tracar(this.porCima, a.forma, a.onde, a.mira, 1, true);
+      }
       return true;
     });
   }

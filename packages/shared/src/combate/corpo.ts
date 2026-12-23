@@ -7,7 +7,7 @@ import { type Arma, ARMAS, habilidade, kitDaArma } from "./habilidades.ts";
 /** Número da esquiva entre as ações. De 0 a 3 são os golpes do kit. */
 export const ESQUIVA = 4;
 export const FOLEGO_MAXIMO = 100;
-const CUSTO_DA_ESQUIVA = 38;
+export const FOLEGO_DA_ESQUIVA = 38;
 const FOLEGO_POR_PASSO = 26 / 60;
 /** Passos sem recuperar fôlego depois de esquivar. */
 const ESPERA_DO_FOLEGO = 36;
@@ -82,7 +82,7 @@ const direcaoDaMira = (mira: Ponto, atual: Direcao) => olhar(rumo(mira), atual);
 /** Daria para esta ação começar agora? */
 export function podeAgir(c: Corpo, qual: number): boolean {
   if (!c.vivo || c.preso > 0) return false;
-  if (qual === ESQUIVA) return c.folego >= CUSTO_DA_ESQUIVA && !c.impulso?.protege;
+  if (qual === ESQUIVA) return c.folego >= FOLEGO_DA_ESQUIVA && !c.impulso?.protege;
   return !c.golpe && !c.impulso && c.recargas[qual] === 0;
 }
 
@@ -94,7 +94,7 @@ function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto 
     // Esquiva para onde está andando; parado, para longe da mira.
     const para = rumo(x !== 0 || y !== 0 ? { x, y } : { x: -mx, y: -my });
     const { passos, velocidade } = IMPULSO_DA_ESQUIVA;
-    c.folego -= CUSTO_DA_ESQUIVA;
+    c.folego -= FOLEGO_DA_ESQUIVA;
     c.esperaDoFolego = ESPERA_DO_FOLEGO;
     c.golpe = null;
     c.impulso = { passos, vx: para.x * velocidade, vy: para.y * velocidade, protege: true };

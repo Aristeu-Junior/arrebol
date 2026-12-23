@@ -7,6 +7,8 @@ const MODO_TECLADO_MS = 6000;
 /** Distância em que a mira do toque e do teclado gruda num inimigo. */
 const ALCANCE_DA_AJUDA = 270;
 const ENTRE_CAMINHOS_MS = 280;
+/** Mouse parado há mais tempo que isto não serve de mira. */
+const MOUSE_ESQUECIDO_MS = 6000;
 
 /** Enquanto se escreve numa caixa de texto, as letras não mexem o personagem. */
 const escrevendo = () => document.activeElement instanceof HTMLInputElement;
@@ -47,7 +49,10 @@ export class Controles {
   ) {
     cena.input.mouse?.disableContextMenu();
     // Um clique rápido começa e acaba entre dois quadros: guarda o ponto para não perdê-lo.
+    // Dois ponteiros a mais: um dedo anda enquanto o outro aperta os golpes.
+    cena.input.addPointer(2);
     cena.input.on(Phaser.Input.Events.POINTER_DOWN, (ponteiro: Phaser.Input.Pointer) => {
+      if (ponteiro.downElement !== cena.game.canvas) return;
       this.clicado = { ponto: { x: ponteiro.worldX, y: ponteiro.worldY }, direito: ponteiro.rightButtonDown() };
     });
     const { W, A, S, D, UP, DOWN, LEFT, RIGHT, J, ONE, TWO, THREE, Q, E, R, SPACE } = Phaser.Input.Keyboard.KeyCodes;
@@ -85,11 +90,15 @@ export class Controles {
   /** Com mouse, mira no cursor. Com toque ou só teclado, no inimigo escolhido ou no mais perto. */
   private mira(): Ponto {
     const ponteiro = this.cena.input.activePointer;
-    const comMouse = !ponteiro.wasTouch && window.matchMedia("(pointer: fine)").matches && ponteiro.moveTime > 0;
+    const comMouse = !ponteiro.wasTouch && ponteiro.moveTime > 0 && performance.now() - Math.max(ponteiro.moveTime, ponteiro.downTime) < MOUSE_ESQUECIDO_MS;
     if (comMouse) {
       ponteiro.updateWorldPoint(this.cena.cameras.main);
       return { x: ponteiro.worldX, y: ponteiro.worldY };
     }
+    return this.miraNoMaisPerto();
+  }
+
+  private miraNoMaisPerto(): Ponto {
     const id = this.alvo ?? this.arena.maisPerto(this.posicao, ALCANCE_DA_AJUDA);
     const { x, y } = PARA_ONDE[this.direcao];
     return (id && this.arena.onde(id)) || { x: this.posicao.x + x * 60, y: this.posicao.y + y * 60 };
@@ -124,14 +133,16 @@ export class Controles {
       this.parar();
     }
     this.lerPonteiro(tempo);
-    if (!ocupado && this.apertada("golpe")) this.arena.agir(0, this.mira());
+    if (!ocupado && this.apertada("golpe")) this.arena.agir(0, this.miraNoMaisPerto());
     if (andandoPeloTeclado) return teclado;
     if (this.alvo) this.perseguir(this.alvo, tempo);
     return this.seguirCaminho(delta);
   }
 
   private lerPonteiro(tempo: number) {
-    const ponteiro = this.cena.input.activePointer;
+    const { canvas } = this.cena.game;
+    const { pointers, activePointer } = this.cena.input.manager;
+    const ponteiro = pointers.find((p) => p.isDown && p.downElement === canvas) ?? activePointer;
     const modoTeclado = tempo - this.ultimaTecla < MODO_TECLADO_MS;
     if (this.clicado) {
       const { ponto, direito } = this.clicado;
@@ -150,7 +161,7 @@ export class Controles {
         this.irPara(ponto);
       }
     }
-    if (!ponteiro.isDown || ponteiro.downElement !== this.cena.game.canvas) {
+    if (!ponteiro.isDown || ponteiro.downElement !== canvas) {
       this.atacando = false;
       return;
     }

@@ -217,7 +217,7 @@ export class Bichos {
     }
     if (onde && this.contagem) {
       const { desenho } = this.contagem;
-      desenho.setPosition(Math.round(onde.x - desenho.width / 2), Math.round(onde.y - 78));
+      desenho.setPosition(Math.round(onde.x - desenho.width / 2), Math.round(onde.y + 6));
     }
   }
 }
