@@ -3,8 +3,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { ANIMADOS, BLOCOS, OBJETOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
-import { FONTES, lerImagem, lerTexto, preparar } from "./fontes.mjs";
-import { PECAS } from "./pecas.mjs";
+import { existe, FONTES, lerImagem, lerTexto, preparar } from "./fontes.mjs";
+import { BICHOS, GOLPES, PECAS } from "./pecas.mjs";
 
 const RAIZ = path.resolve(import.meta.dirname, "../..");
 const SAIDA = path.join(RAIZ, "apps/client/src/arte/gerado");
@@ -15,9 +15,25 @@ const DIRECOES = 4;
 preparar();
 rmSync(SAIDA, { recursive: true, force: true });
 mkdirSync(path.join(SAIDA, "gente"), { recursive: true });
+mkdirSync(path.join(SAIDA, "bichos"), { recursive: true });
 
 const nova = (largura, altura) => new PNG({ width: largura, height: altura });
 const copiar = (de, para, sx, sy, l, a, dx, dy) => PNG.bitblt(de, para, sx, sy, l, a, dx, dy);
+/** Copia um quadro por cima do que já está desenhado, respeitando o transparente. */
+function colar(de, para, sx, sy, lado, dx, dy) {
+  for (let y = 0; y < lado; y++) {
+    for (let x = 0; x < lado; x++) {
+      const i = ((sy + y) * de.width + sx + x) * 4;
+      const j = ((dy + y) * para.width + dx + x) * 4;
+      const a = (de.data[i + 3] ?? 0) / 255;
+      if (a === 0) continue;
+      const fundo = para.data[j + 3] / 255;
+      const total = a + fundo * (1 - a);
+      for (let k = 0; k < 3; k++) para.data[j + k] = Math.round((de.data[i + k] * a + para.data[j + k] * fundo * (1 - a)) / total);
+      para.data[j + 3] = Math.round(total * 255);
+    }
+  }
+}
 const gravar = (nome, png) => writeFileSync(path.join(SAIDA, nome), PNG.sync.write(png, { deflateLevel: 9 }));
 const gravarJson = (nome, dado) => writeFileSync(path.join(SAIDA, nome), `${JSON.stringify(dado, null, 1)}\n`);
 
@@ -72,6 +88,35 @@ function quadrosUsados(png, celula) {
   if (png.height !== celula * DIRECOES) throw new Error(`Folha com altura inesperada: ${png.width}x${png.height}`);
 }
 
+/** Movimentos de luta de uma camada. As armas só têm o do próprio jeito de lutar. */
+function golpesDa(camada, pasta, nome, gravarImagem) {
+  const golpes = {};
+  for (const [golpe, { arquivo, quadros, linhas }] of Object.entries(GOLPES)) {
+    const proprio = camada.golpes?.[golpe];
+    if (!pasta && !proprio) continue;
+    const origem = proprio?.[0] ?? `${pasta}/${arquivo}.png`;
+    // Partes de trás que o acervo não desenha neste movimento, como o avesso do escudo no corte.
+    if (!existe("gente", `spritesheets/${origem}`)) {
+      if (/\/bg$/.test(pasta ?? "")) continue;
+      throw new Error(`Falta o movimento ${golpe}: ${origem}`);
+    }
+    const png = lerImagem("gente", `spritesheets/${origem}`);
+    const celula = png.height / linhas;
+    const util = nova(celula * quadros, png.height);
+    copiar(png, util, 0, 0, util.width, util.height, 0, 0);
+    const destino = `${nome}.${golpe}.png`;
+    if (gravarImagem) {
+      gravar(`gente/${destino}`, util);
+      if (proprio) {
+        const c = creditosDaGente.get(proprio[1]);
+        creditar("Personagens", proprio[1], partir(c?.autores), partir(c?.licencas), partir(c?.links));
+      }
+    }
+    golpes[golpe] = { arquivo: destino, celula };
+  }
+  return golpes;
+}
+
 const gente = {};
 for (const [id, camadas] of Object.entries(PECAS)) {
   gente[id] = { m: [], f: [] };
@@ -97,7 +142,8 @@ for (const [id, camadas] of Object.entries(PECAS)) {
       const generico = !camada.pasta || !/\{[ct]\}/.test(camada.pasta);
       const nome = `${id}-${camada.z}${generico ? "" : `-${sexo}`}.png`;
       if (!generico || sexo === "m") gravar(`gente/${nome}`, folha);
-      gente[id][sexo].push({ z: camada.z, arquivo: nome, celula, material: camada.material, base: camada.base });
+      const golpes = golpesDa(camada, pasta, nome.replace(".png", ""), !generico || sexo === "m");
+      gente[id][sexo].push({ z: camada.z, arquivo: nome, celula, material: camada.material, base: camada.base, golpes });
 
       const chave = camada.credito ?? arquivoAndar;
       const c = creditosDaGente.get(chave);
@@ -116,6 +162,65 @@ gravarJson("paletas.json", {
   cabelo: { base: "orange", cores: paleta("hair") },
   metal: { base: "steel", cores: paleta("metal") },
 });
+
+// ---------------------------------------------------------------- inimigos
+
+const PALETAS = { cor: ["body", "light"], tecido: ["cloth", "white"] };
+const emNumeros = (cor) => [1, 3, 5].map((i) => Number.parseInt(cor.slice(i, i + 2), 16));
+
+function recolorir(png, material, base, para) {
+  const cores = paleta(material);
+  if (!cores[base] || !cores[para]) throw new Error(`Cor desconhecida: ${material} ${base} ${para}`);
+  const trocas = cores[base].map((cor, i) => [emNumeros(cor), emNumeros(cores[para][i])]);
+  for (let i = 0; i < png.data.length; i += 4) {
+    if (png.data[i + 3] === 0) continue;
+    const troca = trocas.find(([de]) => de.every((canal, k) => Math.abs(canal - png.data[i + k]) <= 1));
+    if (troca) png.data.set(troca[1], i);
+  }
+}
+
+/** Colunas de cada movimento na folha pronta do inimigo. */
+const COLUNAS_DO_BICHO = { andar: 9, parado: 2, corte: 6, queda: 6 };
+const bichos = {};
+for (const [nome, camadas] of Object.entries(BICHOS)) {
+  const partes = camadas.map((camada) => {
+    const { pasta } = camada;
+    const ler = (arquivo) => {
+      const png = lerImagem("gente", `spritesheets/${arquivo}`);
+      for (const [campo, [material, base]] of Object.entries(PALETAS)) if (camada[campo]) recolorir(png, material, camada.base ?? base, camada[campo]);
+      return png;
+    };
+    const credito = camada.credito ?? `${pasta}/walk.png`;
+    const c = creditosDaGente.get(credito);
+    if (!usados.some((u) => u.nome === credito)) creditar("Inimigos", credito, partir(c?.autores), partir(c?.licencas), partir(c?.links));
+    return pasta
+      ? { andar: ler(`${pasta}/walk.png`), parado: ler(`${pasta}/idle.png`), corte: ler(`${pasta}/slash.png`), queda: ler(`${pasta}/hurt.png`) }
+      : { andar: ler(camada.andar), corte: ler(camada.corte) };
+  });
+  const celula = Math.max(...partes.flatMap((p) => [p.andar.height / 4, p.corte.height / 4]));
+  const folha = nova(celula * Object.values(COLUNAS_DO_BICHO).reduce((a, b) => a + b), celula * DIRECOES);
+  for (const parte of partes) {
+    let coluna = 0;
+    for (const [movimento, quadros] of Object.entries(COLUNAS_DO_BICHO)) {
+      // Arma sem desenho parado: vale o primeiro quadro de andar.
+      const png = parte[movimento] ?? (movimento === "parado" ? parte.andar : null);
+      if (png) {
+        const lado = movimento === "queda" ? png.height : png.height / DIRECOES;
+        const margem = (celula - lado) / 2;
+        for (let l = 0; l < DIRECOES; l++) {
+          for (let q = 0; q < quadros; q++) {
+            const sx = (parte[movimento] ? q : 0) * lado;
+            colar(png, folha, sx, movimento === "queda" ? 0 : l * lado, lado, (coluna + q) * celula + margem, l * celula + margem);
+          }
+        }
+      }
+      coluna += quadros;
+    }
+  }
+  gravar(`bichos/${nome}.png`, folha);
+  bichos[nome] = { celula };
+}
+gravarJson("bichos.json", { colunas: COLUNAS_DO_BICHO, bichos });
 
 // ---------------------------------------------------------------- cenário
 

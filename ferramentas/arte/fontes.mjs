@@ -48,3 +48,12 @@ export function lerImagem(fonte, arquivo) {
     throw new Error(`Não encontrei a imagem ${arquivo} em ${FONTES[fonte].url}`);
   }
 }
+
+const listas = new Map();
+export function existe(fonte, arquivo) {
+  if (!listas.has(fonte)) {
+    const lista = git(path.join(PASTA, fonte), "ls-tree", "-r", "--name-only", "-z", FONTES[fonte].commit).toString("utf8").split("\0");
+    listas.set(fonte, new Set(lista));
+  }
+  return listas.get(fonte).has(arquivo);
+}
