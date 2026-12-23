@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { vestirClasse,
+import { lerFicha, vestirClasse,
   APARENCIA_PADRAO, codificarAparencia, decodificarCorpo, ERRO_PASSE, type EstadoDoVale, limparAparencia, Mensagem, type RespostaDaConta, SALA_VALE,
   SUBSTITUIDO, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
@@ -143,6 +143,27 @@ describe("personagem no mundo", () => {
     expect(eu(volta)).toMatchObject({ nome, aparencia: codificarAparencia(deMalha), classe: 0 });
     expect(onde(volta)).toEqual(lugar);
     expect((await celular.pedir("/conta")).corpo.conta?.personagens[0]).toMatchObject({ aparencia: deMalha, lugar: "Vila de Pouso Alto" });
+  });
+
+  it("a árvore e a barra ficam guardadas, e na vila dá para recomeçar", async () => {
+    const { aparelho, id } = await comPersonagem();
+    await banco.consultar("update arrebol.personagens set nivel = 6 where id = $1", [id]);
+    const sala = await aparelho.jogar(id);
+    const ficha = (s: Sala) => lerFicha(eu(s)?.ficha, "guardiao", "humano", eu(s)?.nivel ?? 1);
+    for (const caminho of [1, 1, 1, 0, 7]) sala.send(Mensagem.Aprender, caminho);
+    await vi.waitFor(() => expect(ficha(sala).caminhos).toEqual([1, 3, 0]), 3000);
+    const barra = ["corte-de-espada", "terremoto", "golpe-de-escudo", "redemoinho", "investida", "grito-de-guerra"];
+    sala.send(Mensagem.Barra, ["meteoro", ...barra.slice(1)]);
+    sala.send(Mensagem.Barra, barra);
+    await vi.waitFor(() => expect(ficha(sala).barra).toEqual(barra), 3000);
+    expect(eu(sala)?.caminho).toBe(2);
+    await sala.leave();
+
+    const volta = await aparelho.jogar(id);
+    expect(ficha(volta)).toMatchObject({ caminhos: [1, 3, 0], barra });
+    volta.send(Mensagem.Esquecer);
+    await vi.waitFor(() => expect(ficha(volta).caminhos).toEqual([0, 0, 0]), 3000);
+    expect(ficha(volta).barra).not.toContain("terremoto");
   });
 
   it("entrar por outro aparelho sem ter saído tira o primeiro e continua do mesmo ponto", async () => {

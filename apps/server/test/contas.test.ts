@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, type Ficha, fichaNova, limparAparencia, MAXIMO_DE_PERSONAGENS, SEM_PONTOS, vestirClasse } from "@arrebol/shared";
+import { APARENCIA_PADRAO, type Ficha, fichaNova, montarBarra, limparAparencia, MAXIMO_DE_PERSONAGENS, SEM_PONTOS, vestirClasse } from "@arrebol/shared";
 import type { Banco } from "../src/banco/Banco.ts";
 import { migrar } from "../src/banco/migracoes.ts";
 import { Contas, ErroDeConta } from "../src/contas/Contas.ts";
@@ -132,7 +132,8 @@ describe("personagens", () => {
     const aberto = await contas.abrirPersonagem(dono, criado.id);
     expect(aberto?.lugar).toBeNull();
     const elfa = vestirClasse(limparAparencia({ raca: "elfo", corpo: "f" }), "mago");
-    const ficha: Ficha = { ...fichaNova("mago", "elfo"), nivel: 4, experiencia: 21, pontos: { ...SEM_PONTOS, saber: 5, vigor: 1 } };
+    const nova: Ficha = { ...fichaNova("mago", "elfo"), nivel: 4, experiencia: 21, pontos: { ...SEM_PONTOS, saber: 5, vigor: 1 }, caminhos: [3, 0, 0] };
+    const ficha = montarBarra(nova, ["faisca", "bola-de-fogo", "clarao", "corrente-de-raios", "passo-do-vento", "meteoro"]) ?? expect.fail();
     const novo = { id: criado.id, ficha, versao: aberto?.versao ?? 0, aparencia: elfa, mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" as const };
     expect(await contas.guardar(novo)).toBe(true);
     const depois = await contas.abrirPersonagem(dono, criado.id);

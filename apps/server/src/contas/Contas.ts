@@ -45,6 +45,8 @@ interface LinhaDePersonagem extends Record<string, unknown> {
   classe: string;
   experiencia: number;
   pontos: unknown;
+  caminhos: unknown;
+  barra: unknown;
   aparencia: unknown;
   mapa: string | null;
   x: number | null;
@@ -53,7 +55,7 @@ interface LinhaDePersonagem extends Record<string, unknown> {
   versao: number;
 }
 
-const COLUNAS = "id::text as id, nome, nivel, classe, experiencia, pontos, aparencia, mapa, x, y, direcao, versao";
+const COLUNAS = "id::text as id, nome, nivel, classe, experiencia, pontos, caminhos, barra, aparencia, mapa, x, y, direcao, versao";
 
 function lerPersonagem(linha: LinhaDePersonagem): PersonagemAberto {
   const { id, nome, mapa, x, y, direcao, versao } = linha;
@@ -224,9 +226,9 @@ export class Contas {
   async guardar({ id, versao, aparencia, ficha, mapa, x, y, direcao }: ParaGuardar): Promise<boolean> {
     const mudou = await this.banco.consultar(
       `update arrebol.personagens set aparencia = $3::jsonb, mapa = $4, x = $5, y = $6, direcao = $7,
-         nivel = $8, experiencia = $9, pontos = $10::jsonb
+         nivel = $8, experiencia = $9, pontos = $10::jsonb, caminhos = $11::jsonb, barra = $12::jsonb
        where id = $1 and versao = $2 returning 1`,
-      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos)],
+      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos), JSON.stringify(ficha.caminhos), JSON.stringify(ficha.barra)],
     );
     return mudou.length > 0;
   }

@@ -113,7 +113,8 @@ export class Previsao {
     let certo = doServidor;
     for (const entrada of this.pendentes) certo = darPasso(this.mapa, certo, entrada).corpo;
     // O navegador não tem como adivinhar uma marca, uma bênção ou uma queda antes de o servidor contar.
-    const motivo = (["fator", "ritmo", "vivo", "classe"] as const).some((c) => certo[c] !== this.corpo[c]);
+    const motivo = (["fator", "ritmo", "vivo", "classe"] as const).some((c) => certo[c] !== this.corpo[c])
+      || certo.barra.some((nome, i) => nome !== this.corpo.barra[i]);
     const erro = { x: this.corpo.x - certo.x, y: this.corpo.y - certo.y };
     this.corpo = certo;
     const tamanho = Math.sqrt(erro.x * erro.x + erro.y * erro.y);

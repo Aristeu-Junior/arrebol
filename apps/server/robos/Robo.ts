@@ -1,4 +1,4 @@
-import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, sortearAparencia } from "@arrebol/shared";
+import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, sortearAparencia, talentosLivres } from "@arrebol/shared";
 import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
 
 const FALAS = [
@@ -98,6 +98,7 @@ export class Robo {
     }
     // Sobe de nível como gente: põe tudo num atributo qualquer.
     if (pontosLivres(this.vale.ficha) > 0 && Math.random() < 0.01) this.vale.distribuir({ [um(ATRIBUTOS)]: 1 });
+    if (talentosLivres(this.vale.ficha) > 0 && Math.random() < 0.01) this.vale.aprender(Math.floor(Math.random() * 3));
     let alvo: Ponto | null = null;
     let menor = VISAO;
     for (const { pose, estado, tipo } of this.vale.verBichos(agora).values()) {

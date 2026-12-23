@@ -55,6 +55,12 @@ const PASSOS = [
     when 'cimitarra' then 'lamina' when 'arco' then 'cacador' when 'cajado' then 'mago' when 'maca' then 'sacerdote' when 'nada' then 'bardo'
     else 'guardiao' end;
   `,
+  // A árvore de habilidades. Quem já existia começa com todos os talentos por escolher.
+  `
+  alter table arrebol.personagens
+    add column caminhos jsonb not null default '[0, 0, 0]'::jsonb,
+    add column barra jsonb;
+  `,
 ];
 
 /** Número qualquer, sempre o mesmo: só um servidor por vez migra. */

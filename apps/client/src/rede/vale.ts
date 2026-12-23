@@ -2,7 +2,7 @@ import { Client, type Room } from "@colyseus/sdk";
 import {
   type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
   type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
-  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
+  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type NomeDeHabilidade, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
 
@@ -25,9 +25,11 @@ export interface Situacao {
   escudo: number;
   marcas: number;
   bencaos: number;
+  /** O caminho da árvore em que mais avançou, de 1 a 3, ou 0. */
+  caminho: number;
 }
-const situacaoDe = ({ classe, nivel, vida, vidaMaxima, escudo, marcas, bencaos }: JogadorNaRede): Situacao => ({
-  classe: CLASSES[classe] ?? "guardiao", nivel, vida, vidaMaxima, escudo, marcas, bencaos,
+const situacaoDe = ({ classe, nivel, vida, vidaMaxima, escudo, marcas, bencaos, caminho }: JogadorNaRede): Situacao => ({
+  classe: CLASSES[classe] ?? "guardiao", nivel, vida, vidaMaxima, escudo, marcas, bencaos, caminho,
 });
 
 interface Outro extends Situacao {
@@ -81,7 +83,7 @@ export class ConexaoDoVale {
   /** O próprio personagem, já com o movimento previsto. */
   eu: Previsao | null = null;
   id: string | null = null;
-  minha: Situacao = { classe: "guardiao", nivel: 1, vida: 100, vidaMaxima: 100, escudo: 0, marcas: 0, bencaos: 0 };
+  minha: Situacao = { classe: "guardiao", nivel: 1, vida: 100, vidaMaxima: 100, escudo: 0, marcas: 0, bencaos: 0, caminho: 0 };
   ficha: Ficha = fichaNova("guardiao", "humano");
   private fichaLida = "";
   pessoas = 0;
@@ -209,6 +211,18 @@ export class ConexaoDoVale {
 
   redistribuir() {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Redistribuir);
+  }
+
+  aprender(caminho: number) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Aprender, caminho);
+  }
+
+  esquecer() {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Esquecer);
+  }
+
+  montarBarra(barra: readonly NomeDeHabilidade[]) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Barra, barra);
   }
 
   trocarClasse(classe: Classe) {

@@ -36,6 +36,7 @@ const Jogador = schema({
   escudo: t.uint16().default(0),
   marcas: t.uint8().default(0),
   bencaos: t.uint16().default(0),
+  caminho: t.uint8().default(0),
 }, "Jogador");
 type Jogador = SchemaType<typeof Jogador>;
 
@@ -157,6 +158,23 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
       if (!pessoa?.trocas.gastar(performance.now())) return;
       if (this.luta.redistribuir(pessoa.id)) void this.guardar(pessoa);
       else cliente.send(Mensagem.Recado, "Espere a luta acabar para devolver os pontos.");
+    },
+    [Mensagem.Aprender]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      if (this.luta.aprender(pessoa.id, bruto)) void this.guardar(pessoa);
+    },
+    [Mensagem.Esquecer]: (cliente: Client) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      if (this.luta.esquecer(pessoa.id)) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, "A árvore só se refaz na vila, fora da luta.");
+    },
+    [Mensagem.Barra]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      if (this.luta.montarBarra(pessoa.id, bruto)) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
     },
     [Mensagem.TrocarClasse]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
