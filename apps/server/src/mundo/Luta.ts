@@ -1,5 +1,5 @@
 import {
-  type Acerto, afinar, aprender, arrumarBarra, type Combo, combosDe, habilidadeDe, JANELA_DO_COMBO_MS, montarBarra, type Passivas, RACA, passivasDe, RUMO_DA_DIRECAO, SEM_CAMINHO, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, experienciaDoBicho, type Evento, type Ficha,
+  type Acerto, afinar, aprender, arrumarBarra, type Combo, combosDe, habilidadeDe, JANELA_DO_COMBO_MS, montarBarra, type Passivas, RACA, passivasDaFicha, RUMO_DA_DIRECAO, SEM_CAMINHO, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, experienciaDoBicho, type Evento, type Ficha, type Vestido,
   fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, invulneravel, jeitoDoAtaque, type Mapa, MARCAS, medirDano, type NomeDeBencao, type NomeDeHabilidade,
   type Numeros, numerosDe, type Ponto, pontosDaChuva, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
@@ -161,7 +161,7 @@ export class Luta {
   entrar(id: string, corpo: Andarilho, ficha: Ficha = fichaNova(corpo.corpo.classe, "humano")): Heroi {
     const numeros = numerosDe(ficha);
     const heroi: Heroi = {
-      id, corpo, ficha, numeros, passivas: passivasDe(ficha.classe, ficha.caminhos), vida: numeros.vida, escudo: 0, escudoAte: 0, marcas: new Marcas(), bencaos: new Bencaos(), seguidos: 0, combos: combosDe(ficha.classe, ficha.caminhos), ultima: null, provas: [], atraso: 0,
+      id, corpo, ficha, numeros, passivas: passivasDaFicha(ficha), vida: numeros.vida, escudo: 0, escudoAte: 0, marcas: new Marcas(), bencaos: new Bencaos(), seguidos: 0, combos: combosDe(ficha.classe, ficha.caminhos), ultima: null, provas: [], atraso: 0,
       feridoEm: -Infinity, caidoAte: 0, protegidoAte: 0, golpesMarcados: [],
     };
     corpo.corpo = afinar(corpo.corpo, ficha, numeros);
@@ -224,6 +224,13 @@ export class Luta {
     if (heroi) this.mudarFicha(heroi, { ...heroi.ficha, raca });
   }
 
+  /** Troca o que a pessoa veste. A vida continua na mesma proporção: vestir não cura. */
+  equipar(heroi: Heroi, vestido: Vestido) {
+    const parte = heroi.vida / heroi.numeros.vida;
+    this.mudarFicha(heroi, { ...heroi.ficha, vestido });
+    if (heroi.corpo.corpo.vivo) heroi.vida = Math.max(1, Math.round(heroi.numeros.vida * parte));
+  }
+
   lutando(heroi: Heroi) {
     return this.agora - heroi.feridoEm < CALMA_MS || [...this.bichos.values()].some((b) => b.alvo === heroi.id);
   }
@@ -236,7 +243,7 @@ export class Luta {
     const antes = heroi.numeros.vida;
     heroi.ficha = ficha;
     heroi.numeros = numerosDe(ficha);
-    heroi.passivas = passivasDe(ficha.classe, ficha.caminhos);
+    heroi.passivas = passivasDaFicha(ficha);
     heroi.combos = combosDe(ficha.classe, ficha.caminhos);
     // Vigor novo já vem cheio; o que diminuir não deixa vida sobrando.
     if (heroi.corpo.corpo.vivo) heroi.vida = Math.min(heroi.numeros.vida, heroi.vida + Math.max(0, heroi.numeros.vida - antes));

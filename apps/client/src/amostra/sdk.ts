@@ -68,6 +68,7 @@ class ValeLocal extends SalaBase {
   private readonly corpo: Andarilho;
   private readonly heroi: Heroi;
   private aparencia: string;
+  private veste = "";
   private readonly inicio = performance.now();
   private ultima = this.inicio;
   private readonly relogio: ReturnType<typeof setInterval>;
@@ -83,6 +84,7 @@ class ValeLocal extends SalaBase {
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
     window.addEventListener("arrebol:subir-de-nivel", this.subir);
+    window.addEventListener("arrebol:ganhar", (e) => this.convivio.dar(EU, (e as CustomEvent<readonly unknown[]>).detail));
     window.addEventListener("arrebol:mostrar", (e) => jogo.mudar({ demonstracao: { nomes: [(e as CustomEvent<NomeDeHabilidade>).detail], combo: null } }));
   }
 
@@ -107,12 +109,14 @@ class ValeLocal extends SalaBase {
       this.luta.aprender(EU, bruto);
     } else if (tipo === Mensagem.Barra) {
       if (!this.luta.montarBarra(EU, bruto)) this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
-    } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar) {
-      const recusa = tipo === Mensagem.Tratar ? this.convivio.tratar(EU, bruto) : this.convivio.usar(EU, bruto);
+    } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar || tipo === Mensagem.Equipar) {
+      const recusa = tipo === Mensagem.Tratar ? this.convivio.tratar(EU, bruto) : tipo === Mensagem.Usar ? this.convivio.usar(EU, bruto) : this.convivio.equipar(EU, bruto);
       if (recusa !== null) this.avisar(Mensagem.Recado, recusa);
     } else if (tipo === Mensagem.TrocarClasse) {
-      if (ehClasse(bruto) && this.luta.trocarClasse(EU, bruto)) this.vestir(this.aparencia);
-      else this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
+      if (ehClasse(bruto) && this.luta.trocarClasse(EU, bruto)) {
+        this.convivio.aoTrocarDeClasse(EU);
+        this.vestir(this.aparencia);
+      } else this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
     } else if (tipo === Mensagem.Falar) {
       const texto = limparFala(bruto);
       if (texto) this.avisar(Mensagem.Falar, { de: EU, nome: "Visitante 1", texto });
@@ -122,7 +126,7 @@ class ValeLocal extends SalaBase {
   private vestir(bruto: unknown) {
     const roupa = decodificarAparencia(bruto);
     if (roupa.raca !== this.heroi.ficha.raca) this.luta.trocarRaca(EU, roupa.raca);
-    this.aparencia = codificarAparencia(vestirClasse(roupa, this.heroi.ficha.classe));
+    this.aparencia = codificarAparencia({ ...vestirClasse(roupa, this.heroi.ficha.classe), veste: this.convivio.vesteDe(EU) });
   }
 
   override async leave() {
@@ -150,6 +154,11 @@ class ValeLocal extends SalaBase {
   }
 
   private retratar(tempo: number): EstadoDoVale {
+    const veste = this.convivio.vesteDe(EU);
+    if (veste !== this.veste) {
+      this.veste = veste;
+      this.aparencia = codificarAparencia({ ...decodificarAparencia(this.aparencia), veste });
+    }
     const eu = { nome: "Visitante 1", visitante: true, aparencia: this.aparencia, ausente: false, ...retratarHeroi(this.heroi), bolsa: this.convivio.textoDe(EU) };
     const perto = [...this.luta.bichos.values()].filter((b) => this.perto(b.posicao));
     const bichos = new Map(perto.map((b) => [b.id, retratarBicho(b, tempo)]));

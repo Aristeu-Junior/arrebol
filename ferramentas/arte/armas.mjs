@@ -160,3 +160,70 @@ export function folhasDaArma(nome) {
   }
   return { celula: LADO, golpe, andar, bater };
 }
+
+// ---------------------------------------------------------------- o que o jogo usa para pôr na mão as armas que ele mesmo desenha
+
+const ARCO = {
+  andar: ["weapon/ranged/bow/normal/walk/background.png", "weapon/ranged/bow/normal/walk/foreground.png"],
+  bater: ["weapon/ranged/bow/normal/universal/shoot/background.png", "weapon/ranged/bow/normal/universal/shoot/foreground.png"],
+  quadros: 13,
+};
+
+function pontosDe([tras, frente], linha, coluna) {
+  const [T, F] = [ler(tras), ler(frente)];
+  const celula = F.height / DIRECOES;
+  const margem = (LADO - celula) / 2;
+  const pontos = [];
+  for (let y = 0; y < celula; y++) {
+    for (let x = 0; x < celula; x++) {
+      const i = ((linha * celula + y) * F.width + coluna * celula + x) * 4;
+      const naFrente = F.data[i + 3] > 100;
+      if (!naFrente && T.data[i + 3] <= 100) continue;
+      const [r, g, b] = (naFrente ? F : T).data.subarray(i, i + 3);
+      pontos.push({ x: x + margem, y: y + margem, naFrente, corda: b > 150 && r > 170 });
+    }
+  }
+  return pontos;
+}
+
+const uma = (n) => Math.round(n * 10) / 10;
+/** 1: tudo na frente do corpo; 0: tudo atrás; senão, pontos de amostra para o jogo procurar o mais perto. */
+function camadaDe(pontos) {
+  if (pontos.every((p) => p.naFrente)) return 1;
+  if (pontos.every((p) => !p.naFrente)) return 0;
+  const passo = Math.max(1, Math.floor(pontos.length / 26));
+  return pontos.filter((_, i) => i % passo === 0).map((p) => [Math.round(p.x), Math.round(p.y), p.naFrente ? 1 : 0]);
+}
+
+/** Um arco visto num quadro: as duas pontas, a barriga e até onde a corda foi puxada. */
+function medirArco(arquivos, linha, coluna) {
+  const pontos = pontosDe(arquivos, linha, coluna);
+  if (pontos.length < 6) return null;
+  const madeira = pontos.filter((p) => !p.corda);
+  let [a, b, longe] = [madeira[0], madeira[0], -1];
+  for (const p of madeira) for (const q of madeira) { const d = (p.x - q.x) ** 2 + (p.y - q.y) ** 2; if (d > longe) [a, b, longe] = [p, q, d]; }
+  if (a.y > b.y || (a.y === b.y && a.x > b.x)) [a, b] = [b, a];
+  const comprimento = Math.sqrt(longe) || 1;
+  const [ux, uy] = [(b.x - a.x) / comprimento, (b.y - a.y) / comprimento];
+  // Positivo para o lado (uy, -ux).
+  const fora = (p) => (p.x - a.x) * uy - (p.y - a.y) * ux;
+  const barriga = madeira.reduce((m, p) => (Math.abs(fora(p)) > Math.abs(m) ? fora(p) : m), 0);
+  const puxada = pontos.filter((p) => p.corda).reduce((m, p) => (fora(p) * -Math.sign(barriga || 1) > m ? fora(p) * -Math.sign(barriga || 1) : m), 0);
+  return [uma(a.x), uma(a.y), uma(b.x), uma(b.y), uma(barriga), uma(puxada), camadaDe(pontos)];
+}
+
+/** Onde a arma está em cada quadro de cada movimento, para o jogo desenhar a que quiser. */
+export function posesDasMaos() {
+  const de = (arquivos, colunas, medida) => Array.from({ length: DIRECOES }, (_, linha) => Array.from({ length: colunas }, (_, coluna) => medida(arquivos, linha, coluna)));
+  const saida = {};
+  for (const [nome, { golpe, quadros, andar, bater }] of Object.entries(POSES)) {
+    const medida = (arquivos, linha, coluna) => {
+      const { mao, graus, pontos } = medir(arquivos, nome, linha, coluna);
+      return [uma(mao[0] + 0.5), uma(mao[1] + 0.5), uma(graus), camadaDe(pontos)];
+    };
+    saida[nome] = { golpe, andar: de(andar, COLUNAS_ANDAR, medida), bater: de(bater, quadros, medida) };
+  }
+  saida.arco = { golpe: "disparo", andar: de(ARCO.andar, COLUNAS_ANDAR, medirArco), bater: de(ARCO.bater, ARCO.quadros, medirArco) };
+  saida.colo = { golpe: "estocada", balanco: Array.from({ length: DIRECOES }, (_, l) => Array.from({ length: COLUNAS_ANDAR }, (_, c) => balanco(l, c))) };
+  return saida;
+}

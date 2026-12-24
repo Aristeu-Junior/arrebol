@@ -1,3 +1,5 @@
+import { limparMostra } from "./equipamento/equipamento.ts";
+
 /** Aparência do personagem: o que existe, o que combina e como limpar o que chega de fora. */
 
 export const RACAS = {
@@ -54,6 +56,8 @@ export type Aparencia = {
   pele: string;
   corDoCabelo: (typeof CORES_DE_CABELO)[number];
   corDoTecido: (typeof CORES_DE_TECIDO)[number];
+  /** As peças vestidas que aparecem, por cima da roupa escolhida. Quem escreve é o servidor. Ver `mostrar`. */
+  veste: string;
 } & { [P in Parte]: Chave<(typeof OPCOES)[P]> };
 
 export const PARTES = Object.keys(OPCOES) as Parte[];
@@ -117,6 +121,7 @@ export const APARENCIA_PADRAO: Aparencia = {
   escudo: "nada",
   ombros: "nada",
   corDoTecido: "maroon",
+  veste: "",
 };
 
 const tem = <T extends object>(objeto: T, chave: unknown): chave is Chave<T> =>
@@ -137,6 +142,7 @@ export function limparAparencia(bruto: unknown): Aparencia {
     pele: typeof dado.pele === "string" && peles.includes(dado.pele) ? dado.pele : (peles[0] ?? padrao.pele),
     corDoCabelo: CORES_DE_CABELO.find((c) => c === dado.corDoCabelo) ?? padrao.corDoCabelo,
     corDoTecido: CORES_DE_TECIDO.find((c) => c === dado.corDoTecido) ?? padrao.corDoTecido,
+    veste: limparMostra(dado.veste),
   };
   for (const parte of PARTES) {
     const escolha = dado[parte];
@@ -155,7 +161,7 @@ export function vestirClasse(aparencia: Aparencia, classe: Classe): Aparencia {
   return { ...aparencia, arma: ARMAS_DA_CLASSE[classe].includes(aparencia.arma) ? aparencia.arma : arma, escudo };
 }
 
-const ORDEM = ["raca", "corpo", "pele", "corDoCabelo", "corDoTecido", ...PARTES] as const;
+const ORDEM = ["raca", "corpo", "pele", "corDoCabelo", "corDoTecido", ...PARTES, "veste"] as const;
 
 /** Aparência num texto curto, para viajar pela rede. */
 export function codificarAparencia(aparencia: Aparencia): string {
@@ -164,7 +170,7 @@ export function codificarAparencia(aparencia: Aparencia): string {
 
 /** Aceita qualquer coisa: o que não for uma aparência válida vira o padrão. */
 export function decodificarAparencia(texto: unknown): Aparencia {
-  if (typeof texto !== "string" || texto.length > 400) return limparAparencia(null);
+  if (typeof texto !== "string" || texto.length > 800) return limparAparencia(null);
   const valores = texto.split(".");
   return limparAparencia(Object.fromEntries(ORDEM.map((chave, i) => [chave, valores[i]])));
 }

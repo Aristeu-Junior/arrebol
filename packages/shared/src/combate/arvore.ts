@@ -293,16 +293,10 @@ const juntarElementos = (a: Partial<Record<Elemento, number>>, b: Partial<Record
   return junto;
 };
 
-const chaveDe = (classe: Classe, caminhos: Caminhos) => `${classe}${caminhos.join(".")}`;
-const passivasProntas = new Map<string, Passivas>();
-
-export function passivasDe(classe: Classe, caminhos: Caminhos): Passivas {
-  const chave = chaveDe(classe, caminhos);
-  const pronta = passivasProntas.get(chave);
-  if (pronta) return pronta;
-  const total: Passivas = { ...SEM_PASSIVAS };
-  for (const { sempre } of aprendidos(classe, caminhos)) {
-    if (!sempre) continue;
+/** Soma a um ponto de partida tudo o que cada coisa liga. */
+export function juntarPassivas(base: Passivas, lista: readonly Partial<Passivas>[]): Passivas {
+  const total: Passivas = { ...base };
+  for (const sempre of lista) {
     for (const campo of MULTIPLICAM) total[campo] *= sempre[campo] ?? 1;
     for (const campo of SOMAM) total[campo] += sempre[campo] ?? 0;
     total.acumula ||= sempre.acumula ?? false;
@@ -314,6 +308,17 @@ export function passivasDe(classe: Classe, caminhos: Caminhos): Passivas {
     total.aoEsquivar = [...total.aoEsquivar, ...(sempre.aoEsquivar ?? [])];
     total.aoDerrubar = [...total.aoDerrubar, ...(sempre.aoDerrubar ?? [])];
   }
+  return total;
+}
+
+const chaveDe = (classe: Classe, caminhos: Caminhos) => `${classe}${caminhos.join(".")}`;
+const passivasProntas = new Map<string, Passivas>();
+
+export function passivasDe(classe: Classe, caminhos: Caminhos): Passivas {
+  const chave = chaveDe(classe, caminhos);
+  const pronta = passivasProntas.get(chave);
+  if (pronta) return pronta;
+  const total = juntarPassivas(SEM_PASSIVAS, aprendidos(classe, caminhos).flatMap(({ sempre }) => sempre ?? []));
   passivasProntas.set(chave, total);
   return total;
 }

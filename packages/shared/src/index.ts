@@ -23,6 +23,7 @@ export * from "./combate/formas.ts";
 export * from "./combate/habilidades.ts";
 export * from "./combate/novas.ts";
 export * from "./combate/tiros.ts";
+export * from "./equipamento/index.ts";
 export * from "./gente/bolsa.ts";
 export * from "./gente/itens.ts";
 export * from "./gente/moradores.ts";

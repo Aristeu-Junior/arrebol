@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
-  type Bolsa, bolsaNova, lerBolsa, type NomeDeItem, type Pedido, type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
+  type Bolsa, bolsaNova, lerBolsa, type NomeDeItem, type Pedido, type Troca, type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
   type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
   ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type Barra, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
@@ -228,6 +228,10 @@ export class ConexaoDoVale {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Tratar, pedido);
   }
 
+  equipar(troca: Troca) {
+    this.sala?.send(Mensagem.Equipar, troca);
+  }
+
   usar(qual: NomeDeItem) {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Usar, qual);
   }
@@ -329,14 +333,16 @@ export class ConexaoDoVale {
         this.minha = situacaoDe(jogador);
         // A ficha só é refeita quando muda, para a tela não redesenhar à toa.
         const lida = `${jogador.classe} ${jogador.nivel} ${jogador.aparencia} ${jogador.ficha}`;
-        if (lida !== this.fichaLida) {
+        const outraBolsa = jogador.bolsa !== undefined && jogador.bolsa !== this.bolsaLida;
+        if (outraBolsa) {
+          this.bolsaLida = jogador.bolsa ?? "";
+          this.bolsa = lerBolsa(jogador.bolsa);
+        }
+        if (lida !== this.fichaLida || outraBolsa) {
           this.fichaLida = lida;
           this.ficha = lerFicha(jogador.ficha, this.minha.classe, decodificarAparencia(jogador.aparencia).raca, jogador.nivel);
+          this.ficha.vestido = this.bolsa.vestido;
           this.vestido = jogador.aparencia;
-        }
-        if (jogador.bolsa !== undefined && jogador.bolsa !== this.bolsaLida) {
-          this.bolsaLida = jogador.bolsa;
-          this.bolsa = lerBolsa(jogador.bolsa);
         }
         this.eu?.confirmar(jogador.ultimo ?? 0, meuCorpo(jogador));
         return;

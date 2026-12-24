@@ -1,5 +1,5 @@
 import {
-  ALCANCE_DA_PROSA, aoDerrotar, aoPisar, type Bolsa, codificarBolsa, lerPedido, type Mapa, morador, tratar, usarItem,
+  acertarVestido, ALCANCE_DA_PROSA, aoDerrotar, aoPisar, type Bolsa, codificarBolsa, lerPedido, lerTroca, limparPeca, PECAS_NA_MOCHILA, type Mapa, morador, mostrar, trocarPeca, tratar, usarItem,
 } from "@arrebol/shared";
 import type { Luta } from "./Luta.ts";
 
@@ -11,6 +11,8 @@ interface Conta {
   bolsa: Bolsa;
   /** Já pronta para viajar: só é refeita quando a bolsa muda. */
   texto: string;
+  /** O que aparece no corpo. */
+  veste: string;
   macaEm: number;
 }
 
@@ -30,15 +32,35 @@ export class Convivio {
     luta.aoVencer = (heroi, bicho) => {
       const conta = this.contas.get(heroi.id);
       if (!conta) return;
-      const { bolsa, ouro, item } = aoDerrotar(conta.bolsa, bicho.tipo, bicho.nivel, heroi.ficha.nivel, heroi.ficha.raca, this.acaso);
+      const { bolsa, ouro, item, peca } = aoDerrotar(conta.bolsa, bicho.tipo, bicho.nivel, heroi.ficha, this.acaso);
       if (ouro === 0) return;
       this.trocar(conta, bolsa);
-      luta.anunciar({ t: "achou", em: heroi.id, ouro, item, ...bicho.posicao });
+      luta.anunciar({ t: "achou", em: heroi.id, ouro, item, peca: peca && { molde: peca.molde, raridade: peca.raridade }, ...bicho.posicao });
     };
   }
 
   entrar(id: string, bolsa: Bolsa) {
-    this.contas.set(id, { bolsa, texto: codificarBolsa(bolsa), macaEm: -Infinity });
+    this.contas.set(id, { bolsa, texto: codificarBolsa(bolsa), veste: mostrar(bolsa.vestido), macaEm: -Infinity });
+    this.aoTrocarDeClasse(id);
+  }
+
+  /** Confere se a arma ainda serve e põe na luta o que está vestido. */
+  aoTrocarDeClasse(id: string) {
+    const [conta, heroi] = [this.contas.get(id), this.luta.herois.get(id)];
+    if (!conta || !heroi) return;
+    this.trocar(conta, acertarVestido(conta.bolsa, heroi.ficha.classe));
+    this.luta.equipar(heroi, conta.bolsa.vestido);
+  }
+
+  /** Põe peças na mochila, já conferidas. Serve à versão de teste e aos testes. */
+  dar(id: string, brutas: readonly unknown[]) {
+    const conta = this.contas.get(id);
+    if (conta) this.trocar(conta, { ...conta.bolsa, pecas: [...conta.bolsa.pecas, ...brutas.flatMap((b) => limparPeca(b) ?? [])].slice(-PECAS_NA_MOCHILA) });
+  }
+
+  /** O que os outros veem no corpo da pessoa. */
+  vesteDe(id: string): string {
+    return this.contas.get(id)?.veste ?? "";
   }
 
   sair(id: string) {
@@ -71,11 +93,24 @@ export class Convivio {
     const { x, y } = heroi.corpo.posicao;
     // Uma folga além do alcance da tela: quem está andando chega aqui um pouco atrasado.
     if (Math.hypot(onde.x - x, onde.y - y) > ALCANCE_DA_PROSA * 1.4) return `Chegue mais perto de ${nome}.`;
-    const trato = tratar(conta.bolsa, heroi.ficha.nivel, pedido);
+    const trato = tratar(conta.bolsa, heroi.ficha.nivel, pedido, this.acaso);
     if ("recusa" in trato) return trato.recusa;
     this.trocar(conta, trato.bolsa);
     if (trato.experiencia) this.luta.premiar(heroi, trato.experiencia, onde);
     if (trato.bencao) this.luta.darBencao(heroi, trato.bencao);
+    return null;
+  }
+
+  /** Vestir, tirar ou largar uma peça. */
+  equipar(id: string, bruto: unknown): string | null {
+    const [conta, heroi, troca] = [this.contas.get(id), this.luta.herois.get(id), lerTroca(bruto)];
+    if (!conta || !heroi || !troca) return "Não entendi o pedido.";
+    if (!heroi.corpo.corpo.vivo) return "Levante primeiro.";
+    if (this.luta.lutando(heroi) && troca.acao !== "largar") return "Termine a luta antes de trocar de roupa.";
+    const trocada = trocarPeca(conta.bolsa, heroi.ficha, troca);
+    if ("recusa" in trocada) return trocada.recusa;
+    this.trocar(conta, trocada.bolsa);
+    if (troca.acao !== "largar") this.luta.equipar(heroi, trocada.bolsa.vestido);
     return null;
   }
 
@@ -109,5 +144,6 @@ export class Convivio {
   private trocar(conta: Conta, bolsa: Bolsa) {
     conta.bolsa = bolsa;
     conta.texto = codificarBolsa(bolsa);
+    conta.veste = mostrar(bolsa.vestido);
   }
 }

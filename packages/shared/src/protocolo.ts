@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 11;
+export const VERSAO_DO_PROTOCOLO = 12;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -35,6 +35,8 @@ export const Mensagem = {
   Tratar: "tratar",
   /** O nome do item a usar. */
   Usar: "usar",
+  /** Vestir, tirar ou jogar fora uma peça: uma `Troca`. */
+  Equipar: "equipar",
   /** Ida: o texto. Volta: uma `Fala`. */
   Falar: "falar",
   /** Lista de `Evento` da luta, só do que está perto. */

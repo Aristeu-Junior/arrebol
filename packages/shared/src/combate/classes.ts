@@ -1,5 +1,6 @@
 import { CLASSES, type Classe, type Raca } from "../aparencia.ts";
-import { aprendidos, habilidadeDe, passivasDe } from "./arvore.ts";
+import { efeitosDoVestido, NOMES_DE_LUGAR, poderDaPeca, type Vestido } from "../equipamento/index.ts";
+import { aprendidos, habilidadeDe, juntarPassivas, type Passivas, passivasDe } from "./arvore.ts";
 import { type Caminhos, centelhasGastas, comNo, CUSTO_DO_FLOCO, floco, impedimento, SEM_CAMINHO, TOTAL_DE_NOS } from "./floco.ts";
 import type { NomeDeHabilidade } from "./habilidades.ts";
 import { RACA } from "./racas.ts";
@@ -110,6 +111,8 @@ export interface Ficha {
   maestria: number;
   /** O golpe comum e as habilidades das duas páginas, na ordem dos botões. Espaço vazio é null. */
   barra: Barra;
+  /** O que está vestido. Quem guarda é a bolsa; aqui é só o reflexo dela, para as contas da luta. */
+  vestido?: Vestido;
 }
 
 export const SEM_PONTOS: Atributos = base(0, 0, 0, 0, 0, 0);
@@ -243,11 +246,17 @@ export interface Numeros {
   poder: number;
 }
 
+/** Os talentos e o que se veste, tudo somado. */
+export const passivasDaFicha = ({ classe, caminhos, vestido }: Ficha): Passivas => {
+  const daArvore = passivasDe(classe, caminhos);
+  return vestido ? juntarPassivas(daArvore, efeitosDoVestido(vestido)) : daArvore;
+};
+
 export function numerosDe(ficha: Ficha): Numeros {
   const { classe, raca, nivel } = ficha;
   const a = atributosDe(ficha);
   const { principal, vida } = FICHAS[classe];
-  const t = passivasDe(classe, ficha.caminhos);
+  const t = passivasDaFicha(ficha);
   const r = RACA[raca];
   const couro = (r.sofre ?? 1) * t.sofre;
   return {
@@ -263,7 +272,8 @@ export function numerosDe(ficha: Ficha): Numeros {
     sofreFisico: couro / (0.98 + a.forca * 0.012),
     sofreElemento: couro / (0.98 + a.fe * 0.012),
     marcas: (0.96 + a.instinto * 0.015) * t.marcas,
-    poder: nivel * 20 + (soma(FICHAS[classe].base) + soma(ficha.pontos)) * 5 + centelhasGastas(classe, ficha.caminhos) * 4,
+    poder: nivel * 20 + (soma(FICHAS[classe].base) + soma(ficha.pontos)) * 5 + centelhasGastas(classe, ficha.caminhos) * 4
+      + NOMES_DE_LUGAR.reduce((total, l) => total + (ficha.vestido?.[l] ? poderDaPeca(ficha.vestido[l]) : 0), 0),
   };
 }
 

@@ -90,6 +90,8 @@ interface Pessoa {
   avisadaEm: number;
   /** A bolsa de quem já saiu do mundo e ainda vai ser guardado. */
   bolsaFinal: Bolsa | null;
+  /** As peças que os outros já estão vendo no corpo dele. */
+  veste: string;
   /** null para visitante. */
   ficha: Ficha | null;
   /** Lugar reservado enquanto a conexão está caída. */
@@ -190,11 +192,20 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
       if (recusa === null) void this.guardar(pessoa);
       else cliente.send(Mensagem.Recado, recusa);
     },
+    [Mensagem.Equipar]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      const recusa = this.convivio.equipar(pessoa.id, bruto);
+      if (recusa === null) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, recusa);
+    },
     [Mensagem.TrocarClasse]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
       if (!pessoa?.trocas.gastar(performance.now()) || pessoa.ficha || !ehClasse(bruto)) return;
-      if (this.luta.trocarClasse(pessoa.id, bruto)) this.vestir(pessoa, decodificarAparencia(pessoa.jogador.aparencia));
-      else cliente.send(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
+      if (this.luta.trocarClasse(pessoa.id, bruto)) {
+        this.convivio.aoTrocarDeClasse(pessoa.id);
+        this.vestir(pessoa, decodificarAparencia(pessoa.jogador.aparencia));
+      } else cliente.send(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
     },
     [Mensagem.Falar]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
@@ -267,10 +278,10 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     const jogador = new Jogador();
     jogador.nome = nome;
     jogador.visitante = ficha === null;
-    jogador.aparencia = codificarAparencia(vestirClasse(bruta, daLuta.classe));
+    jogador.aparencia = codificarAparencia({ ...vestirClasse(bruta, daLuta.classe), veste: "" });
     const pessoa: Pessoa = {
       id: cliente.sessionId, cliente, jogador, corpo, heroi: this.luta.entrar(cliente.sessionId, corpo, daLuta), vendo: new Set(), vendoBichos: new Set(), falas: new Limite(5, 0.7), trocas: new Limite(10, 4), avisadaEm: -Infinity,
-      ficha, bolsaFinal: null, desistirDaVolta: null,
+      ficha, bolsaFinal: null, desistirDaVolta: null, veste: "",
     };
     this.convivio.entrar(pessoa.id, bolsa);
     this.publicar(pessoa);
@@ -380,11 +391,11 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
   }
 
   /** Roupa é gosto; raça e arma, não: a raça não muda depois de entrar com um personagem salvo, e a arma é a da classe. */
-  private vestir({ jogador, heroi, ficha }: Pessoa, nova: Aparencia) {
+  private vestir({ jogador, heroi, ficha, veste }: Pessoa, nova: Aparencia) {
     const { raca, pele, cabelo, barba } = decodificarAparencia(jogador.aparencia);
     if (ficha && nova.raca !== raca) nova = { ...nova, raca, pele, cabelo, barba };
     else if (nova.raca !== heroi.ficha.raca) this.luta.trocarRaca(heroi.id, nova.raca);
-    jogador.aparencia = codificarAparencia(vestirClasse(nova, heroi.ficha.classe));
+    jogador.aparencia = codificarAparencia({ ...vestirClasse(nova, heroi.ficha.classe), veste });
   }
 
   /** Põe alguém em outro lugar de uma vez, sem andar até lá. */
@@ -428,7 +439,13 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     }
   }
 
-  private publicar({ id, jogador, heroi }: Pessoa) {
+  private publicar(pessoa: Pessoa) {
+    const { id, jogador, heroi } = pessoa;
+    const veste = this.convivio.vesteDe(id);
+    if (veste !== pessoa.veste) {
+      pessoa.veste = veste;
+      jogador.aparencia = codificarAparencia({ ...decodificarAparencia(jogador.aparencia), veste });
+    }
     Object.assign(jogador, retratarHeroi(heroi), { bolsa: this.convivio.textoDe(id) });
   }
 

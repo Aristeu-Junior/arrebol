@@ -126,8 +126,13 @@ export class Gravura {
     p[i + 3] = total * 255;
   }
 
+  /** Só se pinta dentro daqui: poupa muito quando o desenho é pequeno numa folha grande. */
+  janela: readonly [x0: number, y0: number, x1: number, y1: number] = [0, 0, Infinity, Infinity];
+
   private cada(fazer: (x: number, y: number, mx: number, my: number) => void) {
-    for (let y = 0; y < this.lado; y++) for (let x = 0; x < this.lado; x++) fazer(x, y, x + 0.5, y + 0.5);
+    const [x0, y0, x1, y1] = this.janela;
+    const [fimX, fimY] = [Math.min(this.lado, x1), Math.min(this.lado, y1)];
+    for (let y = Math.max(0, y0); y < fimY; y++) for (let x = Math.max(0, x0); x < fimX; x++) fazer(x, y, x + 0.5, y + 0.5);
   }
 
   /** O fundo do quadro: claro no meio, escuro nos cantos, com um desenho que diz de que tipo é. */

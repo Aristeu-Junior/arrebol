@@ -49,7 +49,7 @@ describe("objetivos", () => {
       for (const quem of NOMES_DE_MORADOR) for (const o of disponiveis(bolsa, 10, quem)) bolsa = deu(pedir(bolsa, { com: quem, acao: "aceitar", objetivo: o })).bolsa;
       for (const o of Object.keys(bolsa.ativos) as (typeof NOMES_DE_OBJETIVO)[number][]) {
         const { meta, para } = objetivo(o);
-        if (meta.tipo === "derrotar") for (let i = 0; i < meta.quantos; i++) bolsa = aoDerrotar(bolsa, meta.bicho, 3, 3, "humano", () => 0.99).bolsa;
+        if (meta.tipo === "derrotar") for (let i = 0; i < meta.quantos; i++) bolsa = aoDerrotar(bolsa, meta.bicho, 3, { nivel: 3, raca: "humano", classe: "mago" }, () => 0.99).bolsa;
         if (meta.tipo === "juntar") bolsa = { ...bolsa, itens: { ...bolsa.itens, [meta.item]: meta.quantos } };
         if (meta.tipo === "visitar") bolsa = aoPisar(bolsa, meta.onde) ?? bolsa;
         expect(entregaveis(bolsa, para), o).toContain(o);
@@ -100,7 +100,7 @@ describe("ouro e coisas", () => {
       let [semente, ouro, coisas] = [0, 0, 0];
       const acaso = () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
       for (let i = 0; i < 2000; i++) {
-        const r = aoDerrotar(bolsaNova(), "javali", 3, 3, raca, acaso);
+        const r = aoDerrotar(bolsaNova(), "javali", 3, { nivel: 3, raca, classe: "mago" }, acaso);
         ouro += r.ouro;
         if (r.item) coisas++;
       }
@@ -112,7 +112,7 @@ describe("ouro e coisas", () => {
   });
 
   it("boneco de treino não dá nada", () => {
-    expect(aoDerrotar(bolsaNova(), "boneco", 1, 1, "goblin", () => 0).ouro).toBe(0);
+    expect(aoDerrotar(bolsaNova(), "boneco", 1, { nivel: 1, raca: "goblin", classe: "mago" }, () => 0).ouro).toBe(0);
   });
 
   it("não vende a quem não pode pagar, nem o que a barraca não tem", () => {
@@ -164,7 +164,7 @@ describe("o que vem de fora", () => {
   });
 
   it("todo bicho que se derrota tem ouro definido", () => {
-    for (const tipo of TIPOS_DE_BICHO) expect(aoDerrotar(bolsaNova(), tipo, 5, 5, "humano", () => 0.5).ouro).toBeGreaterThanOrEqual(0);
+    for (const tipo of TIPOS_DE_BICHO) expect(aoDerrotar(bolsaNova(), tipo, 5, { nivel: 5, raca: "humano", classe: "mago" }, () => 0.5).ouro).toBeGreaterThanOrEqual(0);
   });
 });
 

@@ -2,7 +2,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { ARMAS, folhasDaArma, POSES } from "./armas.mjs";
+import { ARMAS, folhasDaArma, POSES, posesDasMaos } from "./armas.mjs";
 import { ANIMADOS, BLOCOS, BLOCOS_DO_PLATO, OBJETOS, PLATOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
 import { Gravura } from "../../apps/client/src/arte/gravura.ts";
 import { PROPRIAS } from "./proprias.ts";
@@ -174,6 +174,7 @@ for (const { creditos } of Object.values(POSES)) {
   }
 }
 gravarJson("gente.json", gente);
+writeFileSync(path.join(SAIDA, "maos.json"), JSON.stringify(posesDasMaos()));
 
 // ---------------------------------------------------------------- paletas
 

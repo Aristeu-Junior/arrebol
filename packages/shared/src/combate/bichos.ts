@@ -49,6 +49,8 @@ export interface FichaDeBicho extends Relacoes {
   /** Segundos até renascer. */
   renasce: number;
   ataques: readonly Ataque[];
+  /** Um só por lugar, maior, e sempre deixa uma peça boa. */
+  chefe?: true;
 }
 
 export const BICHOS = {

@@ -1,5 +1,5 @@
 import {
-  type Aparencia, type Bolsa, limparBolsa, chaveDoNome, type Classe, DIRECOES, type Direcao, ehClasse, type Ficha, limparAparencia, limparFicha, limparNome, limparUsuario, MAXIMO_DE_PERSONAGENS, nomeReservado,
+  type Aparencia, type Bolsa, limparBolsa, chaveDoNome, type Classe, DIRECOES, type Direcao, ehClasse, enxugarBolsa, type Ficha, limparAparencia, limparFicha, limparNome, limparUsuario, MAXIMO_DE_PERSONAGENS, nomeReservado,
   problemaNaSenha, TAMANHO_DO_NOME, TAMANHO_DO_USUARIO, vestirClasse,
 } from "@arrebol/shared";
 import { type Banco, type Consultas, ehRepetido } from "../banco/Banco.ts";
@@ -232,7 +232,7 @@ export class Contas {
       `update arrebol.personagens set aparencia = $3::jsonb, mapa = $4, x = $5, y = $6, direcao = $7,
          nivel = $8, experiencia = $9, pontos = $10::jsonb, caminhos = $11::jsonb, barra = $12::jsonb, bolsa = $13::jsonb, maestria = $14
        where id = $1 and versao = $2 returning 1`,
-      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos), JSON.stringify(ficha.caminhos), JSON.stringify(ficha.barra), JSON.stringify(bolsa), ficha.maestria],
+      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos), JSON.stringify(ficha.caminhos), JSON.stringify(ficha.barra), JSON.stringify(enxugarBolsa(bolsa)), ficha.maestria],
     );
     return mudou.length > 0;
   }

@@ -15,6 +15,8 @@ export interface Morador {
   vende?: readonly NomeDeItem[];
   compra?: readonly NomeDeItem[];
   amola?: true;
+  /** Vende armas e roupas simples e compra as que os outros acham. */
+  arma?: true;
 }
 
 const em = (x: number, y: number): Ponto => ({ x: Math.round(x * BLOCO), y: Math.round(y * BLOCO) });
@@ -52,7 +54,7 @@ export const MORADORES = {
     nome: "Ingrid", oficio: "Ferreira", onde: em(45.7, 38.5), direcao: "esquerda",
     aparencia: veste({ raca: "orc", corpo: "f", pele: "green", cabelo: "pajem", corDoCabelo: "white", tronco: "couro", arma: "martelo", corDoTecido: "brown" }),
     falas: ["Aço bom canta. O seu está resmungando.", "Traga a arma, traga o ouro, não traga pressa.", "Meu mestre era cego. Martelava melhor que eu."],
-    amola: true,
+    amola: true, arma: true,
   },
   nilo: {
     nome: "Nilo", oficio: "Pescador", onde: em(12.9, 47.1), direcao: "direita",

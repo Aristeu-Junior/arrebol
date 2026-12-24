@@ -50,6 +50,6 @@ export type Evento = Ponto &
     /** Só a própria pessoa recebe. */
     | { t: "experiencia"; em: string; quanto: number }
     /** Ouro e coisas que o inimigo deixou. Só a própria pessoa recebe. */
-    | { t: "achou"; em: string; ouro: number; item: NomeDeItem | null }
+    | { t: "achou"; em: string; ouro: number; item: NomeDeItem | null; peca: { molde: string; raridade: number } | null }
     | { t: "nivel"; em: string; nivel: number }
   );
