@@ -593,9 +593,18 @@ button {
 }
 
 .segunda-fileira {
-  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 112px);
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 156px);
   gap: 10px;
   opacity: 0.86;
+}
+
+/* Sobrando largura, a segunda fileira continua a primeira, sem cobrir nada. */
+@media (min-width: 1200px) {
+  .segunda-fileira {
+    left: calc(50% + 304px);
+    bottom: max(24px, env(safe-area-inset-bottom));
+    transform: none;
+  }
 }
 
 .segunda-fileira .casa {
@@ -2742,7 +2751,8 @@ button {
   box-shadow: 0 0 0 3px var(--raridade);
 }
 
-.peca-nome {
+.peca-nome,
+.mochila strong.peca-nome {
   display: block;
   color: var(--raridade);
   font-size: 22px;
