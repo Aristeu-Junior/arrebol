@@ -33,7 +33,7 @@ Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale
 | --- | --- | --- |
 | Andar | WASD, setas ou clique no chão | Toque no chão |
 | Lutar | Clique no inimigo; andando com WASD, o clique bate para onde aponta | Toque no inimigo ou no botão grande |
-| Habilidades | 1 a 5, ou Q, E, R, T e G; botão direito usa a primeira | Botões menores |
+| Habilidades | 1 a 5, ou Q, E, R, T e G; botão direito usa a primeira. As da segunda página, de 6 a 0 | Botões menores; o botão 2 troca de página |
 | Habilidade da raça | F | Botão no canto de cima |
 | Esquivar | Shift ou V | Botão da bota |
 | Pular | Espaço | Botão da seta |
@@ -41,7 +41,7 @@ Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale
 | Ficha, habilidades e mapa | C, K e M | Botões do alto |
 | Conversar | Enter | Conversar |
 
-Em Habilidades ficam a árvore de talentos e a escolha dos cinco botões. Refazer a árvore é de graça, na vila.
+Em Habilidades ficam o floco de talentos e a escolha dos botões. A árvore é um floco de neve que só cresce: nada se desaprende.
 
 No computador, as teclas podem ser trocadas em Menu, Teclas.
 

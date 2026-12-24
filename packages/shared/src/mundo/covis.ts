@@ -30,6 +30,9 @@ export function alcance(mapa: Mapa): Uint8Array {
   return visto;
 }
 
+/** Dá para sair andando daqui até a praça? */
+export const alcancavel = (mapa: Mapa, x: number, y: number): boolean => alcance(mapa)[Math.floor(y / CELULA) * mapa.largura * 2 + Math.floor(x / CELULA)] === 1;
+
 /** O livre e alcançável mais perto do ponto pedido, porque a mata é sorteada e pode ter crescido ali. */
 export function pontoAlcancavel(mapa: Mapa, x: number, y: number): Ponto {
   const chega = alcance(mapa);

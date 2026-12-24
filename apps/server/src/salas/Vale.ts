@@ -1,7 +1,7 @@
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { type SchemaType, schema, StateView, t } from "@colyseus/schema";
 import {
-  type Aparencia, ALCANCE_DA_VOZ, type Bolsa, bolsaNova, BATIDA_MS, cabe, codificarAparencia, covisDoPousoAlto, ehClasse, type Ficha as FichaDeJogo, fichaNova, criarPousoAlto, decodificarAparencia, ERRO_PASSE, ERRO_VERSAO, type Evento, refugioDoPousoAlto, vestirClasse,
+  type Aparencia, ALCANCE_DA_VOZ, alcancavel, type Bolsa, bolsaNova, BATIDA_MS, cabe, codificarAparencia, covisDoPousoAlto, ehClasse, type Ficha as FichaDeJogo, fichaNova, criarPousoAlto, decodificarAparencia, ERRO_PASSE, ERRO_VERSAO, type Evento, refugioDoPousoAlto, vestirClasse,
   type Fala, lerEntradas, limparFala, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
   SUBSTITUIDO,
 } from "@arrebol/shared";
@@ -269,8 +269,8 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
 
   private receberPersonagem(cliente: Client, contaId: string, salvo: PersonagemAberto): Pessoa {
     const { lugar } = salvo;
-    // O mapa pode ter mudado desde a última visita: quem ficou dentro de uma parede volta para a praça.
-    const serve = lugar && lugar.mapa === MAPA && cabe(this.mapa, lugar.x, lugar.y);
+    // O mapa pode ter mudado desde a última visita: quem ficou dentro de uma parede, ou cercado por árvores novas, volta para a praça.
+    const serve = lugar && lugar.mapa === MAPA && cabe(this.mapa, lugar.x, lugar.y) && alcancavel(this.mapa, lugar.x, lugar.y);
     const pessoa = this.por(cliente, salvo.nome, salvo.aparencia, salvo.ficha, serve ? lugar : this.lugarParaNascer(), salvo.bolsa, {
       contaId, id: salvo.id, versao: salvo.versao, guardado: "", fila: Promise.resolve(),
       retirar: () => this.retirar(pessoa),

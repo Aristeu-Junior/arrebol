@@ -30,6 +30,11 @@ const FIM_DA_LUTA_MS = 4500;
 const ARVORE = /^(arvore|pinheiro|cerejeira)/;
 const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 };
 
+/** Traz para o navegador, ainda na tela inicial, o que entrar no mundo vai pedir. Se falhar, a cena pede de novo. */
+export function aquecer() {
+  for (const endereco of [enderecoDoCenario, ...Object.values(enderecosDoChao)]) if (!endereco.startsWith("blob:")) void fetch(endereco).catch(() => undefined);
+}
+
 export class Mundo extends Phaser.Scene {
   private vale!: ConexaoDoVale;
   private mapa!: Mapa;

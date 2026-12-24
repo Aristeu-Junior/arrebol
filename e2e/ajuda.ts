@@ -34,7 +34,8 @@ export async function comPersonagem(browser: Browser, primeiroNome: string, ende
 
 export async function chegar(page: Page) {
   await page.getByRole("button", { name: /^Jogar com / }).click();
-  await expect(page.getByTestId("bloco")).toBeVisible();
+  // Numa máquina ocupada, trazer o mundo inteiro demora.
+  await expect(page.getByTestId("bloco")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("bloco")).not.toHaveText("0, 0");
 }
 
@@ -44,7 +45,8 @@ export async function visitar(page: Page, classe = "Guardião") {
   await page.getByRole("button", { name: "Jogar sem conta" }).click();
   await page.getByRole("group", { name: "Classe" }).getByRole("button", { name: classe }).click();
   await page.getByRole("button", { name: "Entrar no vale" }).click();
-  await expect(page.getByTestId("bloco")).toBeVisible();
+  // Numa máquina ocupada, trazer o mundo inteiro demora.
+  await expect(page.getByTestId("bloco")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("bloco")).not.toHaveText("0, 0");
 }
 

@@ -3,7 +3,7 @@ import { decodificarAparencia, ERRO_VERSAO } from "@arrebol/shared";
 import { anotarNaConversa, jogo as estado } from "../jogo/estado.ts";
 import { atualizarConta } from "../rede/conta.ts";
 import type { ConexaoDoVale, Ingresso } from "../rede/vale.ts";
-import { Mundo } from "./Mundo.ts";
+import { aquecer, Mundo } from "./Mundo.ts";
 import { COR_DE_FUNDO, TelaDeTitulo } from "./TelaDeTitulo.ts";
 import { enquadrar, type Medida, NO_MUNDO, NO_TITULO } from "./zoom.ts";
 
@@ -26,6 +26,8 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
     scale: { mode: Phaser.Scale.NONE },
     scene: [TelaDeTitulo, Mundo],
   });
+
+  phaser.events.once(Phaser.Core.Events.READY, () => setTimeout(aquecer, 400));
 
   const ajustar = (): boolean => {
     const novo = medir(medida);

@@ -143,7 +143,8 @@ test("apanha do javali, cai e acorda na praça", async ({ browser }) => {
   test.setTimeout(150_000);
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  expect(await pixelsDePerigo(page)).toBeLessThan(20);
+  // Bandeirolas e flores da praça têm um pouco da mesma cor.
+  expect(await pixelsDePerigo(page)).toBeLessThan(60);
   const inteira = await vida(page);
   await viajar(page, 68, 34, async () => (await vida(page)) < inteira);
   await expect(async () => expect(await pixelsDePerigo(page)).toBeGreaterThan(150)).toPass({ timeout: 20_000, intervals: [20] });

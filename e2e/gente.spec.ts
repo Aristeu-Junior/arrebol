@@ -43,6 +43,7 @@ test("fala com a Marta, aceita um objetivo, compra pão, e tudo fica guardado", 
 
   await page.getByRole("button", { name: /^Mochila, 6 de ouro/ }).click();
   const mochila = page.getByRole("complementary", { name: "Mochila" });
+  await mochila.getByRole("tab", { name: "Coisas" }).click();
   await expect(mochila).toContainText("Pão de casca grossa × 1");
   await foto(page, "gente-mochila");
   await mochila.getByRole("button", { name: "Usar Pão de casca grossa" }).click();

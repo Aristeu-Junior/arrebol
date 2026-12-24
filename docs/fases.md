@@ -16,7 +16,8 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 6.4 | Visual novo: ícones, armas, trajes, vila e paisagem | Pronta para experimentar |
 | 6.5 | Gente do vale: mercadores, moradores e objetivos ligados ao mundo | Pronta para experimentar |
 | 6.6 | Minimapa, tela limpa e controles | A seguir |
-| 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
+| 7 | Equipamento, floco de neve e mundo grande | Pronta para experimentar |
+| 8 a 11 | Primeira região completa (**marco 2: alfa fechado**) | Chefes e regiões já existem; faltam cavernas, raids e montarias |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
 | 18 a 20 | O mundo cresce (**marco 4: beta**) | |
 | 21 a 24 | Fim de jogo e lançamento (**marco 5: versão 1.0**) | |
@@ -159,10 +160,29 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - Oito moradores: Marta (guarda), Tobias (padeiro), Lívia (fruteira), Amina (panos e trocas), Ingrid (ferreira), Nilo (pescador, no trapiche), Anselmo (lavrador) e Veska (nas tendas dos Pactários). Fala-se com X, com o botão que aparece perto deles, ou com um clique: a pessoa anda até lá sozinha.
 - Nove objetivos em `packages/shared/src/gente/objetivos.ts`. Uns pedem para derrotar, outros para juntar, levar, falar ou visitar, sempre em lugares que já existem no vale. Uma seta mostra o rumo, e o mapa marca o lugar.
 - Ouro e seis coisas: pão e maçã curam, inclusive na luta (H); o fio de Ariadne leva de volta à praça; presa, brasa e osso caem dos bichos e a Amina compra. A Ingrid amola a arma.
-- A mochila (B) mostra objetivos e coisas. Ainda não há equipamento nem limite de espaço: isso é da fase 7.
+- A mochila (B) mostra objetivos e coisas. O equipamento chegou na fase 7.
 - O dom do Goblin está valendo: 25% mais ouro e mais chance de achar coisas.
 - O servidor decide preço, distância, recompensa e o que cai (`apps/server/src/mundo/Convivio.ts`), e grava na hora cada troca e cada entrega. O banco ganhou a coluna `bolsa`.
 - O protocolo subiu para 10: chegam `tratar` e `usar`, o jogador leva a `bolsa`, e o evento `achou` é novo.
+
+## Fase 7: o que foi feito
+
+- **Floco de neve.** A árvore de cada classe virou um floco de 55 nós: seis pontas a partir do centro. Nada se desaprende, e no nível 30 a experiência segue virando centelhas até o floco se completar. Aprender pede segurar o botão, e ao fim o personagem mostra o que aprendeu. São 60 habilidades novas, 36 combos e uma segunda página da barra (6 a 0).
+- **Equipamento.** 295 peças em `packages/shared/src/equipamento`: 153 armas (51 espadas, 22 arcos, 18 cajados e mais nove tipos), elmos, ombreiras, armaduras, botas, capas, amuletos e anéis. Seis raridades, de comum a mítica, com atributos sorteados e dons. A arma, a roupa e a capa aparecem no corpo e no retrato. Cada peça diz de quem cai.
+- **Mundo.** De 80 por 60 para 240 por 200 blocos: dez vezes a área. Além do vale há 16 regiões, cada uma com chão, céu, clima, mata, construções, inimigos e chefe próprios. Uma linha por região em `mundo/regioes.ts`.
+- **Inimigos.** 50 tipos de inimigo, 15 deles chefes. Três chefes não estão no mapa de propósito: descobrir onde moram é parte do jogo.
+- **Objetivos.** 39, dos quais 30 levam para fora do vale, do nível 3 ao 29.
+- **Viagem.** Quem pisa numa região passa a viajar para ela pelo mapa, fora de luta. A primeira vez é a pé.
+- **Equilíbrio.** Um teste luta em cada região com as seis classes, no nível e com a roupa que se tem ali: os inimigos comuns caem em menos de 24 segundos e os chefes são vencidos por uma pessoa sozinha pelo menos metade das vezes.
+- O protocolo subiu para 13. O mapa de quem já jogava continua valendo: o vale não saiu do lugar.
+
+### Como crescer o que há
+
+- **Região**: uma entrada em `REGIOES`, com blocos contados do canto dela. O chão vem do bioma (`biomas.ts`); o clima, de `cena/Clima.ts`; o céu, de `CEU`.
+- **Inimigo**: ficha em `combate/bichos.ts` e aparência em `ferramentas/arte/pecas.mjs` (forma de gente, montada com peças, `enfeite` e `arma`) ou em `bestas.ts` (corpo próprio). Depois `npm run arte`. A folha dele só é baixada quando alguém chega perto.
+- **Peça**: uma linha em `equipamento/armas.ts` ou `vestes.ts`. O desenho da arma sai do texto da linha.
+- **Construção**: desenho em `ferramentas/arte/lugares.ts` e colisão em `mundo/objetos.ts`.
+- Cenário, sombras e fumaça existem só perto da câmera (`cena/perto.ts`). Não percorra `mapa.objetos` a cada quadro: são quase 17 mil.
 
 ## O que as próximas fases precisam saber
 

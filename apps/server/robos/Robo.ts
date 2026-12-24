@@ -1,4 +1,4 @@
-import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, podeAgir, RACIAL, sortearAparencia, centelhasLivres, TOTAL_DE_NOS } from "@arrebol/shared";
+import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, type Covil, covisDoPousoAlto, type Mapa, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, podeAgir, RACIAL, sortearAparencia, centelhasLivres, TOTAL_DE_NOS } from "@arrebol/shared";
 import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
 
 const FALAS = [
@@ -11,6 +11,13 @@ const LONGE = 14 * BLOCO;
 /** Até onde um robô de luta enxerga inimigos. */
 const VISAO = 240;
 const REACAO_MS = 260;
+
+/** Só os do vale: o caminho até o vulcão é longo demais para quem nasceu há um minuto. */
+let doVale: Covil[] = [];
+const covisDoVale = (mapa: Mapa): Covil[] => {
+  if (doVale.length === 0) doVale = covisDoPousoAlto(mapa).filter((c) => c.x < 80 * BLOCO && c.y < 58 * BLOCO);
+  return doVale;
+};
 
 const um = <T>(lista: readonly T[]): T => lista[Math.floor(Math.random() * lista.length)] as T;
 /** Um jogador de mentira: escolhe um lugar, vai até lá, descansa, às vezes fala. Se for de luta, procura covis, bate e esquiva. */
@@ -121,7 +128,7 @@ export class Robo {
     if (this.descansarAte === 0) this.descansarAte = agora + Math.random() * 2500;
     if (agora >= this.descansarAte) {
       this.descansarAte = 0;
-      const covil = um(covisDoPousoAlto(this.vale.mapa));
+      const covil = um(covisDoVale(this.vale.mapa));
       const destino = this.luta && covil.tipo !== "boneco" ? { x: covil.x, y: covil.y } : { x: aqui.x + (Math.random() - 0.5) * 2 * LONGE, y: aqui.y + (Math.random() - 0.5) * 2 * LONGE };
       this.caminho = acharCaminho(this.vale.mapa, aqui, destino) ?? [];
     }

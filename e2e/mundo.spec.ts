@@ -71,8 +71,11 @@ test("o mapa mostra onde a pessoa está e o nível dos bichos", async ({ page })
   await page.getByRole("button", { name: "Mapa" }).click();
   const mapa = page.getByLabel("Mapa", { exact: true }).last();
   await expect(mapa.getByRole("img")).toHaveAccessibleName("Você está em Vila de Pouso Alto");
-  await expect(mapa.locator('[data-aqui="true"]')).toHaveText("Vila de Pouso Alto");
-  await expect(mapa).toContainText(/níveis \d a \d/);
+  await expect(mapa.locator('span[data-aqui="true"]')).toHaveText("Vila de Pouso Alto");
+  // Tocar numa região conta quem mora lá.
+  await mapa.getByRole("button", { name: /Cemitério das Velas/ }).click();
+  await expect(mapa.getByRole("region", { name: "Cemitério das Velas" })).toContainText(/Esqueleto, níveis \d+ a \d+/);
+  await expect(mapa).toContainText(/níveis \d+ a \d+/);
   await page.waitForTimeout(900);
   await foto(page, "mapa");
   expect(erros).toEqual([]);
