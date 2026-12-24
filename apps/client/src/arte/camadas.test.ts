@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, type Aparencia, ARMAS_DA_CLASSE, CLASSES, FICHAS, habilidade, CORES_DE_CABELO, CORES_DE_TECIDO, limparAparencia, OPCOES, PARTES, RACAS } from "@arrebol/shared";
-import { movimentoDaArma, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
+import { APARENCIA_PADRAO, type Aparencia, ARMAS_DA_CLASSE, CLASSES, FICHAS, habilidade, CORES_DE_CABELO, CORES_DE_TECIDO, limparAparencia, moldeDe, MOLDES, OPCOES, PARTES, RACAS } from "@arrebol/shared";
+import { armaNaMao, movimentoDaArma, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
 import fichas from "./gerado/gente.json";
 import paletas from "./gerado/paletas.json";
+import { forjar, PALAVRAS } from "./forja.ts";
+import { Gravura, posta } from "./gravura.ts";
+import { pintarNaMao } from "./naMao.ts";
 
 describe("peças do personagem", () => {
   it("toda opção que o jogador pode escolher tem arte pronta", () => {
@@ -10,7 +13,7 @@ describe("peças do personagem", () => {
       for (const parte of PARTES) {
         for (const opcao of Object.keys(OPCOES[parte])) {
           const aparencia = limparAparencia({ ...APARENCIA_PADRAO, raca, [parte]: opcao });
-          for (const peca of pecasDe(aparencia)) expect(fichas, `${raca}, ${parte}: ${opcao}`).toHaveProperty([peca]);
+          for (const peca of pecasDe(aparencia)) expect(fichas, `${raca}, ${parte}: ${opcao}`).toHaveProperty([peca.nome]);
         }
       }
     }
@@ -21,7 +24,7 @@ describe("peças do personagem", () => {
     for (const classe of CLASSES) {
       for (const arma of ARMAS_DA_CLASSE[classe]) {
         for (const nome of FICHAS[classe].kit) {
-          const golpe = movimentoDaArma(arma, habilidade(nome).animacao);
+          const golpe = movimentoDaArma({ ...APARENCIA_PADRAO, arma }, habilidade(nome).animacao);
           expect(folhas[`arma-${arma}`]?.m.some((camada) => golpe in camada.golpes), `${arma} em ${nome}`).toBe(true);
         }
       }
@@ -36,8 +39,58 @@ describe("peças do personagem", () => {
 
   it("o elmo fechado esconde cabelo, barba e orelha", () => {
     const a: Aparencia = { ...APARENCIA_PADRAO, raca: "elfo", cabelo: "longo", barba: "longa", cabeca: "elmo-fechado" };
-    expect(pecasDe(a).filter((p) => /^(cabelo|barba|orelhas)/.test(p))).toEqual([]);
+    expect(pecasDe(a).filter(({ nome }) => /^(cabelo|barba|orelhas)/.test(nome))).toEqual([]);
   });
+});
+
+describe("peças achadas", () => {
+  it("toda roupa do jogo tem folha e cor no acervo, em qualquer raça", () => {
+    for (const molde of MOLDES.filter((m) => !m.tipo && m.lugar !== "amuleto" && m.lugar !== "anel")) {
+      const [, metal = "", tecido = ""] = molde.desenho.split(" ");
+      expect(paletas.metal.cores, molde.nome).toHaveProperty(metal);
+      expect(paletas.tecido.cores, molde.nome).toHaveProperty(tecido);
+      for (const raca of ["humano", "draconico", "elfo"] as const) {
+        for (const peca of pecasDe({ ...APARENCIA_PADRAO, raca, veste: `${molde.id}:2` })) expect(fichas, molde.nome).toHaveProperty([peca.nome]);
+      }
+    }
+  });
+
+  it("toda arma do arsenal usa só palavras que a forja conhece, e sai diferente das outras", () => {
+    const vistas = new Map<string, string>();
+    for (const { nome, tipo, desenho } of MOLDES) {
+      if (!tipo) continue;
+      for (const palavra of desenho.split(" ")) if (!/^\d+$/.test(palavra)) expect(PALAVRAS.has(palavra), `${nome}: ${palavra}`).toBe(true);
+      const g = new Gravura(40);
+      forjar(g, tipo, desenho, (f) => posta(f, 20, 21, 40));
+      const chave = g.pixels.join();
+      expect(vistas.get(chave), nome).toBeUndefined();
+      vistas.set(chave, nome);
+    }
+  }, 30_000);
+
+  it("a peça achada fica por cima da escolhida, e a arma achada tira a comum da mão", () => {
+    const a: Aparencia = { ...APARENCIA_PADRAO, arma: "espada", cabeca: "capuz", veste: "elmo-corintio:1,excalibur:4" };
+    const nomes = pecasDe(a).map((p) => p.nome);
+    expect(nomes).toContain("cabeca-barbuta");
+    expect(nomes).not.toContain("cabeca-capuz");
+    expect(nomes.some((n) => n.startsWith("arma-"))).toBe(false);
+    expect(armaNaMao(a)?.molde.nome).toBe("Excalibur");
+    expect(movimentoDaArma({ ...a, veste: "yumi:0" }, "corte")).toBe("disparo");
+  });
+
+  it("a arma aparece na mão em todas as direções, andando e batendo", async () => {
+    for (const id of ["excalibur", "gungnir", "yumi", "lira-de-orfeu"]) {
+      const molde = moldeDe(id) ?? expect.fail();
+      for (const batendo of [false, true]) {
+        const f = (await pintarNaMao(molde, batendo)) ?? expect.fail();
+        for (let linha = 0; linha < 4; linha++) {
+          let pintados = 0;
+          for (let i = linha * 128 * f.largura * 4 + 3; i < (linha + 1) * 128 * f.largura * 4; i += 4) if ((f.frente[i] ?? 0) + (f.tras[i] ?? 0) > 0) pintados++;
+          expect(pintados, `${id} ${batendo} ${linha}`).toBeGreaterThan(400);
+        }
+      }
+    }
+  }, 30_000);
 });
 
 describe("recolorir", () => {

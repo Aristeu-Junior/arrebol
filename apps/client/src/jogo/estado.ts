@@ -1,4 +1,4 @@
-import { type Aparencia, type Bolsa, bolsaNova, type Classe, emAndamento, type NomeDeHabilidade, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
+import { type Aparencia, type Bolsa, bolsaNova, type Classe, emAndamento, type NomeDeHabilidade, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, mostrar, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 const CHAVE = "arrebol.aparencia";
@@ -119,7 +119,7 @@ export function classeDeVisitante(): Classe | null {
 }
 
 /** Como o personagem aparece de verdade: a arma é a da classe. */
-export const comoAparece = ({ aparencia, ficha }: Pick<EstadoDoJogo, "aparencia" | "ficha">) => vestirClasse(aparencia, ficha.classe);
+export const comoAparece = ({ aparencia, ficha }: Pick<EstadoDoJogo, "aparencia" | "ficha">) => ({ ...vestirClasse(aparencia, ficha.classe), veste: mostrar(ficha.vestido ?? {}) });
 
 /** O que a pessoa escolheu seguir, ou o primeiro da lista. */
 export const seguindo = ({ bolsa, escolhido }: Pick<EstadoDoJogo, "bolsa" | "escolhido">): NomeDeObjetivo | null =>

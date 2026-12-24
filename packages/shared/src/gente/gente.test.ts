@@ -159,7 +159,7 @@ describe("o que vem de fora", () => {
     expect(lerBolsa(codificarBolsa(cheia))).toEqual(cheia);
     for (const lixo of [null, 7, "", "{", []]) expect(lerBolsa(lixo)).toEqual(bolsaNova());
     expect(limparBolsa({ ouro: -5, itens: { pao: 1e9, bazuca: 2, osso: 0.5 }, feitos: ["javalis", "javalis", "x"], ativos: { javalis: 1, nada: 3 } })).toEqual({
-      ouro: 0, itens: { pao: TAMANHO_DA_PILHA }, feitos: ["javalis"], ativos: {},
+      ouro: 0, itens: { pao: TAMANHO_DA_PILHA }, feitos: ["javalis"], pecas: [], vestido: {}, ativos: {},
     });
   });
 

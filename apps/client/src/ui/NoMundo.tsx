@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sons } from "../arte/som.ts";
-import { type Atributos, type Barra, centelhasLivres, type Classe, type NomeDeItem, type Pedido, pontosLivres, TRAJES } from "@arrebol/shared";
+import { type Atributos, type Barra, centelhasLivres, type Classe, type NomeDeItem, type Pedido, pontosLivres, TRAJES, type Troca } from "@arrebol/shared";
 import { comidaDe, comoAparece, type EstadoDoJogo, guardarVisitante, jogo, seguindo, vestir, type Painel } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
@@ -59,6 +59,7 @@ export interface AcoesNoVale {
   trocarClasse: (classe: Classe) => void;
   tratar: (pedido: Pedido) => void;
   usar: (qual: NomeDeItem) => void;
+  equipar: (troca: Troca) => void;
 }
 
 /** Come o que tiver mais à mão. */
@@ -193,10 +194,10 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       {painel === "ajustes" && <Ajustes aoFechar={fechar} />}
       {painel === "teclas" && <Teclas aoFechar={fechar} />}
       {painel === "mochila" && (
-        <Mochila bolsa={bolsa} seguindo={alvo} aoUsar={acoes.usar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={fechar} />
+        <Mochila aparencia={comoAparece(estado)} bolsa={bolsa} ficha={ficha} aoTrocar={acoes.equipar} seguindo={alvo} aoUsar={acoes.usar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={fechar} />
       )}
       {prosa && painel === "nenhum" && (
-        <Prosa com={prosa} bolsa={bolsa} nivel={ficha.nivel} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
+        <Prosa com={prosa} bolsa={bolsa} ficha={ficha} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
       )}
       {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoFechar={fechar} />}
       {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}

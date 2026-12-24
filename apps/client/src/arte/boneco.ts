@@ -1,7 +1,8 @@
 import type { Aparencia, Raca } from "@arrebol/shared";
-import { corDoMaterial, type Material, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
+import { armaNaMao, corDoMaterial, type Material, type Peca, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
 import fichas from "./gerado/gente.json";
 import paletas from "./gerado/paletas.json";
+import { folhasNaMao, LADO_DA_MAO } from "./naMao.ts";
 
 const enderecos = import.meta.glob<string>("./gerado/gente/*.png", { query: "?url", import: "default", eager: true });
 
@@ -29,6 +30,8 @@ interface Camada {
   celula: number;
   material?: string | null;
   base?: string;
+  /** De que paleta é o desenho original, quando não é a do material. */
+  paleta?: string;
   golpes: Partial<Record<Golpe, { arquivo: string; celula: number }>>;
 }
 
@@ -73,12 +76,12 @@ function folha(largura: number, altura: number) {
   return { canvas, ctx };
 }
 
-function pintar(ctx: CanvasRenderingContext2D, camada: Camada, aparencia: Aparencia) {
+function pintar(ctx: CanvasRenderingContext2D, camada: Camada, aparencia: Aparencia, peca: Peca) {
   if (!camada.material) return;
-  const [nomeDaPaleta, cor] = corDoMaterial(camada.material as Material, aparencia);
+  const [nomeDaPaleta, cor] = corDoMaterial(camada.material as Material, aparencia, peca);
   const paleta = paletas[nomeDaPaleta];
-  const cores = paleta.cores as Record<string, string[]>;
-  const [de, para] = [cores[camada.base ?? paleta.base], cores[cor]];
+  const original = camada.paleta ? paletas[camada.paleta as keyof typeof paletas] : paleta;
+  const [de, para] = [(original.cores as Record<string, string[]>)[camada.base ?? original.base], (paleta.cores as Record<string, string[]>)[cor]];
   if (!de || !para || de === para) return;
   const { width, height } = ctx.canvas;
   const dados = ctx.getImageData(0, 0, width, height);
@@ -109,9 +112,9 @@ export async function montarBoneco(aparencia: Aparencia, movimento: Movimento = 
   const { quadros, linhas } = movimento === "andar" ? { quadros: COLUNAS, linhas: LINHAS } : GOLPES[movimento];
   const camadas = pecasDe(aparencia)
     .flatMap((peca) => {
-      const ficha = todas[peca];
-      if (!ficha) throw new Error(`Peça desconhecida: ${peca}`);
-      return ficha[aparencia.corpo];
+      const ficha = todas[peca.nome];
+      if (!ficha) throw new Error(`Peça desconhecida: ${peca.nome}`);
+      return ficha[aparencia.corpo].map((camada) => ({ ...camada, peca }));
     })
     .flatMap((camada) => {
       if (movimento === "andar") return [camada];
@@ -121,14 +124,25 @@ export async function montarBoneco(aparencia: Aparencia, movimento: Movimento = 
     .sort((a, b) => a.z - b.z);
   const prontas = await Promise.all(camadas.map((camada) => carregar(camada.arquivo)));
 
-  const celula = Math.max(...camadas.map((c) => c.celula));
+  const arma = armaNaMao(aparencia);
+  const naMao = arma && (await folhasNaMao(arma.molde, movimento));
+  const celula = Math.max(...camadas.map((c) => c.celula), naMao ? LADO_DA_MAO : 0);
   const final = folha(celula * quadros, celula * linhas);
+  // A arma feita na forja entra no meio das outras camadas, atrás e na frente do corpo.
+  const daForja = [{ z: 9, folha: naMao?.tras }, { z: 140, folha: naMao?.frente }];
+  const porArma = (ate: number) => {
+    while (daForja[0] && daForja[0].z <= ate) {
+      const { folha: pronta } = daForja.shift() ?? {};
+      if (pronta) final.ctx.drawImage(pronta, 0, 0);
+    }
+  };
   camadas.forEach((camada, i) => {
+    porArma(camada.z);
     const imagem = prontas[i];
     if (!imagem) return;
     const { canvas, ctx } = folha(imagem.width, imagem.height);
     ctx.drawImage(imagem, 0, 0);
-    pintar(ctx, camada, aparencia);
+    pintar(ctx, camada, aparencia, camada.peca);
     const margem = (celula - camada.celula) / 2;
     if (margem === 0) {
       final.ctx.drawImage(canvas, 0, 0);
@@ -141,6 +155,7 @@ export async function montarBoneco(aparencia: Aparencia, movimento: Movimento = 
       }
     }
   });
+  porArma(Infinity);
   const fileiras = CORTES[aparencia.raca];
   const canvas = fileiras ? encurtar(final.canvas, fileiras, celula, linhas) : final.canvas;
   return { chave: chaveDe(aparencia, movimento), canvas, celula, quadros, linhas };

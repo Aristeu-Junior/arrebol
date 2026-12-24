@@ -6,6 +6,7 @@ import { ARMAS, folhasDaArma, POSES, posesDasMaos } from "./armas.mjs";
 import { ANIMADOS, BLOCOS, BLOCOS_DO_PLATO, OBJETOS, PLATOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
 import { Gravura } from "../../apps/client/src/arte/gravura.ts";
 import { PROPRIAS } from "./proprias.ts";
+import { gravarEnxuto } from "./enxuto.mjs";
 import { existe, FONTES, lerImagem, lerTexto, preparar } from "./fontes.mjs";
 import { BICHOS, GOLPES, PECAS } from "./pecas.mjs";
 
@@ -37,7 +38,7 @@ function colar(de, para, sx, sy, lado, dx, dy) {
     }
   }
 }
-const gravar = (nome, png) => writeFileSync(path.join(SAIDA, nome), PNG.sync.write(png, { deflateLevel: 9 }));
+const gravar = (nome, png) => writeFileSync(path.join(SAIDA, nome), gravarEnxuto(png));
 const gravarJson = (nome, dado) => writeFileSync(path.join(SAIDA, nome), `${JSON.stringify(dado, null, 1)}\n`);
 
 // ---------------------------------------------------------------- créditos
@@ -146,7 +147,7 @@ for (const [id, camadas] of Object.entries(PECAS)) {
       const nome = `${id}-${camada.z}${generico ? "" : `-${sexo}`}.png`;
       if (!generico || sexo === "m") gravar(`gente/${nome}`, folha);
       const golpes = golpesDa(camada, pasta, nome.replace(".png", ""), !generico || sexo === "m");
-      gente[id][sexo].push({ z: camada.z, arquivo: nome, celula, material: camada.material, base: camada.base, golpes });
+      gente[id][sexo].push({ z: camada.z, arquivo: nome, celula, material: camada.material, base: camada.base, paleta: camada.paleta, golpes });
 
       const chave = camada.credito ?? arquivoAndar;
       const c = creditosDaGente.get(chave);

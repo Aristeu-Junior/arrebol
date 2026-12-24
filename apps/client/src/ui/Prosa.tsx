@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  type Bolsa, disponiveis, emAndamento, entregaveis, item, morador, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, objetivo, type Pedido, PRECO_DE_AMOLAR, progresso,
+  type Bolsa, disponiveis, type Ficha, emAndamento, entregaveis, item, morador, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, objetivo, type Pedido, PRECO_DE_AMOLAR, progresso,
 } from "@arrebol/shared";
+import { Forja } from "./Forja.tsx";
 import { IconeDeItem, IconeDeMoeda } from "./Icone.tsx";
 import { Miniatura } from "./Miniatura.tsx";
 
@@ -45,15 +46,15 @@ function Linha({ qual, quantos, preco, acao, pode, aoFazer }: { qual: NomeDeItem
 }
 
 /** Conversa com um morador: o que ele pede, o que recebe, o que vende e o que tem a dizer. */
-export function Prosa({ com, bolsa, nivel, aoTratar, aoSeguir, aoFechar }: {
+export function Prosa({ com, bolsa, ficha, aoTratar, aoSeguir, aoFechar }: {
   com: NomeDeMorador;
   bolsa: Bolsa;
-  nivel: number;
+  ficha: Ficha;
   aoTratar: (pedido: Pedido) => void;
   aoSeguir: (qual: NomeDeObjetivo) => void;
   aoFechar: () => void;
 }) {
-  const { nome, oficio, falas, aparencia, vende = [], compra = [], amola } = morador(com);
+  const { nome, oficio, falas, aparencia, vende = [], compra = [], amola, arma } = morador(com);
   const [vez, setVez] = useState(0);
   /** O agradecimento de quem acabou de receber fica até a pessoa seguir a conversa. */
   const [acabou, setAcabou] = useState<NomeDeObjetivo | null>(null);
@@ -63,7 +64,7 @@ export function Prosa({ com, bolsa, nivel, aoTratar, aoSeguir, aoFechar }: {
   }, [com]);
 
   const [entrega] = entregaveis(bolsa, com);
-  const [pedido] = disponiveis(bolsa, nivel, com);
+  const [pedido] = disponiveis(bolsa, ficha.nivel, com);
   const esperando = emAndamento(bolsa).find((o) => objetivo(o).para === com && o !== entrega);
   const vendaveis = compra.filter((c) => (bolsa.itens[c] ?? 0) > 0);
 
@@ -170,6 +171,7 @@ export function Prosa({ com, bolsa, nivel, aoTratar, aoSeguir, aoFechar }: {
             )}
           </ul>
         )}
+        {arma && <Forja bolsa={bolsa} ficha={ficha} aoTratar={(pedido) => aoTratar({ com, ...pedido })} />}
         {compra.length > 0 && (
           <>
             <h3>Ela compra</h3>

@@ -109,7 +109,7 @@ Sandálias do deserto|18|mumia,escaravelho||couro|sandalias gold yellow
 Grevas de jade|22|jaguar,serpente|falcao|metal|placas copper leather
 Botas de neve|23|yeti|geada|couro|botas-de-pele steel white
 Grevas de magma|27|salamandra,diabrete|brasa|metal|placas iron leather
-*Sandálias de Hermes|18|medusa,hoplita|andarilho|couro|sandalias gold gold|Pequenas asas batem quando você corre.
+*Sandálias de Hermes|18|medusa,hoplita|andarilho|couro|sandalias gold yellow|Pequenas asas batem quando você corre.
 *Botas de sete léguas|24|gigante,cavaleiro-verde|andarilho|couro|botas steel maroon|Um passo de cada vez, por favor.`,
   capa: `
 Capa de viagem|1|vila||tecido|lisa steel brown
@@ -128,7 +128,7 @@ Capa da floresta velha|21|driade,cavaleiro-verde|bencao|tecido|debruada gold gre
 Penas de Quetzal|22|serpente,camazotz|falcao|couro|asas-de-dragao steel teal
 Capa da aurora boreal|25|valquiria,yeti|aurora|tecido|debruada silver teal
 Asas de cinza|27|diabrete|brasa|couro|asas-de-dragao steel red
-*Velo de ouro|20|minotauro,medusa|bencao|tecido|debruada gold gold|Um navio inteiro foi buscá-lo.
+*Velo de ouro|20|minotauro,medusa|bencao|tecido|debruada gold yellow|Um navio inteiro foi buscá-lo.
 *Asas de Ícaro|19|escaravelho,hoplita|andarilho|couro|asas-de-morcego gold yellow|Cuidado com a altura. E com o sol. E com o pai.
 *Capa de Drácula|18|vampiro|sede|tecido|debruada gold maroon|O forro nunca seca.
 *Asas de Fafnir|29|fafnir|furia|couro|asas-de-dragao gold black|O dragão não vai precisar mais delas.`,

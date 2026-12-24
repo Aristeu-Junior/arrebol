@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import {
-  type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, item, MARCAS, type NomeDeHabilidade,
+  type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, item, moldeDe, RARIDADES, type Raridade, MARCAS, type NomeDeHabilidade,
   type Ponto, pontosDaChuva, PULO, rumo, rumosDoTiro, voo,
 } from "@arrebol/shared";
 import { carimbar } from "../arte/carimbos.ts";
@@ -384,6 +384,7 @@ export class Efeitos {
         return;
       }
       case "achou":
+        if (e.peca) this.despojo(e.peca, onde);
         this.cena.time.delayedCall(1250, () => {
           this.escrever(`+${e.ouro} de ouro`, "#ffd24a", this.heroi, "palavra");
           if (e.item) this.escrever(item(e.item).nome, "#9fe8c8", { x: this.heroi.x, y: this.heroi.y - 13 }, "palavra");
@@ -542,6 +543,33 @@ export class Efeitos {
       if (t >= 1) return false;
       if (t >= 0) gesto.desenhar(meu ? this.meu : this.deOutros, t);
       return true;
+    });
+  }
+
+  /** Uma peça caiu: a coluna de luz diz de longe a raridade, e depois ela voa para a pessoa. */
+  private despojo({ molde, raridade }: { molde: string; raridade: number }, onde: Ponto) {
+    const { cor, nome } = RARIDADES[raridade as Raridade];
+    const grande = raridade >= 3;
+    const branco = 0xfffbe8;
+    this.fazer({
+      dura: 1500 + raridade * 260,
+      desenhar: (p, t) => {
+        const abre = Math.min(1, t * 6) * Math.min(1, (1 - t) * 4);
+        const largo = (5 + raridade * 2.4) * abre;
+        const alto = 60 + raridade * 26;
+        for (const [parte, tom, alfa] of [[1, cor, 0.3], [0.55, cor, 0.5], [0.2, branco, 0.85]] as const) p.luz.fillStyle(tom, alfa * abre).fillRect(Math.round(onde.x - (largo * parte) / 2), Math.round(onde.y - alto * abre), Math.max(1, Math.round(largo * parte)), Math.round(alto * abre));
+        p.chao.fillStyle(cor, 0.34 * abre).fillEllipse(onde.x, onde.y, 40 + raridade * 12, 18 + raridade * 5);
+        p.p.soltar({ x: onde.x, y: onde.y, quantas: grande ? 3 : 1, cores: [branco, cor], raio: 10 + raridade * 3, rumo: -Math.PI / 2, abre: 0.5, vel: [40, 130 + raridade * 24], vida: [400, 1000], tamanho: [3, 1], figura: grande ? "brilho" : "ponto", luz: true });
+      },
+    }, true);
+    this.som(grande ? "nivel" : "almas", onde);
+    if (raridade >= 4) {
+      this.tremer(3);
+      this.particulas.soltar({ ...onde, quantas: 80, figura: "brilho", cores: [branco, cor], rumo: -Math.PI / 2, abre: 2.4, vel: [90, 340], gravidade: 240, vida: [600, 1500], tamanho: [4, 1], luz: true });
+    }
+    this.cena.time.delayedCall(900, () => {
+      this.escrever(moldeDe(molde)?.nome ?? "", `#${cor.toString(16).padStart(6, "0")}`, { x: this.heroi.x, y: this.heroi.y - 30 }, "palavra", grande ? 2 : 1);
+      if (raridade >= 2) this.escrever(nome, "#fff3cf", { x: this.heroi.x, y: this.heroi.y - 46 }, "palavra");
     });
   }
 

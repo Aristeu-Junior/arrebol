@@ -16,16 +16,18 @@ export function Retrato({ aparencia }: { aparencia: Aparencia }) {
   const [boneco, setBoneco] = useState<Boneco | null>(null);
   const [vista, setVista] = useState(0);
 
+  // Chega um objeto novo a cada mudança do jogo; só remonta se a roupa for outra.
+  const chave = JSON.stringify(aparencia);
   useEffect(() => {
     let vale = true;
-    montarBoneco(aparencia).then(
+    montarBoneco(JSON.parse(chave) as Aparencia).then(
       (novo) => vale && setBoneco(novo),
       () => undefined, // O mundo já avisa o jogador quando uma peça não carrega.
     );
     return () => {
       vale = false;
     };
-  }, [aparencia]);
+  }, [chave]);
 
   useEffect(() => {
     const ctx = tela.current?.getContext("2d");

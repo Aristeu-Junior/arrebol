@@ -104,7 +104,7 @@ export class Personagem {
   }
 
   private movimentoDe(animacao: Animacao): Animacao {
-    return this.vestida ? movimentoDaArma(this.vestida.arma, animacao) : animacao;
+    return this.vestida ? movimentoDaArma(this.vestida, animacao) : animacao;
   }
 
   /** `ritmo` acelera o golpe comum. */

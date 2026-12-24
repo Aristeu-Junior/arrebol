@@ -2636,3 +2636,188 @@ button {
     animation: none !important;
   }
 }
+
+/* Armas, roupas e joias. A cor da raridade chega em --raridade. */
+.mochila .abas {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.forja .abas {
+  margin-bottom: 8px;
+}
+
+.vestido {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.vestido .retrato {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.vagas {
+  display: grid;
+  gap: 6px;
+}
+
+.pecas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vaga,
+.painel button.vaga,
+.balcao button.vaga {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: #1c1430;
+  color: var(--quieto);
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 3px var(--raridade, #3d2c56);
+}
+
+.vaga .icone {
+  width: 46px;
+  height: 46px;
+}
+
+.vaga[data-serve="false"] .icone {
+  filter: grayscale(0.85) brightness(0.55);
+}
+
+.painel button.vaga[aria-pressed="true"],
+.forja .vaga[aria-pressed="true"],
+.balcao button.vaga[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 3px var(--raridade), 0 0 0 3px #fff;
+}
+
+.vaga .melhor {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 0;
+  height: 0;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom: 11px solid var(--bom);
+  filter: drop-shadow(0 0 0 #0b2a12) drop-shadow(0 2px 0 #0b2a12);
+}
+
+.peca-escolhida {
+  width: 100%;
+  padding: 10px;
+  background: #1c1430;
+}
+
+.peca-ficha {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  width: 100%;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.peca-ficha > .icone {
+  width: 60px;
+  height: 60px;
+  box-shadow: 0 0 0 3px var(--raridade);
+}
+
+.peca-nome {
+  display: block;
+  color: var(--raridade);
+  font-size: 22px;
+}
+
+.peca-tipo {
+  color: var(--quieto);
+}
+
+.peca-tipo b {
+  color: var(--raridade);
+  font-weight: inherit;
+}
+
+.peca-ficha ul {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.peca-ficha .peca-dom {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  background: none;
+  color: var(--brilho);
+}
+
+.peca-ficha p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+
+.peca-conto {
+  color: var(--quieto);
+}
+
+.peca-forca [data-melhor="true"] {
+  color: var(--bom);
+}
+
+.peca-forca [data-melhor="false"] {
+  color: var(--ruim);
+}
+
+.peca-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.peca-botoes .entrar {
+  flex: 1;
+}
+
+.balcao li:has(.peca-ficha) {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .vagas .vaga {
+    width: 48px;
+    height: 48px;
+  }
+
+  .vagas .icone {
+    width: 42px;
+    height: 42px;
+  }
+
+  .vestido .retrato canvas {
+    width: 180px;
+    height: 180px;
+  }
+}

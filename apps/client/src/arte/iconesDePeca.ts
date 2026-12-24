@@ -15,7 +15,7 @@ const M = L / 2;
 /** O tom do meio de uma cor das paletas dos personagens, para o ícone combinar com a roupa. */
 const daPaleta = (qual: "metal" | "tecido", nome: string): string => {
   const cores = (paletas[qual].cores as Record<string, string[]>)[nome];
-  return cores?.[Math.floor(cores.length * 0.55)] ?? "#9a9ab0";
+  return cores?.[Math.floor(cores.length * 0.68)] ?? "#9a9ab0";
 };
 
 type Desenho = (g: Gravura, metal: string, pano: string) => void;
