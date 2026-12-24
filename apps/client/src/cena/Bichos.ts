@@ -4,8 +4,6 @@ import { carimbarComBorda } from "../arte/carimbos.ts";
 import { COR_DO_ELEMENTO } from "../arte/elementos.ts";
 import { desenharBoneco, desenharFogoFatuo, FATUO, QUADROS_DO_FATUO } from "../arte/criaturas.ts";
 import folhas from "../arte/gerado/bichos.json";
-import enderecoDoDraugr from "../arte/gerado/bichos/draugr.png?url";
-import enderecoDoJavali from "../arte/gerado/bichos/javali.png?url";
 import { desenharNome } from "../arte/letras.ts";
 import type { BichoNaTela, ConexaoDoVale } from "../rede/vale.ts";
 import { desenharMarcas } from "./golpes.ts";
@@ -39,8 +37,15 @@ export interface Ameaca {
   fim: number;
 }
 
-const FOLHAS = { javali: enderecoDoJavali, draugr: enderecoDoDraugr } as const;
-const temFolha = (tipo: string): tipo is keyof typeof FOLHAS => tipo in FOLHAS;
+const enderecos = import.meta.glob<string>("../arte/gerado/bichos/*.png", { query: "?url", import: "default", eager: true });
+type ComFolha = keyof typeof folhas.bichos;
+const temFolha = (tipo: string): tipo is ComFolha => tipo in folhas.bichos;
+/** Quem flutua: não pisa, então sobe e desce no ar. */
+const VOADORES: readonly string[] = ["fogo-fatuo"];
+/** Do pé até o alto da cabeça, em pixels. */
+export const altoDoBicho = (tipo: string): number => (temFolha(tipo) ? folhas.bichos[tipo].alto + 6 : tipo === "fogo-fatuo" ? 54 : 52);
+/** Barra e nome dos chefes. */
+const CHEFE = { largura: 64, cor: "#ffd45a" } as const;
 
 export const elementosDe = (bits: number): Elemento[] => ELEMENTOS.filter((_, i) => bits & (1 << i));
 
@@ -76,11 +81,27 @@ export class Bichos {
   private nomes: { x: number; y: number; largura: number }[] = [];
   private contagem: { texto: string; desenho: Phaser.GameObjects.Image } | null = null;
 
+  /** Os do vale vêm com o jogo; a folha dos outros só é buscada quando alguém chega perto deles. */
   static preload(cena: Phaser.Scene) {
-    for (const [tipo, endereco] of Object.entries(FOLHAS)) {
-      const { celula } = folhas.bichos[tipo as keyof typeof FOLHAS];
-      if (!cena.textures.exists(`bicho-${tipo}`)) cena.load.spritesheet(`bicho-${tipo}`, endereco, { frameWidth: celula, frameHeight: celula });
+    for (const tipo of ["javali", "draugr"] as const) Bichos.pedir(cena, tipo);
+  }
+
+  private static pedir(cena: Phaser.Scene, tipo: ComFolha) {
+    const endereco = enderecos[`../arte/gerado/bichos/${tipo}.png`];
+    const { celula } = folhas.bichos[tipo];
+    if (endereco && !cena.textures.exists(`bicho-${tipo}`)) cena.load.spritesheet(`bicho-${tipo}`, endereco, { frameWidth: celula, frameHeight: celula });
+  }
+
+  private readonly pedidas = new Set<string>();
+  /** A folha está pronta? Se não, manda buscar. */
+  private temArte(tipo: string): boolean {
+    if (this.cena.textures.exists(`bicho-${tipo}`)) return true;
+    if (temFolha(tipo) && !this.pedidas.has(tipo)) {
+      this.pedidas.add(tipo);
+      Bichos.pedir(this.cena, tipo);
+      if (!this.cena.load.isLoading()) this.cena.load.start();
     }
+    return false;
   }
 
   /** Uma marca nova pegou num inimigo. */
@@ -116,8 +137,8 @@ export class Bichos {
     for (const [id, { pose, estado, tipo }] of this.vistos) {
       if (estado === "morto") continue;
       const largo = fichaDe(tipo).raio + 16;
-      if (Math.abs(ponto.x - pose.x) > largo || ponto.y > pose.y + 14 || ponto.y < pose.y - 56) continue;
-      const longe = Math.hypot(ponto.x - pose.x, ponto.y - (pose.y - 20));
+      if (Math.abs(ponto.x - pose.x) > largo || ponto.y > pose.y + 14 || ponto.y < pose.y - altoDoBicho(tipo) - 4) continue;
+      const longe = Math.hypot(ponto.x - pose.x, ponto.y - (pose.y - altoDoBicho(tipo) * 0.4));
       if (longe < menor) [melhor, menor] = [id, longe];
     }
     return melhor;
@@ -169,6 +190,7 @@ export class Bichos {
     this.nomes = [];
     const luzes: Luz[] = [];
     for (const [id, visto] of this.vistos) {
+      if (!this.temArte(visto.tipo)) continue;
       const d = this.desenhados.get(id) ?? this.criar(id, visto, agora);
       if (visto.estado !== d.estado) {
         if (d.estado === "morto") d.nasceuEm = agora;
@@ -183,10 +205,14 @@ export class Bichos {
         continue;
       }
       if (visto.tipo === "fogo-fatuo") luzes.push({ x, y: y - 26, raio: 56, cor: "fogo", fase: x });
-      if (id === alvo) this.marcarAlvo(x, y, agora);
+      if (id === alvo) this.marcarAlvo(x, y, agora, fichaDe(visto.tipo).raio);
       const vida = vidaDoBicho(visto.tipo, visto.nivel);
-      const alto = y - (visto.tipo === "fogo-fatuo" ? 54 : 52);
-      if (visto.tipo !== "boneco") {
+      const alto = y - altoDoBicho(visto.tipo);
+      const { chefe, raio } = fichaDe(visto.tipo);
+      if (chefe) {
+        luzes.push({ x, y: y - (y - alto) * 0.5, raio: raio * 2 + 60, cor: "pessoa", fase: x });
+        this.barraDoChefe(d, visto, x, alto, visto.vida / vida);
+      } else if (visto.tipo !== "boneco") {
         if (visto.vida < vida || id === alvo || visto.marcas) this.barra(x, alto, visto.vida / vida, 0xe2513f);
         this.mostrarNivel(d, visto.nivel, x, alto);
       }
@@ -203,9 +229,9 @@ export class Bichos {
   }
 
   /** Quatro cantos que apertam e soltam em volta dos pés: não se confunde com área de golpe. */
-  private marcarAlvo(x: number, y: number, agora: number) {
+  private marcarAlvo(x: number, y: number, agora: number, raio: number) {
     const folga = agora % 700 < 350 ? 0 : 1;
-    const [cx, cy, l, a] = [Math.round(x), Math.round(y) - 1, 18 + folga, 8 + folga];
+    const [cx, cy, l, a] = [Math.round(x), Math.round(y) - 1, Math.max(18, raio + 6) + folga, Math.max(8, Math.round(raio * 0.5)) + folga];
     for (const [cor, borda] of [[0x17112b, 1], [0xffd08a, 0]] as const) {
       this.anel.fillStyle(cor, 1);
       for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
@@ -266,17 +292,33 @@ export class Bichos {
     if (escudo > 0) this.barras.fillStyle(0xbfe6ff, 1).fillRect(bx, by, Math.max(1, Math.round(largura * Math.min(1, escudo))), 1);
   }
 
+  /** O chefe tem nome, coroa no nome e uma barra que se vê de longe. */
+  private barraDoChefe(d: Desenhado, { tipo, nivel }: BichoNaTela, x: number, y: number, parte: number) {
+    const { largura } = CHEFE;
+    const [bx, by] = [Math.round(x - largura / 2), Math.round(y) - 2];
+    this.barras.fillStyle(0x17112b, 1).fillRect(bx - 2, by - 2, largura + 4, 9);
+    this.barras.fillStyle(0xe0a83a, 1).fillRect(bx - 1, by - 1, largura + 2, 7);
+    this.barras.fillStyle(0x3a1c3c, 1).fillRect(bx, by, largura, 5);
+    this.barras.fillStyle(0xc8283c, 1).fillRect(bx, by, Math.max(parte > 0 ? 1 : 0, Math.round(largura * parte)), 5);
+    this.barras.fillStyle(0xff8a7a, 1).fillRect(bx, by, Math.max(parte > 0 ? 1 : 0, Math.round(largura * parte)), 1);
+    this.escreverEmCima(d, `${fichaDe(tipo).nome}  ${nivel}`, CHEFE.cor);
+    d.nivel?.desenho.setOrigin(0.5, 1).setPosition(Math.round(x), by - 2);
+  }
+
   private mostrarNivel(d: Desenhado, nivel: number, x: number, y: number) {
-    const cor = corDoNivel(nivel, this.vale.minha.nivel);
-    const texto = `${nivel}${cor}`;
+    this.escreverEmCima(d, String(nivel), corDoNivel(nivel, this.vale.minha.nivel));
+    d.nivel?.desenho.setPosition(Math.round(x) - 16, Math.round(y) + 1);
+  }
+
+  private escreverEmCima(d: Desenhado, escrito: string, cor: string) {
+    const texto = `${escrito}${cor}`;
     if (d.nivel?.texto !== texto) {
       this.apagarNivel(d);
       const chave = `nivel:${texto}`;
       // Poucos números e quatro cores: cada desenho serve para todos.
-      if (!this.cena.textures.exists(chave)) this.cena.textures.addCanvas(chave, desenharNome(String(nivel), cor));
+      if (!this.cena.textures.exists(chave)) this.cena.textures.addCanvas(chave, desenharNome(escrito, cor));
       d.nivel = { texto, desenho: this.cena.add.image(0, 0, chave).setOrigin(1, 0.5).setDepth(BARRAS + 1) };
     }
-    d.nivel?.desenho.setPosition(Math.round(x) - 16, Math.round(y) + 1);
   }
 
   private apagarNivel(d: Desenhado) {
@@ -292,8 +334,8 @@ export class Bichos {
   private criar(id: string, visto: BichoNaTela, agora: number): Desenhado {
     const desenho = this.cena.add.image(0, 0, `bicho-${visto.tipo}`, 0);
     if (temFolha(visto.tipo)) {
-      const { celula } = folhas.bichos[visto.tipo];
-      desenho.setOrigin(0.5, ((celula - 64) / 2 + 61) / celula);
+      const { celula, porte } = folhas.bichos[visto.tipo];
+      desenho.setOrigin(0.5, 0.5 + (29 * porte) / celula);
     } else desenho.setOrigin(0.5, visto.tipo === "boneco" ? 56 / 58 : 1);
     const d: Desenhado = { desenho, nivel: null, marcas: visto.marcas, andado: 0, anterior: visto.pose, estado: visto.estado, mudouEm: agora, nasceuEm: agora, clarao: 0, feridoEm: -Infinity, recuo: { x: 0, y: 0 }, sinal: null };
     this.desenhados.set(id, d);
@@ -315,14 +357,14 @@ export class Bichos {
       else if (estado === "preparando") coluna = andar + parado + (passou < 160 ? 0 : 1);
       else if (pose.andando) coluna = 1 + (Math.floor(d.andado / PASSADA) % (andar - 1));
       desenho.setFrame(LINHA[pose.direcao] * COLUNAS + coluna);
-    } else if (tipo === "fogo-fatuo") {
+    } else if (VOADORES.includes(tipo)) {
       desenho.setFrame(Math.floor(agora / (estado === "preparando" ? 55 : 110)) % QUADROS_DO_FATUO);
       dy = -6 + Math.round(Math.sin(agora / 420 + pose.x) * 3);
       if (estado === "golpeando") dy -= 4;
       if (estado === "morto") dy += Math.min(10, passou / 40);
     } else if (agora < d.clarao + 120) dx = agora % 80 < 40 ? 1 : -1;
     // Preparando o golpe, treme: o corpo avisa junto com o chão.
-    if (estado === "preparando" && tipo !== "fogo-fatuo") dx = agora % 90 < 45 ? 0 : 1;
+    if (estado === "preparando" && !VOADORES.includes(tipo)) dx = agora % 90 < 45 ? 0 : 1;
 
     const dobra = (agora - d.feridoEm) / RECUO_MS;
     if (dobra < 1 && tipo !== "boneco") {

@@ -6,6 +6,7 @@ import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
 import type { ConexaoDoPortal } from "../rede/portal.ts";
 import { Ajustes } from "./Ajustes.tsx";
+import { Chegada, regiaoDo } from "./Chegada.tsx";
 import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
 import { Espelho } from "./Espelho.tsx";
@@ -160,7 +161,8 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
           </button>
         </div>
       )}
-      {lugar && <Letreiro key={lugar} lugar={lugar} />}
+      {lugar && lugar !== regiaoDo(bloco)?.nome && <Letreiro key={lugar} lugar={lugar} />}
+      {painel === "nenhum" && !prosa && <Chegada bloco={bloco} nivel={ficha.nivel} />}
       <Rumo bolsa={bolsa} seguindo={alvo} bloco={bloco} comida={comida} tecla={teclaDe("comer", atuais)} aoAbrir={() => alternar("mochila")} aoComer={comer} />
       {perto && !prosa && painel === "nenhum" && !falando && <Chamado quem={perto} tecla={teclaDe("conversar", atuais)} aoFalar={falarComQuemEstaPerto} />}
       <Luta ficha={ficha} aoAgir={acoes.agir} />

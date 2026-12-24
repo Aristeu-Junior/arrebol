@@ -4,7 +4,9 @@ import path from "node:path";
 import { PNG } from "pngjs";
 import { ARMAS, folhasDaArma, POSES, posesDasMaos } from "./armas.mjs";
 import { ANIMADOS, BLOCOS, BLOCOS_DO_PLATO, CHAO_DOS_BIOMAS, OBJETOS, PLATOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
-import { Gravura } from "../../apps/client/src/arte/gravura.ts";
+import { Gravura, posta } from "../../apps/client/src/arte/gravura.ts";
+import { moldeDe } from "../../packages/shared/src/index.ts";
+import { BESTAS, ENFEITES } from "./bestas.ts";
 import { LUGARES } from "./lugares.ts";
 import { PROPRIAS } from "./proprias.ts";
 import { gravarEnxuto } from "./enxuto.mjs";
@@ -178,6 +180,9 @@ for (const { creditos } of Object.values(POSES)) {
 gravarJson("gente.json", gente);
 writeFileSync(path.join(SAIDA, "maos.json"), JSON.stringify(posesDasMaos()));
 
+// Só agora: ele lê as poses que acabaram de ser gravadas.
+const { pintarNaMao } = await import("../../apps/client/src/arte/naMao.ts");
+
 // ---------------------------------------------------------------- paletas
 
 const paleta = (material) => JSON.parse(lerTexto("gente", `palette_definitions/${material}/${material}_ulpc.json`));
@@ -190,60 +195,246 @@ gravarJson("paletas.json", {
 
 // ---------------------------------------------------------------- inimigos
 
-const PALETAS = { cor: ["body", "light"], tecido: ["cloth", "white"] };
+const PALETAS = { cor: ["body", "light"], tecido: ["cloth", "white"], metal: ["metal", "steel"], cabelo: ["hair", "orange"] };
 const emNumeros = (cor) => [1, 3, 5].map((i) => Number.parseInt(cor.slice(i, i + 2), 16));
 
 function recolorir(png, material, base, para) {
   const cores = paleta(material);
   if (!cores[base] || !cores[para]) throw new Error(`Cor desconhecida: ${material} ${base} ${para}`);
-  const trocas = cores[base].map((cor, i) => [emNumeros(cor), emNumeros(cores[para][i])]);
+  trocarCores(png, cores[base].map((cor, i) => [emNumeros(cor), emNumeros(cores[para][i])]));
+}
+function trocarCores(png, trocas) {
   for (let i = 0; i < png.data.length; i += 4) {
     if (png.data[i + 3] === 0) continue;
     const troca = trocas.find(([de]) => de.every((canal, k) => Math.abs(canal - png.data[i + k]) <= 1));
     if (troca) png.data.set(troca[1], i);
   }
 }
+const claridade = ([r, g, b]) => r * 0.35 + g * 0.5 + b * 0.15;
+/** Do escuro ao claro em volta de uma cor: a sombra puxa para o roxo, a luz para o amarelo. */
+function tomDe(cor, luz) {
+  const alvo = emNumeros(cor);
+  const t = luz - 0.62;
+  return alvo.map((v, k) => Math.round(t < 0 ? v + ([24, 12, 52][k] - v) * Math.min(1, -t * 1.5) : v + ([255, 250, 222][k] - v) * Math.min(1, t * 1.25)));
+}
+/** A pele de qualquer cor, guardando o claro e o escuro de cada tom da paleta. */
+function pintarPele(png, base, cor) {
+  const tons = paleta("body")[base].map(emNumeros);
+  const maior = Math.max(...tons.map(claridade));
+  trocarCores(png, tons.map((tom) => [tom, tomDe(cor, claridade(tom) / maior)]));
+}
+/** A peça inteira de uma cor só, guardando o claro e o escuro. */
+function pintarTudo(png, cor) {
+  let maior = 1;
+  for (let i = 0; i < png.data.length; i += 4) if (png.data[i + 3]) maior = Math.max(maior, claridade(png.data.subarray(i, i + 3)));
+  for (let i = 0; i < png.data.length; i += 4) if (png.data[i + 3]) png.data.set(tomDe(cor, claridade(png.data.subarray(i, i + 3)) / maior), i);
+}
+
+/** Aumenta sem borrar: dobra duas vezes alisando as quinas e escolhe, de cada quatro, os pontos que ficam. */
+function ampliar(png, vezes) {
+  const dobrar = (de) => {
+    const para = nova(de.width * 2, de.height * 2);
+    const cor = (x, y) => (x < 0 || y < 0 || x >= de.width || y >= de.height ? 0 : de.data.readUInt32LE((y * de.width + x) * 4));
+    for (let y = 0; y < de.height; y++) {
+      for (let x = 0; x < de.width; x++) {
+        const [c, cima, baixo, esq, dir] = [cor(x, y), cor(x, y - 1), cor(x, y + 1), cor(x - 1, y), cor(x + 1, y)];
+        const quina = cima !== baixo && esq !== dir;
+        const quatro = [quina && esq === cima ? esq : c, quina && cima === dir ? dir : c, quina && esq === baixo ? esq : c, quina && baixo === dir ? dir : c];
+        quatro.forEach((v, i) => para.data.writeUInt32LE(v, ((y * 2 + (i >> 1)) * para.width + x * 2 + (i & 1)) * 4));
+      }
+    }
+    return para;
+  };
+  const grande = dobrar(dobrar(png));
+  const pronta = nova(Math.round(png.width * vezes), Math.round(png.height * vezes));
+  for (let y = 0; y < pronta.height; y++) {
+    for (let x = 0; x < pronta.width; x++) {
+      const [gx, gy] = [Math.floor(((x + 0.5) * 4) / vezes), Math.floor(((y + 0.5) * 4) / vezes)];
+      grande.data.copy(pronta.data, (y * pronta.width + x) * 4, (gy * grande.width + gx) * 4, (gy * grande.width + gx) * 4 + 4);
+    }
+  }
+  return pronta;
+}
 
 /** Colunas de cada movimento na folha pronta do inimigo. */
 const COLUNAS_DO_BICHO = { andar: 9, parado: 2, corte: 6, queda: 6 };
+const TOTAL_DE_COLUNAS = Object.values(COLUNAS_DO_BICHO).reduce((a, b) => a + b);
+const ARQUIVOS = { andar: "walk", parado: "idle", corte: "slash", queda: "hurt" };
+/** Direção no desenho próprio: costas, esquerda, frente; a direita é o espelho da esquerda. */
+const aoContrario = (l) => l === 3;
+function carimbarQuadro(folha, g, x0, y0, virado) {
+  for (let y = 0; y < g.lado; y++) {
+    for (let x = 0; x < g.lado; x++) {
+      const i = (y * g.lado + x) * 4;
+      if (g.pixels[i + 3] < 128) continue;
+      const [px, py] = [x0 + (virado ? g.lado - 1 - x : x), y0 + y];
+      if (px < 0 || py < 0 || px >= folha.width || py >= folha.height) continue;
+      folha.data.set([g.pixels[i], g.pixels[i + 1], g.pixels[i + 2], 255], (py * folha.width + px) * 4);
+    }
+  }
+}
+
+/** Onde está o meio da cabeça em cada quadro, medido na cabeça comum do acervo. */
+const ALTO_DA_CABECA = 9;
+const meioDaCabeca = Object.fromEntries(
+  Object.entries(ARQUIVOS).map(([movimento, arquivo]) => {
+    const png = lerImagem("gente", `spritesheets/head/heads/human/male/${arquivo}.png`);
+    const linhas = movimento === "queda" ? 1 : DIRECOES;
+    return [movimento, Array.from({ length: linhas }, (_, l) => Array.from({ length: COLUNAS_DO_BICHO[movimento] }, (_, q) => {
+      let [x0, x1, y0] = [64, -1, 64];
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (png.data[((l * 64 + y) * png.width + q * 64 + x) * 4 + 3]) [x0, x1, y0] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y)];
+      return x1 < 0 ? null : [(x0 + x1 + 1) / 2, y0 + ALTO_DA_CABECA + 1];
+    }))];
+  }),
+);
+
+/** Um enfeite de `bestas.ts` numa folha de um movimento, preso à cabeça. `quando` escolhe atrás ou na frente do corpo. */
+function folhaDoEnfeite({ enfeite, quando, ...cores }, movimento) {
+  const LADO = 128;
+  const linhas = movimento === "queda" ? 1 : DIRECOES;
+  const folha = nova(LADO * COLUNAS_DO_BICHO[movimento], LADO * linhas);
+  for (let l = 0; l < linhas; l++) {
+    const dir = movimento === "queda" ? 2 : aoContrario(l) ? 1 : l;
+    if (quando && (quando === "frente") !== (dir === 0)) continue;
+    for (let q = 0; q < COLUNAS_DO_BICHO[movimento]; q++) {
+      const meio = meioDaCabeca[movimento][l][q];
+      if (!meio) continue;
+      const g = new Gravura(LADO);
+      const x = (aoContrario(l) ? 64 - meio[0] : meio[0]) + 32;
+      ENFEITES[enfeite]((forma, cor, material) => g.forma(posta(forma, x, meio[1] + 32), cor, material), dir, movimento === "andar" ? q : q * 1.5, cores);
+      carimbarQuadro(folha, g, q * LADO, l * LADO, aoContrario(l));
+    }
+  }
+  return folha;
+}
+
+async function folhasDaMao({ arma, lado }) {
+  const molde = moldeDe(arma);
+  if (!molde) throw new Error(`Arma desconhecida: ${arma}`);
+  const partes = {};
+  for (const movimento of ["andar", "corte"]) {
+    const f = await pintarNaMao(molde, movimento === "corte", "lamina");
+    const png = nova(f.largura, f.altura);
+    png.data.set(f[lado]);
+    partes[movimento] = png;
+  }
+  return partes;
+}
+
 const bichos = {};
-for (const [nome, camadas] of Object.entries(BICHOS)) {
-  const partes = camadas.map((camada) => {
+/** Junta as camadas numa folha com todos os movimentos. */
+async function folhaDoBicho(camadas, porte) {
+  const partes = [];
+  for (const camada of camadas) {
+    if (camada.enfeite) {
+      if (!ENFEITES[camada.enfeite]) throw new Error(`Enfeite desconhecido: ${camada.enfeite}`);
+      partes.push(Object.fromEntries(Object.keys(ARQUIVOS).map((m) => [m, folhaDoEnfeite(camada, m)])));
+      continue;
+    }
+    if (camada.arma) {
+      partes.push(await folhasDaMao(camada));
+      continue;
+    }
     const { pasta } = camada;
-    const ler = (arquivo) => {
-      const png = lerImagem("gente", `spritesheets/${arquivo}`);
+    const parte = {};
+    for (const [movimento, nome] of Object.entries(ARQUIVOS)) {
+      const arquivo = `spritesheets/${pasta}/${nome}.png`;
+      if (!existe("gente", arquivo)) {
+        if (movimento === "parado" || camada.opcional) continue;
+        throw new Error(`Falta ${arquivo}`);
+      }
+      const png = lerImagem("gente", arquivo);
       for (const [campo, [material, base]] of Object.entries(PALETAS)) if (camada[campo]) recolorir(png, material, camada.base ?? base, camada[campo]);
-      return png;
-    };
-    const credito = camada.credito ?? `${pasta}/walk.png`;
+      if (camada.pele) pintarPele(png, camada.base ?? "light", camada.pele);
+      if (camada.pinta) pintarTudo(png, camada.pinta);
+      parte[movimento] = png;
+    }
+    const credito = `${pasta}/walk.png`;
     const c = creditosDaGente.get(credito);
     if (!usados.some((u) => u.nome === credito)) creditar("Inimigos", credito, partir(c?.autores), partir(c?.licencas), partir(c?.links));
-    return pasta
-      ? { andar: ler(`${pasta}/walk.png`), parado: ler(`${pasta}/idle.png`), corte: ler(`${pasta}/slash.png`), queda: ler(`${pasta}/hurt.png`) }
-      : { andar: ler(camada.andar), corte: ler(camada.corte) };
-  });
-  const celula = Math.max(...partes.flatMap((p) => [p.andar.height / 4, p.corte.height / 4]));
-  const folha = nova(celula * Object.values(COLUNAS_DO_BICHO).reduce((a, b) => a + b), celula * DIRECOES);
+    partes.push(parte);
+  }
+  const base = Math.max(...partes.flatMap((p) => Object.entries(p).map(([m, png]) => png.height / (m === "queda" ? 1 : DIRECOES))));
+  const folha = nova(base * TOTAL_DE_COLUNAS, base * DIRECOES);
   for (const parte of partes) {
     let coluna = 0;
     for (const [movimento, quadros] of Object.entries(COLUNAS_DO_BICHO)) {
-      // Arma sem desenho parado: vale o primeiro quadro de andar.
+      // Peça sem desenho parado: vale o primeiro quadro de andar.
       const png = parte[movimento] ?? (movimento === "parado" ? parte.andar : null);
       if (png) {
         const lado = movimento === "queda" ? png.height : png.height / DIRECOES;
-        const margem = (celula - lado) / 2;
+        const margem = (base - lado) / 2;
         for (let l = 0; l < DIRECOES; l++) {
           for (let q = 0; q < quadros; q++) {
             const sx = (parte[movimento] ? q : 0) * lado;
-            colar(png, folha, sx, movimento === "queda" ? 0 : l * lado, lado, (coluna + q) * celula + margem, l * celula + margem);
+            colar(png, folha, sx, movimento === "queda" ? 0 : l * lado, lado, (coluna + q) * base + margem, l * base + margem);
           }
         }
       }
       coluna += quadros;
     }
   }
-  gravar(`bichos/${nome}.png`, folha);
-  bichos[nome] = { celula };
+  if (!porte) return enquadrarBicho(folha, 1);
+  // O quadro tem de sair com largura inteira e par, para o meio dele continuar no meio.
+  const certo = (Math.round((base * porte) / 2) * 2) / base;
+  return enquadrarBicho(ampliar(folha, certo), certo);
+}
+
+/** A menor célula em que cabe tudo, sempre com o meio no meio. Passar disso só gasta memória. */
+const CELULA_MAIOR = 176;
+function enquadrarBicho(folha, porte) {
+  const lado = folha.height / DIRECOES;
+  let longe = 32;
+  for (let y = 0; y < folha.height; y++) {
+    for (let x = 0; x < folha.width; x++) {
+      if (folha.data[(y * folha.width + x) * 4 + 3]) longe = Math.max(longe, Math.abs((x % lado) + 0.5 - lado / 2), Math.abs((y % lado) + 0.5 - lado / 2));
+    }
+  }
+  const celula = Math.min(CELULA_MAIOR, Math.ceil(longe / 8) * 16);
+  const pronta = nova(celula * TOTAL_DE_COLUNAS, celula * DIRECOES);
+  const sobra = Math.round((lado - celula) / 2);
+  for (let l = 0; l < DIRECOES; l++) {
+    for (let q = 0; q < TOTAL_DE_COLUNAS; q++) {
+      for (let y = 0; y < celula; y++) {
+        for (let x = 0; x < celula; x++) {
+          const [sx, sy] = [x + sobra, y + sobra];
+          if (sx < 0 || sy < 0 || sx >= lado || sy >= lado) continue;
+          const de = ((l * lado + sy) * folha.width + q * lado + sx) * 4;
+          folha.data.copy(pronta.data, ((l * celula + y) * pronta.width + q * celula + x) * 4, de, de + 4);
+        }
+      }
+    }
+  }
+  return { png: pronta, celula, porte };
+}
+
+function folhaDaBesta({ celula: lado, desenhar }) {
+  const folha = nova(lado * TOTAL_DE_COLUNAS, lado * DIRECOES);
+  let coluna = 0;
+  for (const [mov, n] of Object.entries(COLUNAS_DO_BICHO)) {
+    for (let q = 0; q < n; q++, coluna++) {
+      for (let dir = 0; dir < 3; dir++) {
+        const g = new Gravura(lado);
+        desenhar(g, lado, { dir, mov, q, n });
+        carimbarQuadro(folha, g, coluna * lado, dir * lado, false);
+        if (dir === 1) carimbarQuadro(folha, g, coluna * lado, 3 * lado, true);
+      }
+    }
+  }
+  return enquadrarBicho(folha, 1);
+}
+
+/** Do pé até o alto da cabeça, parado e de frente: é onde ficam a barra de vida e o nome. */
+function alturaDoBicho({ png, celula, porte }) {
+  const pe = celula / 2 + 29 * porte;
+  const x0 = COLUNAS_DO_BICHO.andar * celula;
+  for (let y = 0; y < celula; y++) for (let x = celula * 0.36; x < celula * 0.64; x++) if (png.data[((2 * celula + y) * png.width + x0 + Math.floor(x)) * 4 + 3]) return Math.round(pe - y);
+  return 48;
+}
+for (const [nome, fazer] of [...Object.entries(BICHOS).map(([n, b]) => [n, () => folhaDoBicho(b.camadas ?? b, b.porte)]), ...Object.entries(BESTAS).map(([n, b]) => [n, () => folhaDaBesta(b)])]) {
+  const pronto = await fazer();
+  gravar(`bichos/${nome}.png`, pronto.png);
+  bichos[nome] = { celula: pronto.celula, porte: Math.round(pronto.porte * 1000) / 1000, alto: alturaDoBicho(pronto) };
 }
 gravarJson("bichos.json", { colunas: COLUNAS_DO_BICHO, bichos });
 

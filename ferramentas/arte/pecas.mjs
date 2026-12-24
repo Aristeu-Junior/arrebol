@@ -149,25 +149,107 @@ export const PECAS = {
 
 /**
  * Inimigos montados inteiros aqui, porque a aparência deles não muda. `cor` troca a paleta da pele.
- * Os que não têm forma de gente são desenhados por código no jogo.
+ * `pele` pinta a pele de uma cor qualquer; `enfeite` é uma cabeça,
+ * asa ou cauda de `bestas.ts` presa ao corpo; `arma` é uma do arsenal, posta na mão. `porte` aumenta o corpo todo.
+ * Os que não têm forma de gente estão inteiros em `bestas.ts`.
  */
+const SOMBRA = { pasta: "shadow/adult" };
+const homem = (cor = {}) => ({ pasta: "body/bodies/male", ...cor });
+const mulher = (cor = {}) => ({ pasta: "body/bodies/female", ...cor });
+const cabeca = (qual, cor = {}) => ({ pasta: `head/heads/${qual}`, ...cor });
+const couro = (tecido, c = "male") => ({ pasta: `torso/armour/leather/${c}`, tecido });
+const calca = (tecido, c = "male") => ({ pasta: `legs/pants/${c}`, tecido });
+const saia = (tecido, c = "male") => ({ pasta: `legs/skirts/plain/${c}`, tecido });
+const camisa = (tecido, c = "male") => ({ pasta: `torso/clothes/longsleeve/longsleeve2/${c}`, tecido });
+const botas = (tecido, c = "male") => ({ pasta: `feet/boots/fold/${c}`, tecido, base: "brown" });
+const capa = (tecido, jeito = "solid") => [{ pasta: `cape/${jeito}/bg`, tecido }, { pasta: `cape/${jeito}/fg`, tecido }];
+const chifres = (jeito, pinta) => [{ pasta: `head/horns/${jeito}/adult/bg`, pinta, opcional: true }, { pasta: `head/horns/${jeito}/adult/fg`, pinta }];
+/** A arma passa por trás e pela frente do corpo. */
+const armado = (arma) => [{ arma, lado: "tras" }, { arma, lado: "frente" }];
+const enfeite = (nome, extra = {}) => ({ enfeite: nome, ...extra });
+/** Asa e cauda ficam atrás de quem está de frente, e na frente de quem está de costas. */
+const nasCostas = (nome, extra = {}) => [{ enfeite: nome, quando: "tras", ...extra }, { enfeite: nome, quando: "frente", ...extra }];
+
+const NO_VERDE = { cor: "zombie_green" };
+const CINZA = { pele: "#8d92a4" };
+
 export const BICHOS = {
-  javali: [
-    { pasta: "shadow/adult" },
-    { pasta: "body/bodies/male", cor: "fur_brown" },
-    { pasta: "legs/skirts/plain/male", tecido: "maroon" },
-    { pasta: "head/heads/wartotaur/adult" },
-  ],
-  draugr: [
-    { pasta: "shadow/adult" },
-    { andar: "weapon/sword/arming/universal/walk/bg.png", corte: "weapon/sword/arming/attack_slash/bg.png", credito: "weapon/sword/arming/universal/bg/walk.png" },
-    { pasta: "cape/tattered/bg", tecido: "slate" },
-    { pasta: "body/bodies/skeleton" },
-    { pasta: "legs/skirts/plain/male", tecido: "slate" },
-    { pasta: "torso/armour/leather/male", tecido: "charcoal" },
-    { pasta: "cape/tattered/fg", tecido: "slate" },
-    { pasta: "head/heads/skeleton/adult" },
-    { pasta: "hat/helmet/barbarian_viking/adult" },
-    { andar: "weapon/sword/arming/universal/walk/fg.png", corte: "weapon/sword/arming/attack_slash/fg.png", credito: "weapon/sword/arming/universal/fg/walk.png" },
-  ],
+  javali: [SOMBRA, homem({ cor: "fur_brown" }), saia("maroon"), cabeca("wartotaur/adult")],
+  draugr: (() => {
+    const [t, f] = armado("ulfberht");
+    const [cf, cb] = capa("slate", "tattered");
+    return [SOMBRA, t, cf, { pasta: "body/bodies/skeleton" }, saia("slate"), couro("charcoal"), cb, cabeca("skeleton/adult"), { pasta: "hat/helmet/barbarian_viking/adult" }, f];
+  })(),
 };
+
+/** Monta de trás para a frente: costas, corpo, roupa, capa, cabeça, chapéu, arma. */
+function montar({ costas, capa: pano, corpo, roupa = [], cabeca: rosto = [], arma, porte }) {
+  const [atras, naFrente] = pano ?? [];
+  const [armaAtras, armaNaFrente] = arma ? armado(arma) : [];
+  const camadas = [SOMBRA, armaAtras, costas?.[0], atras, corpo, ...roupa, naFrente, ...rosto, costas?.[1], armaNaFrente].filter(Boolean);
+  return porte ? { porte, camadas } : camadas;
+}
+
+Object.assign(BICHOS, {
+  // Moinho
+  espantalho: montar({ corpo: homem({ pele: "#d8b060" }), roupa: [calca("brown"), camisa("maroon"), { pasta: "torso/aprons/suspenders/male", tecido: "navy" }], cabeca: [enfeite("abobora")], arma: "segadeira-do-espantalho" }),
+
+  // Salteadores
+  goblin: montar({ corpo: homem({ cor: "green" }), roupa: [calca("brown"), couro("leather")], cabeca: [cabeca("goblin/adult"), { pasta: "hat/pirate/kerchief/adult", tecido: "red", base: "brown" }], arma: "espada-do-salteador" }),
+  orc: montar({ porte: 1.15, corpo: homem({ cor: "dark_green" }), roupa: [calca("charcoal"), { pasta: "shoulders/pauldrons/male", tecido: "maroon" }, { pasta: "torso/waist/belt_leather/male", opcional: true }], cabeca: [cabeca("orc/male", { cor: "dark_green", base: "green" }), { pasta: "hat/helmet/barbarian/adult" }], arma: "machado-do-saqueador" }),
+
+  // Cemitério
+  esqueleto: montar({ corpo: { pasta: "body/bodies/skeleton" }, roupa: [saia("maroon")], cabeca: [cabeca("skeleton/adult")], arma: "lamina-enferrujada" }),
+  zumbi: montar({ corpo: homem(NO_VERDE), roupa: [calca("bluegray"), { pasta: "torso/aprons/suspenders/male", tecido: "brown" }], cabeca: [cabeca("human/male_gaunt", NO_VERDE)] }),
+  coveiro: montar({ porte: 1.3, capa: capa("black", "tattered"), corpo: homem({ cor: "zombie" }), roupa: [calca("charcoal"), camisa("gray"), botas("charcoal")], cabeca: [cabeca("frankenstein/adult"), { pasta: "hat/pirate/cavalier/adult", tecido: "black", base: "brown" }], arma: "marreta-do-coveiro" }),
+
+  // Micenas
+  hoplita: montar({ corpo: homem({ pele: "#b98a5a" }), roupa: [{ pasta: "legs/skirts/legion/male", tecido: "red" }, { pasta: "torso/armour/legion/male", metal: "bronze" }, { pasta: "feet/sandals/male" }], cabeca: [cabeca("skeleton/adult"), { pasta: "hat/helmet/barbuta/male", metal: "bronze" }, { pasta: "hat/accessory/plumage_centurion/adult", tecido: "red", base: "brown" }], arma: "sarissa" }),
+  medusa: montar({ porte: 1.3, corpo: mulher({ cor: "pale_green" }), roupa: [{ pasta: "legs/skirts/plain/thin", tecido: "forest" }, { pasta: "torso/armour/leather/female", tecido: "yellow" }], cabeca: [cabeca("human/female", { cor: "pale_green" }), enfeite("cobras")], arma: "caduceu" }),
+
+  // Mansão
+  criado: montar({ corpo: homem({ cor: "zombie" }), roupa: [calca("black"), { pasta: "torso/clothes/longsleeve/longsleeve2/male" }, { pasta: "torso/clothes/longsleeve/longsleeve2_cardigan/male", tecido: "black" }, { pasta: "feet/shoes/basic/male" }], cabeca: [cabeca("human/male", { cor: "zombie" }), { pasta: "hair/parted3/adult", cabelo: "black", opcional: true }, enfeite("mascara")], arma: "agulha-da-viuva" }),
+  gargula: montar({ porte: 1.15, costas: nasCostas("asas-de-couro", { cor: "#6a6e82" }), corpo: homem(CINZA), roupa: [saia("slate")], cabeca: [enfeite("gargula")] }),
+  vampiro: montar({ porte: 1.25, costas: nasCostas("asas-de-couro", { cor: "#7a1c34" }), capa: capa("maroon"), corpo: homem({ cor: "lavender" }), roupa: [calca("black"), { pasta: "torso/clothes/longsleeve/longsleeve2/male" }, { pasta: "torso/clothes/longsleeve/longsleeve2_cardigan/male", tecido: "maroon" }, botas("black")], cabeca: [cabeca("vampire/adult")], arma: "espada-longa-de-vesper" }),
+
+  // Salão do jarl
+  troll: montar({ porte: 1.5, corpo: homem({ pele: "#6f9a72" }), roupa: [saia("leather")], cabeca: [cabeca("troll/adult")], arma: "clava-do-troll" }),
+  jarl: montar({ porte: 1.4, capa: capa("navy", "tattered"), corpo: { pasta: "body/bodies/skeleton" }, roupa: [{ pasta: "legs/armour/plate/male", metal: "iron" }, { pasta: "torso/armour/plate/male", metal: "iron" }, { pasta: "shoulders/bauldron/male", tecido: "navy" }], cabeca: [cabeca("skeleton/adult"), { pasta: "beards/beard/winter/male", cabelo: "white", opcional: true }, { pasta: "hat/helmet/spangenhelm_viking/adult", metal: "gold" }], arma: "machado-de-batalha-nordico" }),
+
+  // Pântano
+  bruxa: montar({ porte: 1.3, capa: capa("purple", "tattered"), corpo: mulher({ cor: "pale_green" }), roupa: [{ pasta: "legs/skirts/plain/thin", tecido: "purple" }, camisa("charcoal", "female")], cabeca: [cabeca("human/female_elderly", { cor: "pale_green" }), { pasta: "hair/long_messy/adult", cabelo: "white", opcional: true }, { pasta: "hat/magic/celestial_moon/adult", tecido: "purple" }], arma: "bastao-da-bruxa" }),
+
+  // Labirinto
+  minotauro: montar({ porte: 1.65, corpo: homem({ pele: "#8a5238" }), roupa: [saia("maroon"), { pasta: "shoulders/legion/male", metal: "bronze" }, { pasta: "torso/waist/belt_leather/male", opcional: true }], cabeca: [enfeite("touro")], arma: "labrys" }),
+
+  // Bambuzal
+  kitsune: montar({ costas: nasCostas("caudas"), corpo: mulher(), roupa: [{ pasta: "legs/skirts/plain/thin", tecido: "red" }, { pasta: "torso/clothes/longsleeve/longsleeve2_vneck/female", tecido: "white" }, { pasta: "torso/waist/obi/thin", tecido: "orange", opcional: true }], cabeca: [enfeite("raposa")] }),
+  tengu: montar({ costas: nasCostas("asas", { cor: "#3a3450" }), corpo: homem({ pele: "#c8483a" }), roupa: [calca("charcoal"), { pasta: "torso/clothes/longsleeve/longsleeve2_vneck/male", tecido: "yellow" }, { pasta: "torso/waist/obi/male", tecido: "purple", opcional: true }], cabeca: [enfeite("tengu")], arma: "katana-do-pinheiro" }),
+  oni: montar({ porte: 1.35, corpo: homem({ pele: "#d04a3e" }), roupa: [saia("orange")], cabeca: [cabeca("orc/male", { pele: "#d04a3e", base: "green" }), { pasta: "hair/long_messy/adult", cabelo: "black", opcional: true }, ...chifres("backwards", "#f0e2c0")], arma: "kanabo" }),
+  shuten: montar({ porte: 1.7, capa: capa("purple", "tattered"), corpo: homem({ pele: "#b8283c" }), roupa: [calca("purple"), { pasta: "torso/waist/obi/male", tecido: "yellow", opcional: true }, { pasta: "shoulders/mantal/male", tecido: "charcoal" }], cabeca: [cabeca("orc/male", { pele: "#b8283c", base: "green" }), { pasta: "hair/long_messy/adult", cabelo: "white", opcional: true }, ...chifres("backwards", "#e6ad3c"), enfeite("coroa")], arma: "nodachi-do-oni" }),
+
+  // Deserto
+  mumia: montar({ corpo: homem({ pele: "#d8c8a0" }), roupa: [{ pasta: "legs/leggings/male", tecido: "tan" }, camisa("tan"), { pasta: "torso/waist/obi/male", tecido: "yellow", opcional: true }], cabeca: [cabeca("human/male_gaunt", { pele: "#d8c8a0" }), { pasta: "hat/cloth/hijab/male", tecido: "tan" }] }),
+  anubita: montar({ porte: 1.15, corpo: homem({ pele: "#4a3e54" }), roupa: [{ pasta: "legs/skirts/legion/male", tecido: "yellow" }, { pasta: "torso/armour/legion/male", metal: "gold" }], cabeca: [enfeite("chacal")], arma: "cetro-de-uas" }),
+  farao: montar({ porte: 1.4, capa: capa("blue"), corpo: homem({ pele: "#b98a5a" }), roupa: [saia("white"), { pasta: "torso/armour/legion/male", metal: "gold" }, { pasta: "shoulders/mantal/male", tecido: "blue" }, { pasta: "feet/sandals/male" }], cabeca: [enfeite("nemes")], arma: "baculo-do-sol" }),
+
+  // Avalon
+  driade: montar({ corpo: mulher({ pele: "#9ac46a" }), roupa: [{ pasta: "legs/skirts/plain/thin", tecido: "forest" }, { pasta: "torso/armour/leather/female", tecido: "green" }], cabeca: [cabeca("human/female", { pele: "#9ac46a" }), { pasta: "hair/princess/adult/fg", cabelo: "red", opcional: true }, enfeite("galhada")], arma: "ramo-de-visco" }),
+  "cavaleiro-verde": montar({ porte: 1.45, capa: capa("forest", "tattered"), corpo: homem(), roupa: [{ pasta: "legs/armour/plate/male", pinta: "#4f9a56" }, { pasta: "torso/armour/plate/male", pinta: "#4f9a56" }, { pasta: "arms/armour/plate/male", pinta: "#3f7f46" }, { pasta: "arms/hands/gloves/male", pinta: "#3f7f46" }, { pasta: "feet/armour/plate/male", pinta: "#3f7f46" }], cabeca: [{ pasta: "hat/helmet/greathelm/male", pinta: "#4f9a56" }, enfeite("galhada")], arma: "leviata-de-gelo" }),
+
+  // Selva
+  jaguar: montar({ corpo: homem({ cor: "bronze" }), roupa: [saia("orange"), couro("yellow"), { pasta: "feet/sandals/male" }], cabeca: [enfeite("onca")], arma: "macuahuitl" }),
+  camazotz: montar({ porte: 1.6, costas: nasCostas("asas-de-couro", { cor: "#5a2438" }), corpo: homem({ pele: "#5a3a4a" }), roupa: [{ pasta: "legs/skirts/legion/male", tecido: "red" }, { pasta: "shoulders/legion/male", metal: "gold" }], cabeca: [enfeite("morcego-rei")], arma: "tecpatl" }),
+
+  // Terra dos gigantes
+  yeti: montar({ porte: 1.5, corpo: homem({ pele: "#dce8f4" }), roupa: [{ pasta: "shoulders/mantal/male", tecido: "white" }], cabeca: [enfeite("yeti")] }),
+  valquiria: montar({ costas: nasCostas("asas"), corpo: mulher(), roupa: [{ pasta: "legs/skirts/plain/thin", tecido: "blue" }, { pasta: "torso/armour/plate/female", metal: "silver" }, { pasta: "feet/armour/plate/thin", metal: "gold" }], cabeca: [cabeca("human/female"), { pasta: "hair/braid/adult/fg", cabelo: "gold", opcional: true }, { pasta: "hat/helmet/nasal/adult", metal: "gold" }], arma: "gungnir" }),
+  gigante: montar({ porte: 2, capa: capa("bluegray", "tattered"), corpo: homem({ pele: "#7fa8d0" }), roupa: [calca("navy"), { pasta: "shoulders/mantal/male", tecido: "white" }, botas("white")], cabeca: [cabeca("human/male", { pele: "#7fa8d0" }), { pasta: "beards/beard/winter/male", cabelo: "white" }, { pasta: "hat/helmet/barbarian_viking/adult", metal: "silver" }], arma: "martelo-runico" }),
+
+  // Vulcão
+  diabrete: montar({ costas: nasCostas("asas-de-couro", { cor: "#8a2434" }), corpo: homem({ pele: "#b83a3a" }), roupa: [saia("black")], cabeca: [cabeca("goblin/adult", { pele: "#b83a3a", base: "green" }), { pasta: "head/horns/curled/adult", pinta: "#f0e2c0" }], arma: "tridente-do-gladiador" }),
+
+  // Costa
+  pirata: montar({ corpo: homem({ pele: "#7fb0a0" }), roupa: [calca("navy"), { pasta: "torso/clothes/longsleeve/longsleeve2/male" }, { pasta: "torso/aprons/suspenders/male", tecido: "maroon" }], cabeca: [cabeca("human/male_gaunt", { pele: "#7fb0a0" }), { pasta: "hat/cloth/bandana/adult", tecido: "red" }], arma: "sabre-do-contrabandista" }),
+  holandes: montar({ porte: 1.35, capa: capa("navy", "tattered"), corpo: { pasta: "body/bodies/skeleton" }, roupa: [calca("charcoal"), camisa("teal"), { pasta: "torso/clothes/longsleeve/longsleeve2_cardigan/male", tecido: "navy" }, botas("black")], cabeca: [cabeca("skeleton/adult"), { pasta: "beards/beard/winter/male", cabelo: "white", opcional: true }, { pasta: "hat/pirate/bicorne/athwart/captain/adult", tecido: "navy", base: "brown" }, { pasta: "hat/pirate/bicorne/athwart/captain/skull/adult" }], arma: "sabre-do-capitao" }),
+});

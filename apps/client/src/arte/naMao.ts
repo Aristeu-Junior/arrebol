@@ -88,10 +88,10 @@ export interface Folhas {
 const QUADROS_DO_GOLPE = { lamina: 6, haste: 8, arco: 13, colo: 8 } as const;
 const descanso = () => new Promise<void>((ok) => setTimeout(ok, 0));
 
-/** Pinta as folhas da arma num movimento. De tempos em tempos devolve a vez à página, para o jogo não engasgar. */
-export async function pintarNaMao({ tipo, desenho }: Pick<Molde, "tipo" | "desenho">, batendo: boolean): Promise<Folhas | null> {
+/** Pinta as folhas da arma num movimento. Com `jeito`, ela é segurada de outra forma: inimigos dão sempre o golpe da lâmina. De tempos em tempos devolve a vez à página, para o jogo não engasgar. */
+export async function pintarNaMao({ tipo, desenho }: Pick<Molde, "tipo" | "desenho">, batendo: boolean, jeito?: "lamina"): Promise<Folhas | null> {
   if (!tipo) return null;
-  const { pose } = TIPOS_DE_ARMA[tipo];
+  const pose = jeito ?? TIPOS_DE_ARMA[tipo].pose;
   const colunas = batendo ? QUADROS_DO_GOLPE[pose] : ANDAR + PARADO;
   const largura = LADO_DA_MAO * colunas;
   const altura = LADO_DA_MAO * DIRECOES;
