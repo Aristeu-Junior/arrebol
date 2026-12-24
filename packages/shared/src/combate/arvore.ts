@@ -225,7 +225,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Julgamento", resumo: "A luz também pune.", cor: 0xffd84a,
       talentos: [
-        { nome: "Zelo", descricao: "10% mais dano de luz.", sempre: { elemento: { luz: 1.1 } } },
+        { nome: "Zelo", descricao: "8% mais dano de luz.", sempre: { elemento: { luz: 1.08 } } },
         { nome: "Lança certeira", descricao: "Lança de luz volta 25% mais cedo.", muda: { "lanca-de-luz": { recarga: 0.75 } } },
         { nome: "Martelo celeste", descricao: "Abre Martelo celeste: cai depressa e atordoa.", abre: "martelo-celeste" },
         { nome: "Sem perdão", descricao: "8% mais dano em quem está exposto.", sempre: { contra: { luz: 1.08 } } },
@@ -236,7 +236,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
       nome: "Maldição", resumo: "Enfraquece e consome os inimigos.", cor: 0xb98aff,
       talentos: [
         { nome: "Mau agouro", descricao: "Uma em cada três pancadas enfraquece.", sempre: { comum: [{ marca: "sombra", cada: 3 }] } },
-        { nome: "Chão profano", descricao: "Chão sagrado também enfraquece e fere 30% mais.", muda: { "chao-sagrado": { marca: "sombra", dano: 1.3 } } },
+        { nome: "Chão profano", descricao: "Chão sagrado também enfraquece e fere 50% mais.", muda: { "chao-sagrado": { marca: "sombra", dano: 1.5 } } },
         { nome: "Praga", descricao: "Abre Praga: salta entre os inimigos, envenena e enfraquece.", abre: "praga" },
         { nome: "Definhar", descricao: "20% mais dano em quem está enfraquecido.", sempre: { contra: { sombra: 1.2 } } },
         { nome: "Colheita", descricao: "Recupera 7% do dano que causa, e o veneno dói 40% mais.", sempre: { rouba: 0.07, dor: 1.4 } },

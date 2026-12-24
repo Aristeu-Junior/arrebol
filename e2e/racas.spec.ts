@@ -19,8 +19,9 @@ test("o Goblin joga a bomba, e o Elfo some", async ({ browser }, { project }) =>
   await ficha.getByRole("button", { name: "Fechar" }).click();
   await atePerto(goblin.page, 35, 32);
   // Todos os botões da luta cabem na tela, sem um cobrir o outro.
-  const caixas = await goblin.page.locator(".casa").evaluateAll((casas) => casas.map((c) => c.getBoundingClientRect().toJSON() as DOMRect));
-  expect(caixas).toHaveLength(9);
+  const caixas = await goblin.page.locator(".casa:visible").evaluateAll((casas) => casas.map((c) => c.getBoundingClientRect().toJSON() as DOMRect));
+  // No celular fica uma fileira por vez.
+  expect(caixas).toHaveLength(project.name === "celular" ? 9 : 14);
   const { width } = goblin.page.viewportSize() ?? { width: 0 };
   caixas.forEach((a, i) => {
     expect(a.left).toBeGreaterThanOrEqual(0);

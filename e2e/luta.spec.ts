@@ -114,9 +114,13 @@ test("cada classe tem golpe, habilidades e alcance próprios", async ({ browser 
   }
   expect(kits.size).toBe(5);
   await page.getByRole("button", { name: "Habilidades" }).click();
+  await page.waitForTimeout(500);
+  await foto(page, "floco");
+  await page.getByRole("button", { name: "Botões da luta" }).click();
   await expect(page.locator(".habilidades li")).toHaveCount(7);
   await page.waitForTimeout(500);
   await foto(page, "habilidades");
+  await page.getByRole("button", { name: "Fechar" }).click();
   await page.getByRole("button", { name: "Ficha" }).click();
   await page.waitForTimeout(500);
   await foto(page, "ficha");

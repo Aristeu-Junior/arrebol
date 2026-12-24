@@ -662,9 +662,10 @@ export class Luta {
       for (const { bicho, frente } of alvos) {
         tiro.jaPegou.add(bicho.id);
         const { alcance } = tiro.forca.habilidade;
-        const explode = alcance.tipo === "projetil" && alcance.explode !== undefined;
-        if (!explode) this.ferirBicho(bicho, tiro.forca, tiro.origem);
-        if (alcance.tipo === "projetil" && alcance.atravessa) continue;
+        if (alcance.tipo !== "projetil") continue;
+        // Quem explode fere na explosão; quem atravessa fere já na passagem.
+        if (alcance.atravessa || !alcance.explode) this.ferirBicho(bicho, tiro.forca, tiro.origem);
+        if (alcance.atravessa) continue;
         const parou = Math.max(0, frente);
         const onde = { x: tiro.origem.x + tiro.rumo.x * parou, y: tiro.origem.y + tiro.rumo.y * parou };
         this.eventos.push({ t: "some", id: tiro.id, ...onde });

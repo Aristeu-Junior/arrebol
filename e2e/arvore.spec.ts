@@ -3,32 +3,57 @@ import { atePerto, chegar, comPersonagem, foto, servidorAlto } from "./ajuda.ts"
 
 const ENDERECO = servidorAlto(2598);
 
-const painel = (page: Page) => page.getByRole("complementary", { name: "Habilidades" });
+const floco = (page: Page) => page.getByRole("region", { name: "Árvore de habilidades" });
 
-test("dois Caçadores de caminhos diferentes, da escolha à luta", async ({ browser }) => {
-  test.setTimeout(120_000);
-  for (const [caminho, nova, quem] of [["Flecha venenosa", "Flecha-serpente", "Veneno"], ["Flecha sedenta", "Flecha rubra", "Sede"]] as const) {
+/** Escolhe um nó do floco e segura o botão até aprender. */
+async function aprender(page: Page, no: number) {
+  const nos = floco(page).locator(".no");
+  await nos.nth(no).click({ force: true });
+  const caixa = await floco(page).getByRole("button", { name: "Segure para aprender" }).boundingBox();
+  if (!caixa) throw new Error("sem botão de aprender");
+  await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  await page.mouse.down();
+  await expect(nos.nth(no)).toHaveAttribute("data-estado", "feito", { timeout: 6000 });
+  await page.mouse.up();
+}
+
+test("dois Caçadores de pontas diferentes, do floco à luta", async ({ browser }) => {
+  test.setTimeout(150_000);
+  for (const [ponta, nova, quem] of [[0, "Flecha-serpente", "Veneno"], [18, "Flecha rubra", "Sede"]] as const) {
     const { page, erros, contexto } = await comPersonagem(browser, quem, ENDERECO, "cacador");
     await chegar(page);
     const habilidades = page.getByRole("button", { name: "Habilidades", exact: true });
-    await expect(habilidades).toContainText("9");
+    await expect(habilidades).toContainText("27");
     // Com número na Ficha e nas Habilidades, os menus continuam numa linha só.
     const alturas = await page.getByRole("navigation", { name: "Menus" }).getByRole("button").evaluateAll((botoes) => botoes.map((b) => Math.round(b.getBoundingClientRect().top)));
     expect(new Set(alturas).size).toBe(1);
     await habilidades.click();
-    await painel(page).getByRole("tab", { name: caminho }).click();
-    for (let i = 1; i <= 5; i++) {
-      await painel(page).getByRole("button", { name: /^Aprender/ }).click();
-      await expect(painel(page).locator('.talentos li[data-estado="feito"]')).toHaveCount(i);
-    }
-    await expect(painel(page).getByText("4 talentos para usar")).toBeVisible();
+    await expect(floco(page).locator(".no")).toHaveCount(55);
+    // Longe do que se sabe, nem aparece o botão.
+    await floco(page).locator(".no").nth(ponta + 3).click({ force: true });
+    await expect(floco(page).getByText("Aprenda antes um nó ligado a este.")).toBeVisible();
+    // Largar no meio do caminho não gasta nada.
+    await floco(page).locator(".no").nth(ponta).click({ force: true });
+    await floco(page).getByRole("button", { name: "Segure para aprender" }).click({ delay: 300 });
+    await expect(floco(page).getByTestId("centelhas")).toHaveText("27");
+    await aprender(page, ponta);
+    await aprender(page, ponta + 1);
     await foto(page, `arvore-${quem.toLowerCase()}`);
-    await painel(page).getByRole("button", { name: `Pôr ${nova} num botão` }).click();
-    await painel(page).getByRole("button", { name: /^Botão 1/ }).click();
-    await painel(page).getByRole("button", { name: `Usar ${nova} no botão 1` }).click();
+    await aprender(page, ponta + 2);
+    // A habilidade nova sai da árvore e se mostra no mundo.
+    await expect(page.locator(".mostra")).toContainText(nova);
+    await page.waitForTimeout(700);
+    await foto(page, `mostra-${quem.toLowerCase()}`);
+    await page.locator(".mostra").getByRole("button", { name: "Continuar" }).click();
+    await expect(floco(page).getByTestId("centelhas")).toHaveText("23");
+    // Ela já entrou num botão vago; dá para trazê-la para o primeiro.
+    await floco(page).getByRole("button", { name: "Botões da luta" }).click();
+    const painel = page.getByRole("complementary", { name: "Botões da luta" });
+    await painel.getByRole("button", { name: /^Botão 1:/ }).click();
+    await painel.getByRole("button", { name: `Usar ${nova} no botão 1` }).click();
     await expect(page.locator('.casa[data-qual="1"]')).toHaveAttribute("aria-label", nova);
     await foto(page, `botoes-${quem.toLowerCase()}`);
-    await painel(page).getByRole("button", { name: "Fechar" }).click();
+    await painel.getByRole("button", { name: "Fechar" }).click();
 
     await atePerto(page, 35, 32);
     await page.keyboard.down("KeyJ");
@@ -41,16 +66,13 @@ test("dois Caçadores de caminhos diferentes, da escolha à luta", async ({ brow
     await page.keyboard.up("KeyJ");
 
     if (quem === "Sede") {
-      // Sair e voltar mantém tudo; na vila, dá para recomeçar.
+      // Sair e voltar mantém tudo.
       await page.waitForTimeout(500);
       await page.reload();
       await chegar(page);
       await expect(page.locator('.casa[data-qual="1"]')).toHaveAttribute("aria-label", nova);
       await page.getByRole("button", { name: "Habilidades", exact: true }).click();
-      await painel(page).getByRole("tab", { name: /^Árvore/ }).click();
-      await painel(page).getByRole("button", { name: /Refazer a árvore/ }).click();
-      await expect(painel(page).getByText("9 talentos para usar")).toBeVisible();
-      await expect(page.locator('.casa[data-qual="1"]')).not.toHaveAttribute("aria-label", nova);
+      await expect(floco(page).locator('.no[data-estado="feito"]')).toHaveCount(3);
     }
     expect(erros).toEqual([]);
     await contexto.close();

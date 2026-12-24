@@ -25,8 +25,10 @@ export function pontosDaChuva({ x, y }: Ponto, quantas: number, espalha: number)
 /** Para onde vai cada tiro de um golpe. Com mais de um, abrem em leque; `leque` é o ângulo total, em graus. */
 export function rumosDoTiro(mira: Ponto, quantos = 1, leque = 0): Ponto[] {
   const { x, y } = rumo(mira);
+  // Uma volta inteira começa pela mira: alguém sempre vai para onde a pessoa apontou.
+  const volta = quantos > 2 && leque >= 359 - 360 / quantos;
   return Array.from({ length: quantos }, (_, i) => {
-    const angulo = quantos > 1 ? ((i / (quantos - 1) - 0.5) * leque * Math.PI) / 180 : 0;
+    const angulo = volta ? (i / quantos) * Math.PI * 2 : quantos > 1 ? ((i / (quantos - 1) - 0.5) * leque * Math.PI) / 180 : 0;
     const [cos, sen] = [Math.cos(angulo), Math.sin(angulo)];
     return { x: x * cos - y * sen, y: x * sen + y * cos };
   });

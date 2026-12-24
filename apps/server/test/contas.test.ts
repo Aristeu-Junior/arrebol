@@ -132,8 +132,8 @@ describe("personagens", () => {
     const aberto = await contas.abrirPersonagem(dono, criado.id);
     expect(aberto?.lugar).toBeNull();
     const elfa = vestirClasse(limparAparencia({ raca: "elfo", corpo: "f" }), "mago");
-    const nova: Ficha = { ...fichaNova("mago", "elfo"), nivel: 4, experiencia: 21, pontos: { ...SEM_PONTOS, saber: 5, vigor: 1 }, maestria: 0, caminhos: [3, 0] };
-    const ficha = montarBarra(nova, ["faisca", "bola-de-fogo", "clarao", "corrente-de-raios", "passo-do-vento", "meteoro"]) ?? expect.fail();
+    const nova: Ficha = { ...fichaNova("mago", "elfo"), nivel: 30, experiencia: 21, pontos: { ...SEM_PONTOS, saber: 5, vigor: 1 }, maestria: 7, caminhos: [7, 0] };
+    const ficha = montarBarra(nova, ["faisca", "bola-de-fogo", "clarao", "corrente-de-raios", "passo-do-vento", "meteoro", null, null, null, null, null]) ?? expect.fail();
     const bolsa = { ouro: 41, itens: { pao: 2 }, feitos: ["boas-vindas" as const], ativos: { javalis: 3 } };
     const novo = { id: criado.id, ficha, bolsa, versao: aberto?.versao ?? 0, aparencia: elfa, mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" as const };
     expect(await contas.guardar(novo)).toBe(true);
