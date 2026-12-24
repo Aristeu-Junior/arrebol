@@ -1,5 +1,5 @@
 import {
-  type Aparencia, chaveDoNome, type Classe, DIRECOES, type Direcao, ehClasse, type Ficha, limparAparencia, limparFicha, limparNome, limparUsuario, MAXIMO_DE_PERSONAGENS, nomeReservado,
+  type Aparencia, type Bolsa, limparBolsa, chaveDoNome, type Classe, DIRECOES, type Direcao, ehClasse, type Ficha, limparAparencia, limparFicha, limparNome, limparUsuario, MAXIMO_DE_PERSONAGENS, nomeReservado,
   problemaNaSenha, TAMANHO_DO_NOME, TAMANHO_DO_USUARIO, vestirClasse,
 } from "@arrebol/shared";
 import { type Banco, type Consultas, ehRepetido } from "../banco/Banco.ts";
@@ -21,6 +21,7 @@ export interface PersonagemSalvo {
   id: string;
   nome: string;
   ficha: Ficha;
+  bolsa: Bolsa;
   aparencia: Aparencia;
   /** null para quem nunca entrou no mundo. */
   lugar: Lugar | null;
@@ -36,6 +37,7 @@ export interface ParaGuardar extends Lugar {
   versao: number;
   aparencia: Aparencia;
   ficha: Ficha;
+  bolsa: Bolsa;
 }
 
 interface LinhaDePersonagem extends Record<string, unknown> {
@@ -47,6 +49,7 @@ interface LinhaDePersonagem extends Record<string, unknown> {
   pontos: unknown;
   caminhos: unknown;
   barra: unknown;
+  bolsa: unknown;
   aparencia: unknown;
   mapa: string | null;
   x: number | null;
@@ -55,7 +58,7 @@ interface LinhaDePersonagem extends Record<string, unknown> {
   versao: number;
 }
 
-const COLUNAS = "id::text as id, nome, nivel, classe, experiencia, pontos, caminhos, barra, aparencia, mapa, x, y, direcao, versao";
+const COLUNAS = "id::text as id, nome, nivel, classe, experiencia, pontos, caminhos, barra, bolsa, aparencia, mapa, x, y, direcao, versao";
 
 function lerPersonagem(linha: LinhaDePersonagem): PersonagemAberto {
   const { id, nome, mapa, x, y, direcao, versao } = linha;
@@ -63,7 +66,7 @@ function lerPersonagem(linha: LinhaDePersonagem): PersonagemAberto {
   const ficha = limparFicha(linha, aparencia.raca);
   const lugar =
     mapa !== null && x !== null && y !== null ? { mapa, x, y, direcao: DIRECOES.find((d) => d === direcao) ?? "baixo" } : null;
-  return { id, nome, ficha, aparencia: vestirClasse(aparencia, ficha.classe), lugar, versao };
+  return { id, nome, ficha, bolsa: limparBolsa(linha.bolsa), aparencia: vestirClasse(aparencia, ficha.classe), lugar, versao };
 }
 
 /** Números de id vêm do navegador: só passa o que cabe num bigint. */
@@ -223,12 +226,12 @@ export class Contas {
   }
 
   /** Devolve falso se o personagem foi apagado ou já entrou no mundo por outro lugar. */
-  async guardar({ id, versao, aparencia, ficha, mapa, x, y, direcao }: ParaGuardar): Promise<boolean> {
+  async guardar({ id, versao, aparencia, ficha, bolsa, mapa, x, y, direcao }: ParaGuardar): Promise<boolean> {
     const mudou = await this.banco.consultar(
       `update arrebol.personagens set aparencia = $3::jsonb, mapa = $4, x = $5, y = $6, direcao = $7,
-         nivel = $8, experiencia = $9, pontos = $10::jsonb, caminhos = $11::jsonb, barra = $12::jsonb
+         nivel = $8, experiencia = $9, pontos = $10::jsonb, caminhos = $11::jsonb, barra = $12::jsonb, bolsa = $13::jsonb
        where id = $1 and versao = $2 returning 1`,
-      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos), JSON.stringify(ficha.caminhos), JSON.stringify(ficha.barra)],
+      [id, versao, JSON.stringify(aparencia), mapa, x, y, direcao, ficha.nivel, ficha.experiencia, JSON.stringify(ficha.pontos), JSON.stringify(ficha.caminhos), JSON.stringify(ficha.barra), JSON.stringify(bolsa)],
     );
     return mudou.length > 0;
   }

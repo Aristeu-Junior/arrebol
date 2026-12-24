@@ -3,10 +3,11 @@
  * Entra no lugar de `@colyseus/sdk`: a "sala" roda dentro da página, com as mesmas regras do servidor.
  */
 import {
-  BATIDA_MS, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem,
+  BATIDA_MS, bolsaNova, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem,
   type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
+import { Convivio } from "../../../server/src/mundo/Convivio.ts";
 import { type Heroi, Luta } from "../../../server/src/mundo/Luta.ts";
 import { retratarBicho, retratarHeroi } from "../../../server/src/mundo/retrato.ts";
 
@@ -62,6 +63,7 @@ class ValeLocal extends SalaBase {
   readonly state: EstadoDoVale;
   private readonly mapa = criarPousoAlto();
   private readonly luta = new Luta(this.mapa, covisDoPousoAlto(this.mapa), refugioDoPousoAlto(this.mapa));
+  private readonly convivio = new Convivio(this.luta, this.mapa);
   private readonly corpo: Andarilho;
   private readonly heroi: Heroi;
   private aparencia: string;
@@ -75,6 +77,7 @@ class ValeLocal extends SalaBase {
     const ficha = fichaNova(ehClasse(classe) ? classe : "guardiao", roupa.raca);
     this.corpo = new Andarilho(this.mapa, { ...this.mapa.nascer }, ficha.classe);
     this.heroi = this.luta.entrar(EU, this.corpo, ficha);
+    this.convivio.entrar(EU, bolsaNova());
     this.aparencia = codificarAparencia(vestirClasse(roupa, ficha.classe));
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
@@ -104,6 +107,9 @@ class ValeLocal extends SalaBase {
       if (!this.luta.esquecer(EU)) this.avisar(Mensagem.Recado, "A árvore só se refaz na vila, fora da luta.");
     } else if (tipo === Mensagem.Barra) {
       if (!this.luta.montarBarra(EU, bruto)) this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
+    } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar) {
+      const recusa = tipo === Mensagem.Tratar ? this.convivio.tratar(EU, bruto) : this.convivio.usar(EU, bruto);
+      if (recusa !== null) this.avisar(Mensagem.Recado, recusa);
     } else if (tipo === Mensagem.TrocarClasse) {
       if (ehClasse(bruto) && this.luta.trocarClasse(EU, bruto)) this.vestir(this.aparencia);
       else this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar de classe.");
@@ -131,6 +137,7 @@ class ValeLocal extends SalaBase {
     this.ultima = agora;
     const tempo = Math.round(agora - this.inicio);
     this.luta.avancar(tempo, segundos);
+    this.convivio.avancar();
     Object.assign(this.state, this.retratar(tempo));
     this.mostrar(this.state);
     const eventos = this.luta.colher().filter((e) => this.perto(e)).map((e) => ({ ...e, x: Math.round(e.x), y: Math.round(e.y) }));
@@ -143,7 +150,7 @@ class ValeLocal extends SalaBase {
   }
 
   private retratar(tempo: number): EstadoDoVale {
-    const eu = { nome: "Visitante 1", visitante: true, aparencia: this.aparencia, ausente: false, ...retratarHeroi(this.heroi) };
+    const eu = { nome: "Visitante 1", visitante: true, aparencia: this.aparencia, ausente: false, ...retratarHeroi(this.heroi), bolsa: this.convivio.textoDe(EU) };
     const perto = [...this.luta.bichos.values()].filter((b) => this.perto(b.posicao));
     const bichos = new Map(perto.map((b) => [b.id, retratarBicho(b, tempo)]));
     return { tempo, pessoas: 1, jogadores: new Map([[EU, eu]]), bichos };

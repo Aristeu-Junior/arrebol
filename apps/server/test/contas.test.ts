@@ -134,10 +134,11 @@ describe("personagens", () => {
     const elfa = vestirClasse(limparAparencia({ raca: "elfo", corpo: "f" }), "mago");
     const nova: Ficha = { ...fichaNova("mago", "elfo"), nivel: 4, experiencia: 21, pontos: { ...SEM_PONTOS, saber: 5, vigor: 1 }, caminhos: [3, 0, 0] };
     const ficha = montarBarra(nova, ["faisca", "bola-de-fogo", "clarao", "corrente-de-raios", "passo-do-vento", "meteoro"]) ?? expect.fail();
-    const novo = { id: criado.id, ficha, versao: aberto?.versao ?? 0, aparencia: elfa, mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" as const };
+    const bolsa = { ouro: 41, itens: { pao: 2 }, feitos: ["boas-vindas" as const], ativos: { javalis: 3 } };
+    const novo = { id: criado.id, ficha, bolsa, versao: aberto?.versao ?? 0, aparencia: elfa, mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" as const };
     expect(await contas.guardar(novo)).toBe(true);
     const depois = await contas.abrirPersonagem(dono, criado.id);
-    expect(depois).toMatchObject({ nome: "Odara", ficha, aparencia: elfa, lugar: { mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" } });
+    expect(depois).toMatchObject({ nome: "Odara", ficha, bolsa, aparencia: elfa, lugar: { mapa: "pouso-alto", x: 700.0625, y: 800.123456789, direcao: "cima" } });
     // Quem abriu antes não pode mais escrever por cima de quem abriu depois.
     expect(await contas.guardar({ ...novo, x: 1 })).toBe(false);
     await recusa(contas.apagarPersonagem(outro, criado.id, "Odara"));

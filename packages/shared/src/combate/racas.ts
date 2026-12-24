@@ -53,7 +53,7 @@ export const RACA: Readonly<Record<Raca, FichaDaRaca>> = {
     ativa: "sopro-de-fogo", causa: { fogo: 1.25 }, resiste: { fogo: 0.6, gelo: 1.3 },
   },
   goblin: {
-    dom: { nome: "Faro de ouro", descricao: "Acha mais ouro e mais itens, assim que houver moeda no vale." },
+    dom: { nome: "Faro de ouro", descricao: "Acha 25% mais ouro, e os inimigos deixam mais coisas para ele." },
     fraqueza: "Tem 8% menos vida e causa 4% menos dano.",
     ativa: "bomba", vida: 0.92, dano: 0.96,
   },

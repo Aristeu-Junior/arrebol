@@ -131,7 +131,10 @@ const distancia = (a: Ponto, b: Ponto) => Math.hypot(a.x - b.x, a.y - b.y);
 export class Luta {
   readonly bichos = new Map<string, Bicho>();
   readonly herois = new Map<string, Heroi>();
-  private agora = 0;
+  /** Relógio da luta, em milissegundos. */
+  agora = 0;
+  /** Chamado para cada pessoa que ajudou a derrubar um inimigo. */
+  aoVencer: (heroi: Heroi, bicho: Bicho) => void = () => undefined;
   private eventos: Evento[] = [];
   private tirosDosHerois: TiroDeHeroi[] = [];
   private tirosDosBichos: TiroDeBicho[] = [];
@@ -225,7 +228,7 @@ export class Luta {
     if (heroi) this.mudarFicha(heroi, { ...heroi.ficha, raca });
   }
 
-  private lutando(heroi: Heroi) {
+  lutando(heroi: Heroi) {
     return this.agora - heroi.feridoEm < CALMA_MS || [...this.bichos.values()].some((b) => b.alvo === heroi.id);
   }
 
@@ -260,6 +263,11 @@ export class Luta {
     if (depois.nivel === ficha.nivel) return;
     heroi.vida = heroi.numeros.vida;
     this.eventos.push({ t: "nivel", em: heroi.id, nivel: depois.nivel, ...heroi.corpo.posicao });
+  }
+
+  /** Um acontecimento que nasce fora da luta e aparece junto com os dela. */
+  anunciar(evento: Evento) {
+    this.eventos.push(evento);
   }
 
   sair(id: string) {
@@ -370,7 +378,7 @@ export class Luta {
     if (heroi.passivas.aoEsquivar) this.darBencao(heroi, heroi.passivas.aoEsquivar);
   }
 
-  private darBencao(heroi: Heroi, qual: NomeDeBencao) {
+  darBencao(heroi: Heroi, qual: NomeDeBencao) {
     heroi.bencaos.por(qual, this.agora);
     this.eventos.push({ t: "bencao", em: heroi.id, qual, ...heroi.corpo.posicao });
   }
@@ -380,7 +388,7 @@ export class Luta {
     return acuado && vida < numeros.vida * acuado.abaixo ? acuado : { causa: 1, sofre: 1 };
   }
 
-  private curar(heroi: Heroi, quanto: number) {
+  curar(heroi: Heroi, quanto: number) {
     const cabe = Math.min(Math.round(quanto * (RACA[heroi.ficha.raca].curado ?? 1)), Math.ceil(heroi.numeros.vida - heroi.vida));
     if (cabe <= 0 || !heroi.corpo.corpo.vivo) return;
     heroi.vida = Math.min(heroi.numeros.vida, heroi.vida + cabe);
@@ -781,6 +789,7 @@ export class Luta {
       if (!heroi?.corpo.corpo.vivo || distancia(heroi.corpo.posicao, bicho.posicao) > ALCANCE_DE_TUDO) continue;
       this.curar(heroi, heroi.numeros.vida * CURA_POR_VITORIA);
       this.ensinar(heroi, bicho);
+      this.aoVencer(heroi, bicho);
     }
     bicho.morrer(this.agora);
     this.eventos.push({ t: "morte", quem: bicho.id, de, ...bicho.posicao });

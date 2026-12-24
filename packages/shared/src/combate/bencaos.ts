@@ -36,6 +36,8 @@ export const BENCAOS = {
   aurora: { nome: "Aurora", descricao: "Recupera vida e causa 12% mais dano", segundos: 8, causa: 1.12, regenera: 6 },
   sumido: { nome: "Sumido", descricao: "Os inimigos não veem você, que anda 30% mais rápido", segundos: 2.5, passo: 1.3 },
   pedra: { nome: "Pele de pedra", descricao: "O próximo golpe não faz nada", segundos: 6 },
+  alimentado: { nome: "Alimentado", descricao: "Recupera vida aos poucos", segundos: 8, regenera: 9 },
+  afiada: { nome: "Arma afiada", descricao: "Causa 8% mais dano, até você cair", segundos: 600, causa: 1.08 },
 } as const satisfies Record<string, Bencao>;
 
 export type NomeDeBencao = keyof typeof BENCAOS;

@@ -1,4 +1,5 @@
 import type { Ponto } from "../mundo/movimento.ts";
+import type { NomeDeItem } from "../gente/itens.ts";
 import type { Elemento } from "./elementos.ts";
 import type { Forma } from "./formas.ts";
 import type { NomeDeHabilidade } from "./habilidades.ts";
@@ -46,5 +47,7 @@ export type Evento = Ponto &
     | { t: "explodiu"; de: string; raio: number; habilidade: NomeDeHabilidade }
     /** Só a própria pessoa recebe. */
     | { t: "experiencia"; em: string; quanto: number }
+    /** Ouro e coisas que o inimigo deixou. Só a própria pessoa recebe. */
+    | { t: "achou"; em: string; ouro: number; item: NomeDeItem | null }
     | { t: "nivel"; em: string; nivel: number }
   );

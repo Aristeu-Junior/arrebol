@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 9;
+export const VERSAO_DO_PROTOCOLO = 10;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -33,6 +33,10 @@ export const Mensagem = {
   Barra: "barra",
   /** Só visitante: experimentar outra classe. */
   TrocarClasse: "trocar-classe",
+  /** Aceitar, entregar, comprar, vender ou amolar: um `Pedido` a um morador. */
+  Tratar: "tratar",
+  /** O nome do item a usar. */
+  Usar: "usar",
   /** Ida: o texto. Volta: uma `Fala`. */
   Falar: "falar",
   /** Lista de `Evento` da luta, só do que está perto. */
@@ -101,6 +105,8 @@ export interface JogadorNaRede {
   corpo?: string;
   /** Experiência e pontos, em texto. Só o dono recebe. Ver `lerFicha`. */
   ficha?: string;
+  /** Ouro, coisas e objetivos, em texto. Só o dono recebe. Ver `lerBolsa`. */
+  bolsa?: string;
 }
 
 export interface BichoNaRede {

@@ -1,11 +1,13 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { lerFicha, vestirClasse,
+import { matchMaker } from "@colyseus/core";
+import { bolsaNova, lerBolsa, lerFicha, MORADORES, vestirClasse,
   APARENCIA_PADRAO, codificarAparencia, decodificarCorpo, ERRO_PASSE, type EstadoDoVale, limparAparencia, Mensagem, type RespostaDaConta, SALA_VALE,
   SUBSTITUIDO, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
 import { criarServidor } from "../src/app.ts";
 import type { Banco } from "../src/banco/Banco.ts";
+import type { Vale } from "../src/salas/Vale.ts";
 import { bancoDeTeste } from "./ajuda.ts";
 
 const PORTA = 20_000 + Math.floor(Math.random() * 20_000);
@@ -164,6 +166,23 @@ describe("personagem no mundo", () => {
     volta.send(Mensagem.Esquecer);
     await vi.waitFor(() => expect(ficha(volta).caminhos).toEqual([0, 0, 0]), 3000);
     expect(ficha(volta).barra).not.toContain("terremoto");
+  });
+
+  it("ouro, coisas e objetivos ficam guardados, e o visitante também tem os seus", async () => {
+    const { aparelho, id } = await comPersonagem();
+    const sala = await aparelho.jogar(id);
+    expect(lerBolsa(eu(sala)?.bolsa)).toEqual(bolsaNova());
+    const { x, y } = MORADORES.marta.onde;
+    (matchMaker.getLocalRoomById(sala.roomId) as unknown as Vale).levar(sala.sessionId, { x, y: y + 30 });
+    sala.send(Mensagem.Tratar, { com: "marta", acao: "entregar", objetivo: "boas-vindas" });
+    await vi.waitFor(() => expect(lerBolsa(eu(sala)?.bolsa).feitos).toEqual(["boas-vindas"]), 3000);
+    sala.send(Mensagem.Tratar, { com: "marta", acao: "aceitar", objetivo: "javalis" });
+    await vi.waitFor(() => expect(lerBolsa(eu(sala)?.bolsa).ativos).toEqual({ javalis: 0 }), 3000);
+    const antes = eu(sala)?.bolsa;
+    await sala.leave();
+    abertas.splice(0);
+    const volta = await aparelho.jogar(id);
+    expect(eu(volta)?.bolsa).toBe(antes);
   });
 
   it("entrar por outro aparelho sem ter saído tira o primeiro e continua do mesmo ponto", async () => {

@@ -61,6 +61,11 @@ const PASSOS = [
     add column caminhos jsonb not null default '[0, 0, 0]'::jsonb,
     add column barra jsonb;
   `,
+  // Ouro, coisas e objetivos. Vazia, vira a bolsa de quem acabou de chegar.
+  `
+  alter table arrebol.personagens
+    add column bolsa jsonb not null default '{}'::jsonb;
+  `,
 ];
 
 /** Número qualquer, sempre o mesmo: só um servidor por vez migra. */

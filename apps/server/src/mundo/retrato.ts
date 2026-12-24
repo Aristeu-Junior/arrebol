@@ -4,7 +4,7 @@ import {
 import type { Bicho } from "./Bicho.ts";
 import type { Heroi } from "./Luta.ts";
 
-type DaLuta = Omit<Required<JogadorNaRede>, "nome" | "visitante" | "aparencia" | "ausente">;
+type DaLuta = Omit<Required<JogadorNaRede>, "nome" | "visitante" | "aparencia" | "ausente" | "bolsa">;
 
 /** Uma pessoa e um bicho do jeito que viajam pela rede. */
 export function retratarHeroi({ corpo, ficha, numeros, vida, escudo, marcas, bencaos }: Heroi): DaLuta {

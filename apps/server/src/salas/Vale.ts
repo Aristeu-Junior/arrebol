@@ -1,13 +1,14 @@
 import { type Client, Room, ServerError } from "@colyseus/core";
 import { type SchemaType, schema, StateView, t } from "@colyseus/schema";
 import {
-  type Aparencia, ALCANCE_DA_VOZ, BATIDA_MS, cabe, codificarAparencia, covisDoPousoAlto, ehClasse, type Ficha as FichaDeJogo, fichaNova, criarPousoAlto, decodificarAparencia, ERRO_PASSE, ERRO_VERSAO, type Evento, refugioDoPousoAlto, vestirClasse,
+  type Aparencia, ALCANCE_DA_VOZ, type Bolsa, bolsaNova, BATIDA_MS, cabe, codificarAparencia, covisDoPousoAlto, ehClasse, type Ficha as FichaDeJogo, fichaNova, criarPousoAlto, decodificarAparencia, ERRO_PASSE, ERRO_VERSAO, type Evento, refugioDoPousoAlto, vestirClasse,
   type Fala, lerEntradas, limparFala, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
   SUBSTITUIDO,
 } from "@arrebol/shared";
 import type { Contas, PersonagemAberto } from "../contas/Contas.ts";
 import type { Passe, Passes } from "../contas/Passes.ts";
 import { Andarilho } from "../mundo/Andarilho.ts";
+import { Convivio } from "../mundo/Convivio.ts";
 import { type Heroi, Luta } from "../mundo/Luta.ts";
 import type { Presencas } from "../mundo/Presencas.ts";
 import { retratarBicho, retratarHeroi } from "../mundo/retrato.ts";
@@ -29,6 +30,7 @@ const Jogador = schema({
   ultimo: t.uint32().default(0).view(DONO),
   corpo: t.string().default("").view(DONO),
   ficha: t.string().default("").view(DONO),
+  bolsa: t.string().default("").view(DONO),
   classe: t.uint8().default(0),
   nivel: t.uint8().default(1),
   vida: t.uint16().default(1),
@@ -86,6 +88,8 @@ interface Pessoa {
   falas: Limite;
   trocas: Limite;
   avisadaEm: number;
+  /** A bolsa de quem já saiu do mundo e ainda vai ser guardado. */
+  bolsaFinal: Bolsa | null;
   /** null para visitante. */
   ficha: Ficha | null;
   /** Lugar reservado enquanto a conexão está caída. */
@@ -133,6 +137,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
   private readonly mapa: Mapa = criarPousoAlto();
   private readonly gente = new Map<string, Pessoa>();
   private readonly luta = new Luta(this.mapa, covisDoPousoAlto(this.mapa), refugioDoPousoAlto(this.mapa));
+  private readonly convivio = new Convivio(this.luta, this.mapa);
   private readonly fichasDosBichos = new Map<string, BichoVisto>();
   private readonly inicio = performance.now();
   private ultimaBatida = this.inicio;
@@ -175,6 +180,21 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
       if (!pessoa?.trocas.gastar(performance.now())) return;
       if (this.luta.montarBarra(pessoa.id, bruto)) void this.guardar(pessoa);
       else cliente.send(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
+    },
+    [Mensagem.Tratar]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      const recusa = this.convivio.tratar(pessoa.id, bruto);
+      // O que se ganha ou se paga é guardado na hora: não pode voltar se o servidor cair.
+      if (recusa === null) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, recusa);
+    },
+    [Mensagem.Usar]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      const recusa = this.convivio.usar(pessoa.id, bruto);
+      if (recusa === null) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, recusa);
     },
     [Mensagem.TrocarClasse]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
@@ -232,14 +252,14 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     let numero = 1;
     while (usados.has(`Visitante ${numero}`)) numero += 1;
     const aparencia = decodificarAparencia(bruta);
-    this.por(cliente, `Visitante ${numero}`, aparencia, fichaNova(ehClasse(classe) ? classe : "guardiao", aparencia.raca), this.lugarParaNascer(), null);
+    this.por(cliente, `Visitante ${numero}`, aparencia, fichaNova(ehClasse(classe) ? classe : "guardiao", aparencia.raca), this.lugarParaNascer(), bolsaNova(), null);
   }
 
   private receberPersonagem(cliente: Client, contaId: string, salvo: PersonagemAberto): Pessoa {
     const { lugar } = salvo;
     // O mapa pode ter mudado desde a última visita: quem ficou dentro de uma parede volta para a praça.
     const serve = lugar && lugar.mapa === MAPA && cabe(this.mapa, lugar.x, lugar.y);
-    const pessoa = this.por(cliente, salvo.nome, salvo.aparencia, salvo.ficha, serve ? lugar : this.lugarParaNascer(), {
+    const pessoa = this.por(cliente, salvo.nome, salvo.aparencia, salvo.ficha, serve ? lugar : this.lugarParaNascer(), salvo.bolsa, {
       contaId, id: salvo.id, versao: salvo.versao, guardado: "", fila: Promise.resolve(),
       retirar: () => this.retirar(pessoa),
     });
@@ -248,7 +268,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     return pessoa;
   }
 
-  private por(cliente: Client, nome: string, bruta: Aparencia, daLuta: FichaDeJogo, { x, y }: Ponto, ficha: Ficha | null): Pessoa {
+  private por(cliente: Client, nome: string, bruta: Aparencia, daLuta: FichaDeJogo, { x, y }: Ponto, bolsa: Bolsa, ficha: Ficha | null): Pessoa {
     const corpo = new Andarilho(this.mapa, { x, y }, daLuta.classe);
     const jogador = new Jogador();
     jogador.nome = nome;
@@ -256,8 +276,9 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     jogador.aparencia = codificarAparencia(vestirClasse(bruta, daLuta.classe));
     const pessoa: Pessoa = {
       id: cliente.sessionId, cliente, jogador, corpo, heroi: this.luta.entrar(cliente.sessionId, corpo, daLuta), vendo: new Set(), vendoBichos: new Set(), falas: new Limite(5, 0.7), trocas: new Limite(10, 4), avisadaEm: -Infinity,
-      ficha, desistirDaVolta: null,
+      ficha, bolsaFinal: null, desistirDaVolta: null,
     };
+    this.convivio.entrar(pessoa.id, bolsa);
     this.publicar(pessoa);
     this.gente.set(pessoa.id, pessoa);
     this.state.jogadores.set(pessoa.id, jogador);
@@ -315,6 +336,8 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
   private tirar(pessoa: Pessoa) {
     this.gente.delete(pessoa.id);
     this.luta.sair(pessoa.id);
+    pessoa.bolsaFinal = this.convivio.bolsaDe(pessoa.id);
+    this.convivio.sair(pessoa.id);
     for (const outra of this.gente.values()) {
       if (outra.vendo.delete(pessoa.id)) outra.cliente?.view?.remove(pessoa.jogador);
     }
@@ -338,7 +361,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     if (!ficha || !contas) return Promise.resolve();
     // Quem sai caído volta na praça, como se tivesse esperado levantar.
     const onde = corpo.corpo.vivo ? corpo.posicao : this.mapa.nascer;
-    const agora = { x: onde.x, y: onde.y, direcao: corpo.direcao, mapa: MAPA, aparencia: decodificarAparencia(jogador.aparencia), ficha: heroi.ficha };
+    const agora = { x: onde.x, y: onde.y, direcao: corpo.direcao, mapa: MAPA, aparencia: decodificarAparencia(jogador.aparencia), ficha: heroi.ficha, bolsa: this.convivio.bolsaDe(pessoa.id) ?? pessoa.bolsaFinal ?? bolsaNova() };
     const texto = JSON.stringify(agora);
     const gravacao = ficha.fila.then(async () => {
       if (texto === ficha.guardado) return;
@@ -387,6 +410,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     this.ultimaBatida = agora;
     const tempo = Math.round(agora - this.inicio);
     this.luta.avancar(tempo, segundos);
+    this.convivio.avancar();
     for (const pessoa of this.gente.values()) this.publicar(pessoa);
     for (const [id, visto] of this.fichasDosBichos) {
       const bicho = this.luta.bichos.get(id);
@@ -405,13 +429,13 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     for (const { id, cliente, corpo } of this.gente.values()) {
       if (!cliente) continue;
       const { x, y } = corpo.posicao;
-      const perto = redondos.filter((e) => Math.abs(e.x - x) <= PERTO.x && Math.abs(e.y - y) <= PERTO.y && (e.t !== "experiencia" || e.em === id));
+      const perto = redondos.filter((e) => Math.abs(e.x - x) <= PERTO.x && Math.abs(e.y - y) <= PERTO.y && ((e.t !== "experiencia" && e.t !== "achou") || e.em === id));
       if (perto.length > 0) cliente.send(Mensagem.Eventos, perto);
     }
   }
 
-  private publicar({ jogador, heroi }: Pessoa) {
-    Object.assign(jogador, retratarHeroi(heroi));
+  private publicar({ id, jogador, heroi }: Pessoa) {
+    Object.assign(jogador, retratarHeroi(heroi), { bolsa: this.convivio.textoDe(id) });
   }
 
   private abrirOsOlhos(pessoa: Pessoa, cliente: Client) {
