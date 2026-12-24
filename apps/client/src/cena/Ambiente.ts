@@ -1,11 +1,11 @@
 import * as Phaser from "phaser";
-import { BLOCO, type Mapa, type Objeto, type Ponto, sorteio, tipoDe } from "@arrebol/shared";
+import { BLOCO, type Mapa, type Objeto, type Ponto, sorteio, Terreno, terrenoEm, tipoDe } from "@arrebol/shared";
 import recortes from "../arte/gerado/cenario.json";
 import { limiar, Pincel } from "../arte/pincel.ts";
 
 /** Para onde a luz do fim da tarde empurra as sombras, por pixel de altura do objeto. */
-const SOMBRA = { paraDireita: 0.55, paraCima: 0.26, cor: "#1d0f35", alfa: 0.34 } as const;
-const PROFUNDIDADE = { tom: -39.5, sombra: -25, ceu: 890_000, brilho: 1_000_001 } as const;
+const SOMBRA = { paraDireita: 0.55, paraCima: 0.26, cor: "rgba(29,15,53,0.34)" } as const;
+const PROFUNDIDADE = { chao: -25, ceu: 890_000, brilho: 1_000_001 } as const;
 const LADO = 512;
 const quadroDe = (nome: string) => (recortes as Record<string, { x: number; y: number; l: number; a: number }>)[nome];
 
@@ -35,7 +35,6 @@ export class Ambiente {
     private readonly mapa: Mapa,
   ) {
     this.pintarChao();
-    this.sombrear();
     this.acenderVida();
   }
 
@@ -49,24 +48,28 @@ export class Ambiente {
     return chave;
   }
 
-  private pintarChao() {
-    const chave = this.textura("tom-do-chao", LADO, LADO, (p) => {
-      const manchas = manchasSemEmenda(31, [[1, 2, 0.4], [3, -1, 0.34], [-2, 3, 0.3], [5, 4, 0.2], [-7, 5, 0.14]]);
-      for (let y = 0; y < LADO; y++) {
-        for (let x = 0; x < LADO; x++) {
-          const n = manchas(x, y);
-          if ((n - 0.12) * 1.7 > limiar(x, y)) p.ponto(x, y, "rgba(104,56,24,0.26)");
-          else if ((-n - 0.3) * 1.5 > limiar(x, y)) p.ponto(x, y, "rgba(255,232,130,0.22)");
-        }
+  /** Manchas claras e escuras do gramado, num quadrado que se repete sem emenda. */
+  private tomDoChao(): HTMLCanvasElement {
+    const p = new Pincel(LADO, LADO);
+    const manchas = manchasSemEmenda(31, [[1, 2, 0.4], [3, -1, 0.34], [-2, 3, 0.3], [5, 4, 0.2], [-7, 5, 0.14]]);
+    for (let y = 0; y < LADO; y++) {
+      for (let x = 0; x < LADO; x++) {
+        const n = manchas(x, y);
+        if ((n - 0.12) * 1.7 > limiar(x, y)) p.ponto(x, y, "rgba(104,56,24,0.26)");
+        else if ((-n - 0.3) * 1.5 > limiar(x, y)) p.ponto(x, y, "rgba(255,232,130,0.22)");
       }
-    });
-    this.cena.add.tileSprite(0, 0, this.mapa.largura * BLOCO, this.mapa.altura * BLOCO, chave).setOrigin(0).setDepth(PROFUNDIDADE.tom);
+    }
+    return p.canvas;
   }
 
-  /** Todas as sombras compridas numa imagem só, para que duas juntas não escureçam em dobro. */
-  private sombrear() {
-    const [largura, altura] = [this.mapa.largura * BLOCO, this.mapa.altura * BLOCO];
-    const chave = this.textura(`sombras:${this.mapa.nome}`, largura, altura, (p) => {
+  /**
+   * Uma camada só com o vale inteiro: as sombras compridas, que assim não escurecem em dobro
+   * onde se encontram, e por baixo delas as manchas do chão, menos dentro d'água.
+   */
+  private pintarChao() {
+    const { largura, altura } = this.mapa;
+    const [l, a] = [largura * BLOCO, altura * BLOCO];
+    const chave = this.textura(`chao-pintado:${this.mapa.nome}`, l, a, (p) => {
       const ctx = p.canvas.getContext("2d");
       const folha = this.cena.textures.get("cenario").getSourceImage() as HTMLImageElement;
       if (!ctx) return;
@@ -75,9 +78,17 @@ export class Ambiente {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = "source-in";
       ctx.fillStyle = SOMBRA.cor;
-      ctx.fillRect(0, 0, largura, altura);
+      ctx.fillRect(0, 0, l, a);
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = ctx.createPattern(this.tomDoChao(), "repeat") ?? "transparent";
+      for (let y = 0; y < altura; y++) {
+        for (let x = 0; x < largura; x++) {
+          const alagado = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(([vx = 0, vy = 0]) => terrenoEm(this.mapa, vx, vy) === Terreno.Agua);
+          if (!alagado) ctx.fillRect(x * BLOCO, y * BLOCO, BLOCO, BLOCO);
+        }
+      }
     });
-    this.cena.add.image(0, 0, chave).setOrigin(0).setDepth(PROFUNDIDADE.sombra).setAlpha(SOMBRA.alfa);
+    this.cena.add.image(0, 0, chave).setOrigin(0).setDepth(PROFUNDIDADE.chao);
   }
 
   private sombraDe(ctx: CanvasRenderingContext2D, folha: HTMLImageElement, { tipo, x, y }: Objeto) {

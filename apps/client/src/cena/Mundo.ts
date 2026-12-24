@@ -19,7 +19,7 @@ import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
 
-const PROFUNDIDADE = { chao: -40, grama: -39.8, agua: -39, penhasco: -37, rasteiro: -30, marca: -20 } as const;
+const PROFUNDIDADE = { chao: -40, agua: -39, grama: -38, penhasco: -37, rasteiro: -30, marca: -20 } as const;
 /** Sem bater nem apanhar por este tempo, a luta acabou e os menus voltam. */
 const FIM_DA_LUTA_MS = 4500;
 const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 };

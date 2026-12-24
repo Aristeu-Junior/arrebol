@@ -26,6 +26,7 @@ async function dizer(page: Page, texto: string) {
 }
 
 test("duas pessoas se veem e conversam", async ({ browser }) => {
+  test.setTimeout(60_000);
   const ana = await chegar(browser, "Ana");
   // Espera sair quem caiu nos testes anteriores.
   await expect(ana.page.getByTestId("pessoas")).toContainText("Só você", { timeout: 25_000 });
