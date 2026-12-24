@@ -3,8 +3,9 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { ARMAS, folhasDaArma, POSES, posesDasMaos } from "./armas.mjs";
-import { ANIMADOS, BLOCOS, BLOCOS_DO_PLATO, OBJETOS, PLATOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
+import { ANIMADOS, BLOCOS, BLOCOS_DO_PLATO, CHAO_DOS_BIOMAS, OBJETOS, PLATOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
 import { Gravura } from "../../apps/client/src/arte/gravura.ts";
+import { LUGARES } from "./lugares.ts";
 import { PROPRIAS } from "./proprias.ts";
 import { gravarEnxuto } from "./enxuto.mjs";
 import { existe, FONTES, lerImagem, lerTexto, preparar } from "./fontes.mjs";
@@ -336,7 +337,7 @@ for (const [nome, medida] of Object.entries(PLATOS)) recortes.push({ nome, png: 
 function carimbar(png, g) {
   for (let i = 0; i < g.pixels.length; i += 4) if (g.pixels[i + 3] >= 128) png.data.set([g.pixels[i], g.pixels[i + 1], g.pixels[i + 2], 255], i);
 }
-for (const [nome, { lado, desenhar, colar: colagens = [], porCima }] of Object.entries(PROPRIAS)) {
+for (const [nome, { lado, desenhar, colar: colagens = [], porCima }] of Object.entries({ ...PROPRIAS, ...LUGARES })) {
   const png = nova(lado, lado);
   const [baixo, cima] = [new Gravura(lado), new Gravura(lado)];
   desenhar(baixo);
@@ -377,7 +378,7 @@ for (const [nome, { arquivo, quadros, descerTopo }] of Object.entries(ANIMADOS))
 
 // Empacota em prateleiras, do mais alto para o mais baixo, com 1 pixel de folga.
 recortes.sort((p, q) => q.png.height - p.png.height || p.nome.localeCompare(q.nome));
-const LARGURA = 1024;
+const LARGURA = 2048;
 let [cx, cy, prateleira] = [0, 0, 0];
 const quadros = {};
 for (const { nome, png } of recortes) {
@@ -391,18 +392,48 @@ for (const { nome, png } of recortes) copiar(png, folhaDoCenario, 0, 0, png.widt
 gravar("cenario.png", folhaDoCenario);
 gravarJson("cenario.json", quadros);
 
-const blocos = BLOCOS.map(abrir);
-const folhaDeBlocos = nova(512, blocos.reduce((soma, b) => soma + b.height, 0));
-const linhaInicial = {};
-let topo = 0;
-BLOCOS.forEach((arquivo, i) => {
-  const png = blocos[i];
-  copiar(png, folhaDeBlocos, 0, 0, png.width, png.height, 0, topo);
-  linhaInicial[path.basename(arquivo, ".png").replace("_autumn", "")] = topo / 32;
-  topo += png.height;
-});
-gravar("blocos.png", folhaDeBlocos);
-gravarJson("blocos.json", { colunas: 16, linhas: topo / 32, linhaInicial });
+/** Tinge a grama, a terra e a água de um chão de verão. Cada uma se reconhece pelo matiz. */
+function tingir(png, { grama, terra, agua }) {
+  const feitas = new Map();
+  for (let i = 0; i < png.data.length; i += 4) {
+    if (png.data[i + 3] === 0) continue;
+    const chave = png.data.readUIntBE(i, 3);
+    let nova = feitas.get(chave);
+    if (nova === undefined) {
+      const [r, g, b] = [png.data[i] / 255, png.data[i + 1] / 255, png.data[i + 2] / 255];
+      const [maior, menor] = [Math.max(r, g, b), Math.min(r, g, b)];
+      const d = maior - menor;
+      const matiz = d === 0 ? 0 : (60 * (maior === r ? (g - b) / d : maior === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360;
+      const alvo = d < 0.03 ? null : matiz >= 70 && matiz < 172 ? grama : matiz >= 172 && matiz < 250 ? agua : terra;
+      if (!alvo) nova = chave;
+      else {
+        const [m, s, v] = [alvo[0], Math.min(1, (d / maior) * alvo[1]), Math.min(1, maior * alvo[2])];
+        const canal = (n) => {
+          const k = (n + m / 60) % 6;
+          return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+        };
+        nova = (canal(5) << 16) | (canal(3) << 8) | canal(1);
+      }
+      feitas.set(chave, nova);
+    }
+    png.data.writeUIntBE(nova, i, 3);
+  }
+}
+// Uma folha por bioma: separadas, cada uma cabe numa paleta e fica pequena.
+mkdirSync(path.join(SAIDA, "chao"), { recursive: true });
+const alturas = BLOCOS.map((parte) => abrir(`Terrain/${parte}_autumn.png`).height);
+const altura = alturas.reduce((a, b) => a + b, 0);
+const linhaInicial = Object.fromEntries(BLOCOS.map((parte, i) => [parte, alturas.slice(0, i).reduce((a, b) => a + b, 0) / 32]));
+for (const [nome, { estacao, ...cores }] of Object.entries(CHAO_DOS_BIOMAS)) {
+  const folha = nova(512, altura);
+  for (const parte of BLOCOS) {
+    const original = abrir(`Terrain/${parte}_${estacao}.png`);
+    copiar(original, folha, 0, 0, original.width, original.height, 0, linhaInicial[parte] * 32);
+  }
+  if (cores.grama) tingir(folha, cores);
+  gravar(`chao/${nome}.png`, folha);
+}
+gravarJson("blocos.json", { colunas: 16, linhas: altura / 32, linhaInicial, biomas: Object.keys(CHAO_DOS_BIOMAS) });
 
 for (const arquivo of abertas.keys()) {
   const titulo = TITULOS_DE_CREDITO[arquivo];

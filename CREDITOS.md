@@ -190,6 +190,11 @@ A tela inicial (paisagem, letreiro, dragão e grupo), os ícones e quase todas a
 | Inimigos | `head/heads/skeleton/adult/walk.png` | OGA-BY 3.0 | bluecarrot16, Napsio, JaidynReiman, Johannes Sjölund (wulax), Stephen Challener (Redshrike) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) [2](https://opengameart.org/content/lpc-medieval-fantasy-character-sprites) [3](https://opengameart.org/content/lpc-skeleton) [4](https://opengameart.org/content/lpc-character-bases) |
 | Inimigos | `weapon/sword/arming/universal/fg/walk.png` | OGA-BY 3.0 | ElizaWy; walk and down by JaidynReiman | [1](https://github.com/ElizaWy/LPC/tree/main/Characters/Props/Sword%2001%20-%20Arming%20Sword) [2](https://opengameart.org/content/lpc-expanded-sit-run-jump-more) |
 | Cenário | `Terrain/trees_autumn.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/trees_summer.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/trees_spring.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/trees_winter.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/plants_summer.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling), Hyptosis | [1](https://opengameart.org/content/lots-of-free-2d-tiles-and-sprites-by-hyptosis) |
+| Cenário | `Terrain/plants_winter.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling), Hyptosis | [1](https://opengameart.org/content/lots-of-free-2d-tiles-and-sprites-by-hyptosis) |
 | Cenário | `Terrain/Rocks, Grasslands.png` | OGA-BY 3.0 | Eliza Wyatt (DeathsDarling) |  |
 | Cenário | `Terrain/plants_autumn.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling), Hyptosis | [1](https://opengameart.org/content/lots-of-free-2d-tiles-and-sprites-by-hyptosis) |
 | Cenário | `Terrain/flowers.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Hyptosis, Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/lpc-interior-castle-tiles) [2](https://opengameart.org/content/lots-of-free-2d-tiles-and-sprites-by-hyptosis) |
@@ -227,3 +232,9 @@ A tela inicial (paisagem, letreiro, dragão e grupo), os ícones e quase todas a
 | Cenário | `Objects/Small Items/Fabric/Fabric Rolls, Groups.png` | OGA-BY 3.0 | BlueCarrot16, Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/lpc-tailor) |
 | Cenário | `Objects/Small Items/Fire, Camp.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/lpc-dungeon-elements) |
 | Cenário | `Terrain/Waterfall.png` | OGA-BY 3.0 | Eliza Wyatt (DeathsDarling) |  |
+| Cenário | `Terrain/terrain_summer.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/cliff_summer.png` | OGA-BY 3.0 | Eliza Wyatt (DeathsDarling), Lanea Zimmerman (Sharm) |  |
+| Cenário | `Terrain/terrain_spring.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/cliff_spring.png` | OGA-BY 3.0 | Eliza Wyatt (DeathsDarling), Lanea Zimmerman (Sharm) |  |
+| Cenário | `Terrain/terrain_winter.png` | OGA-BY 3.0 | Lanea Zimmerman (Sharm), Eliza Wyatt (DeathsDarling) | [1](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) |
+| Cenário | `Terrain/cliff_winter.png` | OGA-BY 3.0 | Eliza Wyatt (DeathsDarling), Lanea Zimmerman (Sharm) |  |

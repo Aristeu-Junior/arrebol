@@ -4,5 +4,18 @@
  "linhaInicial": {
   "terrain": 0,
   "cliff": 26
- }
+ },
+ "biomas": [
+  "outono",
+  "verao",
+  "primavera",
+  "neve",
+  "areia",
+  "brejo",
+  "bruma",
+  "selva",
+  "cinza",
+  "crepusculo",
+  "lunar"
+ ]
 }

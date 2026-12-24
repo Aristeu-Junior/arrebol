@@ -1,9 +1,20 @@
+import { fichaDe } from "../combate/bichos.ts";
 import { sorteio } from "../sorteio.ts";
 import { ALTURA_DO_PAREDAO, BLOCO, Construtor, type Mapa, Terreno } from "./mapa.ts";
 import { type NomeDeObjeto, tipoDe } from "./objetos.ts";
+import { BIOMAS } from "./biomas.ts";
+import { type Regiao, REGIOES } from "./regioes.ts";
 
+/** O mundo inteiro. O vale é o canto de cima, à esquerda; o resto vem de `regioes.ts`. */
+const MUNDO = { largura: 240, altura: 200 } as const;
 const LARGURA = 80;
 const ALTURA = 60;
+/** As estradas que ligam as regiões, em linhas e colunas de blocos. */
+const ESTRADAS = { norte: 57, meio: 105, sul: 151, leste: 31 } as const;
+/** Onde o rio passa por baixo de uma estrada. */
+const PONTES = [31, ESTRADAS.norte, ESTRADAS.meio] as const;
+/** Linha em que começa o mar, na costa. */
+const PRAIA = 185;
 const PAREDAO = 2;
 const PE_DO_PAREDAO = PAREDAO + ALTURA_DO_PAREDAO;
 
@@ -12,17 +23,62 @@ function colunaDoRio(linha: number): number {
   if (linha < 12) return 53;
   if (linha < 24) return 53 + Math.round(Math.sin(((linha - 12) / 12) * Math.PI) * 4);
   if (linha < 40) return 53;
-  return 53 - Math.round((1 - Math.cos(((linha - 40) / 20) * Math.PI)) * 4);
+  if (linha < 60) return 53 - Math.round((1 - Math.cos(((linha - 40) / 20) * Math.PI)) * 4);
+  return 45;
 }
 
+/** A praia recorta o mar em ondas e fecha antes do observatório. */
+const praiaEm = (coluna: number) => PRAIA + Math.sin(coluna * 0.21) * 1.6 + Math.sin(coluna * 0.09 + 1) * 1.4 + Math.max(0, coluna - 82) ** 1.6 * 0.5;
+
+/** A região de um ponto, em blocos: a que o contém ou, nas estradas entre elas, a mais próxima. Null é o vale. */
+function regiaoEm(x: number, y: number): Regiao | null {
+  const longe = (r: { x: number; y: number; largura: number; altura: number }) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.largura), Math.max(r.y - y, 0, y - r.y - r.altura));
+  let [melhor, menor]: [Regiao | null, number] = [null, longe({ x: 0, y: 0, largura: LARGURA, altura: ALTURA - 2 })];
+  for (const r of REGIOES) {
+    const d = longe(r);
+    if (d < menor) [melhor, menor] = [r, d];
+  }
+  return melhor;
+}
+
+/** Quem já ocupa cada pedaço do mapa. Olha só a vizinhança: são dezenas de milhares de coisas. */
+class Ocupados {
+  private readonly grade = new Map<number, { x: number; y: number; raio: number }[]>();
+  private static readonly LADO = 256;
+  private chave = (x: number, y: number) => Math.floor(x / Ocupados.LADO) * 1000 + Math.floor(y / Ocupados.LADO);
+
+  push(o: { x: number; y: number; raio: number }) {
+    const chave = this.chave(o.x, o.y);
+    const lista = this.grade.get(chave);
+    if (lista) lista.push(o);
+    else this.grade.set(chave, [o]);
+  }
+
+  vago(x: number, y: number, folga: number): boolean {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const o of this.grade.get(this.chave(x + dx * Ocupados.LADO, y + dy * Ocupados.LADO)) ?? []) if (Math.hypot(o.x - x, (o.y - y) * 1.4) <= o.raio + folga) return false;
+      }
+    }
+    return true;
+  }
+}
+
+let pronto: Mapa | null = null;
+/** O mundo é sempre o mesmo: feito uma vez, e dividido por todos que pedem. */
 export function criarPousoAlto(): Mapa {
-  const m = new Construtor(LARGURA, ALTURA);
+  pronto ??= construir();
+  return pronto;
+}
+
+function construir(): Mapa {
+  const m = new Construtor(MUNDO.largura, MUNDO.altura);
   const acaso = sorteio(1987);
   m.paredao = PAREDAO;
 
   // Água: o rio, estreito nas pontes, e o açude.
-  for (let y = 0; y <= ALTURA; y++) {
-    const perto = Math.abs(y - 31.5) < 3 || y < 9;
+  for (let y = 0; y <= 118; y++) {
+    const perto = PONTES.some((p) => Math.abs(y - p - 0.5) < 3) || y < 9;
     const x = colunaDoRio(y);
     m.area(x, y, perto ? 2 : 3, 1, Terreno.Agua);
     m.area(Math.min(x, colunaDoRio(y + 1)), y, Math.abs(x - colunaDoRio(y + 1)) + (perto ? 2 : 3), 1, Terreno.Agua);
@@ -35,8 +91,31 @@ export function criarPousoAlto(): Mapa {
   m.trilha([[30, 26], [30, 8]]);
   m.trilha([[38, 31], [51, 31]]);
   m.trilha([[57, 31], [67, 31], [67, 24]]);
+  m.trilha([[67, ESTRADAS.leste], [LARGURA, ESTRADAS.leste]]);
   m.trilha([[24, 31], [9, 31], [9, 25]]);
-  m.trilha([[31, 35], [31, ALTURA]]);
+  m.trilha([[31, 35], [31, ESTRADAS.sul]]);
+  // As três estradas que cruzam o mundo, e a descida até cada região.
+  m.trilha([[31, ESTRADAS.norte], [213, ESTRADAS.norte]]);
+  m.trilha([[31, ESTRADAS.meio], [173, ESTRADAS.meio]]);
+  m.trilha([[31, ESTRADAS.sul], [216, ESTRADAS.sul]]);
+  for (const x of [64, 105, 158, 212]) m.trilha([[x, ESTRADAS.norte], [x, 61]]);
+  for (const x of [158, 172]) m.trilha([[x, ESTRADAS.meio - 1], [x, ESTRADAS.meio + 2]]);
+  m.trilha([[172, ESTRADAS.meio], [212, ESTRADAS.meio]]);
+  for (const r of REGIOES) {
+    for (const [cx, cy, rx, ry] of r.terra) m.mancha(r.x + cx, r.y + cy, rx, ry, Terreno.Terra);
+    for (const t of r.trilhas) m.trilha(t.map(([x, y]) => [r.x + x, r.y + y] as const));
+  }
+  for (const r of REGIOES) for (const [cx, cy, rx, ry] of r.agua) m.mancha(r.x + cx, r.y + cy, rx, ry, Terreno.Agua);
+  for (let x = 0; x < 92; x++) for (let y = Math.ceil(praiaEm(x)); y <= MUNDO.altura; y++) m.pintar(x, y, Terreno.Agua);
+
+  // O chão de cada região, com a divisa ondulada.
+  for (let y = 0; y < MUNDO.altura; y++) {
+    for (let x = 0; x < MUNDO.largura; x++) {
+      const [dx, dy] = [Math.sin(y * 0.47) * 1.5 + Math.sin(y * 0.19 + x * 0.07) * 1.4, Math.sin(x * 0.41) * 1.4 + Math.sin(x * 0.17 + y * 0.05) * 1.3];
+      const r = regiaoEm(x + 0.5 + dx, y + 0.5 + dy);
+      m.bioma[y * MUNDO.largura + x] = BIOMAS.indexOf(r?.bioma ?? "outono");
+    }
+  }
   m.mancha(67, 22, 5, 3.6, Terreno.Terra);
   m.area(27, 6, 7, 3, Terreno.Terra);
 
@@ -144,17 +223,19 @@ export function criarPousoAlto(): Mapa {
   plato("plato-grande", 41.5, 16, [["pinheiro", -2.6, -4], ["arvore-laranja", -1, -3.4], ["pinheiro", 2.8, -4.4], ["samambaia", 0.6, -2.6], ["rocha-baixa", 2.2, -2.7], ["flores-brancas", -2.8, -2.6]]);
   plato("plato-medio", 10, 14.6, [["pinheiro", -1.4, -3], ["arvore-dourada", 0.6, -2.7], ["capim-alto", 1.8, -2.6]]);
   plato("plato-medio", 67.6, 13.2, [["arvore-vermelha", -1, -3], ["arvore-seca", 1.2, -2.8], ["rocha-redonda", 0.2, -2.4]]);
-  plato("plato-medio", 62, 56, [["arvore-vermelha", -1.2, -2.8], ["arvore-laranja", 0.8, -3.1], ["samambaia", 1.6, -2.4]]);
+  plato("plato-medio", 62, 52.4, [["arvore-vermelha", -1.2, -2.8], ["arvore-laranja", 0.8, -3.1], ["samambaia", 1.6, -2.4]]);
   plato("plato-pequeno", 40.6, 46.6, [["arvore-dourada", 0, -1.6]]);
   plato("plato-medio", 6.8, 38.6, [["pinheiro", 0.9, -2.9], ["arvore-laranja", -1, -2.7]]);
   plato("plato-pequeno", 74.6, 42.4, [["arvore-vermelha", 0.1, -1.6]]);
 
   // Pontes: piso, corrimão de trás e corrimão da frente, que passa na frente de quem cruza.
-  const meioDoRio = px(colunaDoRio(31)) + BLOCO / 2;
-  m.por("ponte-piso", meioDoRio, px(33.1));
-  m.por("ponte-corrimao-fundo", meioDoRio, px(31.2));
-  m.por("ponte-corrimao-frente", meioDoRio, px(33.2));
-  m.liberar(meioDoRio - 64, px(31), 128, 48);
+  for (const linha of PONTES) {
+    const meio = px(colunaDoRio(linha)) + BLOCO / 2;
+    m.por("ponte-piso", meio, px(linha + 2.1));
+    m.por("ponte-corrimao-fundo", meio, px(linha + 0.2));
+    m.por("ponte-corrimao-frente", meio, px(linha + 2.2));
+    m.liberar(meio - 64, px(linha), 128, 48);
+  }
 
   m.por("cachoeira", px(colunaDoRio(6)) + BLOCO / 2, px(PE_DO_PAREDAO + 1) - 6);
 
@@ -174,8 +255,19 @@ export function criarPousoAlto(): Mapa {
   m.por("rocha-redonda", px(73), px(38));
   m.por("rocha-alta", px(47), px(50));
 
+  // O que foi posto à mão em cada região.
+  for (const r of REGIOES) for (const [tipo, x, y] of r.coisas) m.por(tipo, px(r.x + x), px(r.y + y));
+
   // Mata: fecha as bordas e rareia perto dos caminhos.
-  const ocupados = m.objetos.map(({ tipo, x, y }) => ({ x, y, raio: Math.max(40, (tipoDe(tipo).base?.largura ?? 0) * 0.75) }));
+  const ocupados = new Ocupados();
+  for (const { tipo, x, y } of m.objetos) {
+    // O que é largo e alto, como uma mansão, ocupa o chão até o fundo.
+    const { base, outraBase } = tipoDe(tipo);
+    const [l, a] = [base?.largura ?? 0, base?.altura ?? 0];
+    ocupados.push({ x, y: y - Math.min(a, l) * 0.4, raio: outraBase ? 70 : Math.max(tipo === "muro" ? 24 : 40, l * 0.66) });
+  }
+  // Ninguém nasce no meio de uma árvore: em volta de cada inimigo há espaço para lutar.
+  for (const r of REGIOES) for (const [tipo, x, y] of r.bichos) ocupados.push({ x: px(r.x + x), y: px(r.y + y), raio: fichaDe(tipo).chefe ? 130 : 54 });
   for (const [x, y, meio] of altos) for (const dx of [-meio + 1, 0, meio - 1]) for (const dy of [-0.6, -3]) ocupados.push({ x: x + px(dx), y: y + px(dy), raio: 62 });
   const reservas = [
     [42, 32, 9, 10.6],
@@ -190,7 +282,7 @@ export function criarPousoAlto(): Mapa {
     for (let vy = Math.floor(by) - 1; vy <= by + 1; vy++) {
       for (let vx = Math.floor(bx) - 1; vx <= bx + 2; vx++) if (m.em(vx, vy) !== Terreno.Grama) return false;
     }
-    return ocupados.every((o) => Math.hypot(o.x - x, (o.y - y) * 1.4) > o.raio + folga);
+    return ocupados.vago(x, y, folga);
   };
   const especies = (x: number, y: number): readonly NomeDeObjeto[] => {
     if (x > 56) return ["arvore-vermelha", "arvore-vermelha", "arvore-vermelha-grossa", "arvore-laranja", "arvore-seca"];
@@ -201,7 +293,8 @@ export function criarPousoAlto(): Mapa {
   for (let i = 0; i < 5200; i++) {
     const bx = acaso() * LARGURA;
     const by = PE_DO_PAREDAO + 1.4 + acaso() * (ALTURA - PE_DO_PAREDAO - 1);
-    const borda = Math.min(bx, LARGURA - bx, ALTURA - by);
+    // A beira do mundo fecha; para as outras regiões, só um pouco.
+    const borda = Math.min(bx, (LARGURA - bx) * 1.6, (ALTURA - 2 - by) * 1.6);
     const mancha = Math.sin(bx * 0.33) + Math.sin(by * 0.41 + 1.7) + Math.sin((bx + by) * 0.21);
     const densidade = borda < 3.4 ? 1 : mancha > 0.75 ? 0.5 : 0.03;
     if (acaso() > densidade) continue;
@@ -215,9 +308,9 @@ export function criarPousoAlto(): Mapa {
     if (caidas && acaso() < 0.7) m.por(caidas, x + (acaso() - 0.5) * 20, y + 12 + acaso() * 8);
   }
   // No alto do paredão ninguém pisa, mas a mata continua.
-  for (let x = 1; x < LARGURA; x += 1.7) {
+  for (let x = 1; x < MUNDO.largura; x += 1.7) {
     if (Math.abs(x - 54) < 3) continue;
-    m.por(escolher(["pinheiro", "arvore-laranja", "pinheiro", "arvore-dourada"]), px(x + acaso() * 0.8), px(1.5 + acaso() * 0.7));
+    m.por(escolher(x < LARGURA ? (["pinheiro", "arvore-laranja", "pinheiro", "arvore-dourada"] as const) : (regiaoEm(x, 8)?.arvores ?? ["pinheiro"])), px(x + acaso() * 0.8), px(1.5 + acaso() * 0.7));
   }
 
   const miudezas: readonly NomeDeObjeto[] = [
@@ -242,6 +335,30 @@ export function criarPousoAlto(): Mapa {
     ocupados.push({ x, y, raio: 20 });
   }
 
+  for (const r of REGIOES) {
+    const [area, limiar] = [r.largura * r.altura, 1.75 - r.mata * 2.7];
+    const semRasto: readonly NomeDeObjeto[] = r.arvores;
+    for (let i = 0; i < area * 1.3; i++) {
+      const [lx, ly] = [acaso() * r.largura, acaso() * r.altura];
+      const [bx, by] = [r.x + lx, r.y + ly];
+      if (by < PE_DO_PAREDAO + 1.2 || by > MUNDO.altura - 0.4) continue;
+      const borda = Math.min(lx, ly, r.largura - lx, r.altura - ly);
+      const noFim = Math.min(bx, MUNDO.largura - bx, MUNDO.altura - by) < 2.6;
+      const mancha = Math.sin(bx * 0.36 + r.x) + Math.sin(by * 0.44 + 1.7) + Math.sin((bx + by) * 0.23);
+      if (acaso() > (noFim ? 1 : borda < 1.8 ? 0.42 + r.mata * 0.5 : mancha > limiar ? 0.5 : 0.05)) continue;
+      const [x, y] = [px(bx), px(by)];
+      if (!vago(x, y, noFim || borda < 1.8 ? 8 : 26)) continue;
+      m.por(escolher(semRasto), x, y);
+      ocupados.push({ x, y, raio: 34 });
+    }
+    for (let i = 0; i < area * 0.3; i++) {
+      const [x, y] = [px(r.x + acaso() * r.largura), px(r.y + acaso() * r.altura)];
+      if (y < px(PE_DO_PAREDAO + 1.2) || !vago(x, y, 0)) continue;
+      m.por(escolher(r.miudezas), x, y);
+      ocupados.push({ x, y, raio: 22 });
+    }
+  }
+
   const zona = (nome: string, x: number, y: number, largura: number, altura: number) =>
     m.zonas.push({ nome, x: px(x), y: px(y), largura: px(largura), altura: px(altura) });
   zona("Vila de Pouso Alto", 19, 20, 28, 20);
@@ -253,5 +370,10 @@ export function criarPousoAlto(): Mapa {
   zona("Açude Parado", 8, 40, 20, 14);
   zona("Mata Vermelha", 57, 6, 23, 54);
 
-  return m.terminar("Vale do Arrebol", { x: px(31), y: px(34.4) });
+  for (const r of REGIOES) {
+    for (const [nome, x, y, l, a] of r.recantos ?? []) m.zonas.push({ nome, x: px(r.x + x), y: px(r.y + y), largura: px(l), altura: px(a), niveis: r.niveis });
+    m.zonas.push({ nome: r.nome, x: px(r.x), y: px(r.y), largura: px(r.largura), altura: px(r.altura), niveis: r.niveis, chegada: r.chegada });
+  }
+
+  return m.terminar("Mundo do Arrebol", { x: px(31), y: px(34.4) });
 }

@@ -4,12 +4,14 @@
  */
 export * from "./aparencia.ts";
 export * from "./fases.ts";
+export * from "./mundo/biomas.ts";
 export * from "./mundo/caminho.ts";
 export * from "./mundo/covis.ts";
 export * from "./mundo/mapa.ts";
 export * from "./mundo/movimento.ts";
 export * from "./mundo/objetos.ts";
 export * from "./mundo/pousoAlto.ts";
+export * from "./mundo/regioes.ts";
 export * from "./combate/arvore.ts";
 export * from "./combate/racas.ts";
 export * from "./combate/bencaos.ts";

@@ -8,6 +8,9 @@ const FORJA = "Objects/Furniture/Smithing";
 const PENHASCO = "Terrain/cliff_autumn.png";
 const PONTE = "Structure/Bridges/Wood Bridge A - No Rails.png";
 const CORRIMAO = "Structure/Bridges/Wood Bridge A - Rails.png";
+const DA_ESTACAO = (estacao, o) => ({ arvores: `Terrain/trees_${estacao}.png`, plantas: `Terrain/plants_${estacao}.png` })[o];
+const [VERDES, FLORIDAS, NEVADAS] = ["summer", "spring", "winter"].map((e) => DA_ESTACAO(e, "arvores"));
+const [MATO_VERDE, MATO_NEVADO] = ["summer", "winter"].map((e) => DA_ESTACAO(e, "plantas"));
 const b = (arquivo, x, y, l = 1, a = 1, extra = {}) => ({ arquivo, area: [x * 32, y * 32, l * 32, a * 32], ...extra });
 
 export const OBJETOS = {
@@ -22,6 +25,30 @@ export const OBJETOS = {
   toco: b(ARVORES, 0, 13, 3, 2),
   "sombra-de-arvore": b(ARVORES, 0, 2, 3, 2),
 
+  // As outras estações: cada região do mundo tem a sua.
+  "arvore-verde": b(VERDES, 4, 0, 3, 4),
+  "arvore-verde-grossa": b(VERDES, 7, 0, 3, 4),
+  "arvore-escura": b(VERDES, 4, 8, 3, 4),
+  "arvore-escura-grossa": b(VERDES, 7, 8, 3, 4),
+  "arvore-clara": b(FLORIDAS, 4, 0, 3, 4),
+  cerejeira: b(FLORIDAS, 4, 4, 3, 4),
+  "cerejeira-grossa": b(FLORIDAS, 7, 4, 3, 4),
+  "arvore-pelada": b(FLORIDAS, 0, 8, 3, 5),
+  "arvore-nevada": b(NEVADAS, 4, 0, 3, 4),
+  "arvore-retorcida": b(NEVADAS, 7, 0, 3, 4),
+  "pinheiro-nevado": b(NEVADAS, 4, 12, 3, 4),
+  "arvore-roxa": b(FLORIDAS, 4, 4, 3, 4, { matiz: { faixa: [320, 40], giro: 260, forca: 0.8 } }),
+  "arvore-roxa-grossa": b(FLORIDAS, 7, 4, 3, 4, { matiz: { faixa: [320, 40], giro: 260, forca: 0.8 } }),
+  "capim-verde": b(MATO_VERDE, 8, 0, 1, 2),
+  "capim-verde-alto": b(MATO_VERDE, 11, 0, 1, 2),
+  "capim-verde-baixo": b(MATO_VERDE, 9, 2, 1, 2),
+  "samambaia-verde": b(MATO_VERDE, 3, 2, 2, 2),
+  "samambaia-verde-grande": b(MATO_VERDE, 5, 2, 3, 2),
+  "moita-viva": b(MATO_VERDE, 0, 0),
+  "moita-viva-2": b(MATO_VERDE, 0, 1),
+  "capim-nevado": b(MATO_NEVADO, 8, 0, 1, 2),
+  "moita-nevada": b(MATO_NEVADO, 0, 0),
+  "samambaia-nevada": b(MATO_NEVADO, 3, 2, 2, 2),
   "rocha-alta": b(PEDRAS, 0, 0, 2, 3),
   "rocha-media": b(PEDRAS, 2, 0, 2, 2),
   "rocha-redonda": b(PEDRAS, 4, 0, 2, 2),
@@ -120,15 +147,28 @@ export const ANIMADOS = {
   cachoeira: { descerTopo: { altura: 32, desvio: 15 }, arquivo: "Terrain/Waterfall.png", quadros: [0, 1, 2, 3].map((i) => [i * 96, 0, 96, 160]) },
 };
 
-/** Blocos do chão. Os dois primeiros arquivos são copiados inteiros para a folha de blocos. */
-export const BLOCOS = ["Terrain/terrain_autumn.png", "Terrain/cliff_autumn.png"];
+/**
+ * O chão de cada bioma, na ordem de `BIOMAS`. Todos têm os mesmos blocos nos mesmos lugares: ou é uma
+ * estação do acervo, ou o verão com a grama, a terra e a água tingidas: [matiz, saturação, brilho].
+ */
+export const BLOCOS = ["terrain", "cliff"];
+export const CHAO_DOS_BIOMAS = {
+  outono: { estacao: "autumn" },
+  verao: { estacao: "summer" },
+  primavera: { estacao: "spring" },
+  neve: { estacao: "winter" },
+  areia: { estacao: "summer", grama: [38, 0.62, 1.72], terra: [27, 0.9, 1.06] },
+  brejo: { estacao: "summer", grama: [76, 0.62, 0.72], terra: [40, 0.8, 0.62], agua: [98, 0.7, 0.8] },
+  bruma: { estacao: "summer", grama: [212, 0.3, 0.78], terra: [262, 0.34, 0.74], agua: [240, 0.7, 0.62] },
+  selva: { estacao: "summer", grama: [146, 0.86, 0.8], terra: [14, 1, 0.82], agua: [176, 1, 1] },
+  cinza: { estacao: "summer", grama: [336, 0.22, 0.5], terra: [350, 0.36, 0.46], agua: [17, 1.5, 1.9] },
+  crepusculo: { estacao: "summer", grama: [168, 0.5, 0.66], terra: [288, 0.36, 0.8], agua: [262, 0.8, 0.7] },
+  lunar: { estacao: "summer", grama: [252, 0.42, 1], terra: [236, 0.4, 0.86], agua: [276, 0.9, 1] },
+};
 
 /** Título de cada arquivo no Credits.txt da própria pasta. O montador para se algum não for encontrado. */
 export const TITULOS_DE_CREDITO = {
-  "Terrain/terrain_autumn.png": "Terrain (all seasons)",
-  "Terrain/cliff_autumn.png": "Cliff (all seasons)",
-  "Terrain/trees_autumn.png": "Trees (all seasons)",
-  "Terrain/plants_autumn.png": "Plants (all seasons)",
+  ...Object.fromEntries(["autumn", "summer", "spring", "winter"].flatMap((e) => [["terrain", "Terrain"], ["cliff", "Cliff"], ["trees", "Trees"], ["plants", "Plants"]].map(([a, t]) => [`Terrain/${a}_${e}.png`, `${t} (all seasons)`]))),
   "Terrain/Rocks, Grasslands.png": "Rocks",
   "Terrain/flowers.png": "Flowers",
   "Terrain/mushrooms.png": "Mushrooms",

@@ -1,3 +1,4 @@
+import { type Bioma, BIOMAS } from "./biomas.ts";
 import { type NomeDeObjeto, type Objeto, tipoDe } from "./objetos.ts";
 
 /** Lado de um bloco do chão, em pixels de arte. */
@@ -14,6 +15,10 @@ export interface Zona {
   y: number;
   largura: number;
   altura: number;
+  /** Faixa de níveis de quem vive ali. */
+  niveis?: readonly [number, number];
+  /** O que se diz de quem chega. */
+  chegada?: string;
 }
 
 export interface Mapa {
@@ -26,6 +31,8 @@ export interface Mapa {
    * Cada bloco olha seus quatro cantos para escolher o desenho da borda.
    */
   terreno: Uint8Array;
+  /** Bioma de cada bloco: posição em `BIOMAS`. */
+  bioma: Uint8Array;
   /** Linha de blocos em que começa o paredão do norte, ou null. */
   paredao: number | null;
   objetos: Objeto[];
@@ -39,6 +46,7 @@ export const ALTURA_DO_PAREDAO = 4;
 
 export class Construtor {
   readonly terreno: Uint8Array;
+  readonly bioma: Uint8Array;
   readonly objetos: Objeto[] = [];
   readonly zonas: Zona[] = [];
   private readonly livres: { x: number; y: number; largura: number; altura: number }[] = [];
@@ -49,6 +57,7 @@ export class Construtor {
     readonly altura: number,
   ) {
     this.terreno = new Uint8Array((largura + 1) * (altura + 1));
+    this.bioma = new Uint8Array(largura * altura);
   }
 
   em(vx: number, vy: number): Terreno {
@@ -167,6 +176,7 @@ export class Construtor {
       largura: this.largura,
       altura: this.altura,
       terreno: this.terreno,
+      bioma: this.bioma,
       paredao: this.paredao,
       objetos: this.objetos,
       bloqueio,
@@ -190,4 +200,11 @@ export function celulaBloqueada(mapa: Mapa, cx: number, cy: number): boolean {
 
 export function zonaEm(mapa: Mapa, x: number, y: number): Zona | null {
   return mapa.zonas.find((z) => x >= z.x && y >= z.y && x < z.x + z.largura && y < z.y + z.altura) ?? null;
+}
+
+/** O bioma do bloco em que cai um ponto do mundo, em pixels. */
+export function biomaEm(mapa: Mapa, x: number, y: number): Bioma {
+  const bx = Math.min(mapa.largura - 1, Math.max(0, Math.floor(x / BLOCO)));
+  const by = Math.min(mapa.altura - 1, Math.max(0, Math.floor(y / BLOCO)));
+  return BIOMAS[mapa.bioma[by * mapa.largura + bx] ?? 0] ?? "outono";
 }

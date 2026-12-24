@@ -25,6 +25,10 @@ export interface TipoDeObjeto {
 const tronco = { base: { largura: 26, altura: 14 }, copa: true } as const;
 const troncoGrosso = { base: { largura: 38, altura: 18 }, copa: true } as const;
 
+const pe = (largura: number, altura: number) => ({ base: { largura, altura } });
+/** Dois apoios com passagem no meio: `vao` é a distância entre os centros deles. */
+const portal = (largura: number, vao: number) => ({ base: { largura, altura: 16, dx: -vao / 2 }, outraBase: { largura, altura: 16, dx: vao / 2 } });
+
 export const OBJETOS = {
   "arvore-laranja": tronco,
   "arvore-laranja-grossa": troncoGrosso,
@@ -138,6 +142,46 @@ export const OBJETOS = {
   "cerca-esquerda": { base: { largura: 32, altura: 10 } },
   "cerca-direita": { base: { largura: 32, altura: 10 } },
   fogueira: { base: { largura: 28, altura: 16 }, luz: { raio: 118, altura: 10, cor: "fogo" } },
+  // ---- As outras estações
+  "arvore-verde": tronco, "arvore-verde-grossa": troncoGrosso, "arvore-escura": tronco, "arvore-escura-grossa": troncoGrosso, "arvore-clara": tronco, cerejeira: tronco, "cerejeira-grossa": troncoGrosso,
+  "arvore-pelada": tronco, "arvore-nevada": tronco, "arvore-retorcida": troncoGrosso, "pinheiro-nevado": tronco, "arvore-roxa": tronco, "arvore-roxa-grossa": troncoGrosso,
+  "capim-verde": {}, "capim-verde-alto": {}, "capim-verde-baixo": {}, "samambaia-verde": {}, "samambaia-verde-grande": { base: { largura: 40, altura: 16 } }, "moita-viva": { base: { largura: 26, altura: 16 } }, "moita-viva-2": { base: { largura: 26, altura: 16 } },
+  "capim-nevado": {}, "moita-nevada": { base: { largura: 26, altura: 16 } }, "samambaia-nevada": {},
+  // ---- Cemitério das Velas
+  "cruz-de-pedra": pe(22, 16), "lapide-alta": pe(26, 16), anjo: pe(34, 18), mausoleu: { ...pe(116, 74), luz: { raio: 70, altura: 40, cor: "fogo" } }, "cova-aberta": { rasteiro: true }, caixao: pe(34, 20),
+  velas: { luz: { raio: 58, altura: 18, cor: "fogo" } }, "portao-de-ferro": portal(26, 104),
+  // ---- Ruínas de Micenas
+  coluna: pe(26, 18), "coluna-quebrada": pe(26, 18), "coluna-caida": pe(92, 22), "templo-grego": { ...pe(196, 112), copa: true, luz: { raio: 80, altura: 30, cor: "fogo" } }, "arco-grego": portal(26, 98), anfora: pe(22, 16), petrificado: pe(28, 16), mosaico: { rasteiro: true },
+  // ---- Mansão Vesper
+  mansao: { ...pe(262, 120), copa: true, luz: { raio: 150, altura: 70, cor: "janela" } }, "gargula-de-pedra": pe(32, 18), roseira: pe(38, 16), sebe: pe(32, 16), carruagem: pe(112, 28),
+  candelabro: { ...pe(18, 16), luz: { raio: 78, altura: 40, cor: "fogo" } },
+  // ---- Fazenda do Moinho
+  moinho: { ...pe(84, 52), copa: true, luz: { raio: 54, altura: 60, cor: "janela" } }, celeiro: { ...pe(146, 76), copa: true }, abobora: pe(26, 16), "abobora-acesa": { ...pe(30, 16), luz: { raio: 62, altura: 12, cor: "fogo" } }, trigo: {},
+  // ---- Acampamento dos Salteadores
+  palicada: pe(46, 16), "torre-de-vigia": { ...pe(80, 28), copa: true }, jaula: pe(48, 24), bau: pe(38, 16), "totem-de-ossos": pe(22, 16),
+  // ---- Passo do Jarl
+  menir: pe(38, 20), "pedra-runica": { ...pe(34, 20), luz: { raio: 46, altura: 24, cor: "janela" } }, drakkar: { ...pe(176, 34), copa: true }, "salao-nordico": { ...pe(168, 72), copa: true, luz: { raio: 90, altura: 24, cor: "fogo" } }, "estandarte-rubro": pe(16, 16), "cranio-gigante": pe(74, 36),
+  // ---- Pântano da Bruxa
+  "cabana-da-bruxa": { ...pe(84, 40), copa: true, luz: { raio: 90, altura: 80, cor: "janela" } }, "cogumelo-gigante": { ...pe(26, 16), copa: true }, "cogumelo-azul": { ...pe(40, 16), luz: { raio: 58, altura: 30, cor: "janela" } }, "tronco-oco": pe(66, 26), "cranio-na-estaca": pe(16, 16),
+  lampiao: { ...pe(16, 16), luz: { raio: 66, altura: 30, dx: 8, cor: "fogo" } },
+  // ---- Labirinto de Creta
+  muro: pe(32, 32), "altar-do-touro": { ...pe(98, 40), luz: { raio: 100, altura: 24, cor: "fogo" } },
+  // ---- Bambuzal dos Mil Portais
+  torii: portal(16, 92), bambu: pe(52, 16), "lanterna-de-pedra": { ...pe(24, 16), luz: { raio: 72, altura: 32, cor: "fogo" } }, pagode: { ...pe(142, 76), copa: true, luz: { raio: 110, altura: 40, cor: "fogo" } }, "estatua-raposa": pe(32, 18), sino: { ...pe(84, 20), copa: true }, "jardim-zen": { rasteiro: true },
+  // ---- Deserto do Escaravelho
+  piramide: { ...pe(282, 150), copa: true, luz: { raio: 80, altura: 40, cor: "fogo" } }, obelisco: pe(30, 18), esfinge: { ...pe(182, 60), copa: true }, palmeira: { ...pe(16, 16), copa: true }, cacto: pe(16, 16), sarcofago: pe(36, 24), "vaso-egipcio": pe(24, 16), ossada: pe(84, 16),
+  // ---- Bosque de Avalon
+  "arvore-do-mundo": { ...pe(120, 60), copa: true, luz: { raio: 120, altura: 40, cor: "fogo" } }, "espada-na-pedra": { ...pe(52, 26), luz: { raio: 60, altura: 30, cor: "janela" } }, "circulo-de-fadas": { rasteiro: true }, "casa-cogumelo": { ...pe(56, 40), copa: true, luz: { raio: 70, altura: 34, cor: "janela" } }, "cristal-verde": { ...pe(36, 16), luz: { raio: 46, altura: 20, cor: "janela" } },
+  // ---- Selva da Serpente
+  "templo-asteca": { ...pe(294, 150), copa: true, luz: { raio: 90, altura: 220, cor: "fogo" } }, "cabeca-olmeca": pe(74, 34), "disco-solar": pe(48, 20), "totem-serpente": pe(32, 18), bananeira: { ...pe(16, 16), copa: true },
+  // ---- Picos do Gigante
+  "trono-de-gelo": pe(140, 64), "cristal-de-gelo": { ...pe(40, 18), luz: { raio: 44, altura: 20, cor: "janela" } }, "portal-de-gelo": portal(40, 100), "lanca-cravada": pe(20, 16), "ossos-gigantes": pe(130, 20),
+  // ---- Boca do Vulcão
+  "esqueleto-de-dragao": { ...pe(236, 44), copa: true }, obsidiana: pe(42, 18), "ovos-de-dragao": { ...pe(56, 24), luz: { raio: 60, altura: 16, cor: "fogo" } }, tesouro: { ...pe(92, 32), luz: { raio: 80, altura: 20, cor: "janela" } }, "portao-negro": portal(44, 118), fumarola: { ...pe(44, 24), luz: { raio: 76, altura: 24, cor: "fogo" } },
+  // ---- Costa dos Naufrágios
+  naufragio: { ...pe(256, 56), copa: true }, farol: { ...pe(92, 44), copa: true, luz: { raio: 160, altura: 170, cor: "fogo" } }, ancora: pe(34, 16), canhao: pe(54, 20), coral: pe(40, 16), concha: {},
+  // ---- Observatório Partido
+  observatorio: { ...pe(170, 96), copa: true, luz: { raio: 100, altura: 30, cor: "janela" } }, telescopio: pe(36, 20), astrolabio: { ...pe(34, 20), luz: { raio: 66, altura: 56, cor: "janela" } }, "cristal-roxo": { ...pe(40, 18), luz: { raio: 46, altura: 20, cor: "janela" } }, "circulo-de-estrelas": { rasteiro: true },
   cachoeira: { rasteiro: true },
   "ponte-piso": { rasteiro: true },
   "ponte-corrimao-fundo": { rasteiro: true },
