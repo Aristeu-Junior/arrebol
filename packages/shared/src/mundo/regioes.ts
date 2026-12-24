@@ -159,7 +159,7 @@ export const REGIOES: readonly Regiao[] = [
   {
     id: "jarl", nome: "Passo do Jarl", bioma: "neve", x: 184, y: 6, largura: 56, altura: 50, niveis: [13, 16],
     chegada: "O barco está na terra e o remador, sentado.",
-    arvores: ["pinheiro-nevado", "pinheiro-nevado", "arvore-nevada", "arvore-retorcida"], miudezas: ["capim-nevado", "moita-nevada", "samambaia-nevada", "pedrinha", "pedra-pequena", "rocha-baixa"], mata: 0.42,
+    arvores: ["pinheiro-nevado", "pinheiro-nevado", "arvore-nevada", "arvore-retorcida"], miudezas: ["capim-nevado", "moita-nevada", "pedrinha", "pedra-pequena", "rocha-baixa"], mata: 0.42,
     terra: [[28, 20, 9, 5], [14, 36, 5, 3]], agua: [[44, 22, 5, 3.6]], trilhas: [[[28, 20], [28, 51]], [[14, 36], [28, 36]], [[28, 30], [44, 30]]],
     coisas: [
       ["salao-nordico", 28.5, 17.2], ["drakkar", 13, 33.4], ["drakkar", 44.4, 34.6], ...roda("menir", 41, 43, 5, 3, 9), ...roda("pedra-runica", 28.5, 23.6, 6.4, 3.4, 8, 0.4), ["cranio-gigante", 9, 18], ["cranio-gigante", 47, 13],
@@ -231,7 +231,7 @@ export const REGIOES: readonly Regiao[] = [
     arvores: ["arvore-roxa", "arvore-roxa-grossa", "arvore-retorcida", "cristal-roxo"], miudezas: ["cristal-roxo", "florzinha-azuis", "flores-roxas", "pedrinha", "capim-nevado", "pedra-pequena"], mata: 0.34,
     terra: [[30, 20, 8, 4.4]], agua: [[14, 32, 5, 3.6], [48, 34, 4.6, 3]], trilhas: [[[41, 0], [41, 20]], [[30, 20], [41, 20]], [[30, 20], [30, 40]]],
     coisas: [
-      ["observatorio", 30.5, 18], ["circulo-de-estrelas", 30.6, 28], ["circulo-de-estrelas", 14, 20], ["circulo-de-estrelas", 47, 24], ...em("telescopio", [24.6, 20.4], [36.8, 20.4], [46, 17], [14, 14]), ...em("astrolabio", [30.6, 36], [9, 26], [52, 28]), ...roda("coluna", 30.6, 26.6, 7.6, 4.6, 8, 0.4), ...em("coluna-caida", [22, 34], [40, 33]), ...em("cristal-roxo", [20, 24], [42, 27], [24, 40], [38, 41], [8, 38], [53, 40], [50, 12]), ...em("estatua-raposa", [27, 21], [34.4, 21]),
+      ["observatorio", 30.5, 18], ["circulo-de-estrelas", 30.6, 28], ["circulo-de-estrelas", 14, 20], ["circulo-de-estrelas", 47, 24], ...em("telescopio", [24.6, 20.4], [36.8, 20.4], [46, 17], [14, 14]), ...em("astrolabio", [30.6, 36], [9, 26], [52, 28]), ...roda("coluna", 30.6, 26.6, 7.6, 4.6, 8, 0.4), ...em("coluna-caida", [22, 34], [40, 33]), ...em("cristal-roxo", [20, 24], [42, 27], [24, 40], [38, 41], [8, 38], [53, 40], [50, 12]), ...em("obelisco", [27, 21], [34.4, 21]),
     ],
     bichos: [["estrela", 24, 24, 18], ["estrela", 37, 25, 18], ["estrela", 14, 24, 19], ["estrela", 46, 27, 20], ["estrela", 32, 41, 20], ["alma", 18, 28, 19], ["alma", 42, 31, 19], ["estrela", 52, 20, 20], ["alma", 8, 16, 20], ["automato", 26, 32, 20], ["automato", 35, 33, 20], ["automato", 48, 41, 21], ["automato", 12, 42, 21], ["automato", 40, 12, 20], ["estrela", 20, 12, 20], ["urania", 30.6, 26, 23]],
   },
@@ -260,7 +260,7 @@ export const REGIOES: readonly Regiao[] = [
   {
     id: "gigantes", nome: "Picos do Gigante", bioma: "neve", x: 184, y: 60, largura: 56, altura: 46, niveis: [23, 26],
     chegada: "Aquilo não é uma montanha. Está respirando.",
-    arvores: ["pinheiro-nevado", "pinheiro-nevado", "cristal-de-gelo", "arvore-nevada"], miudezas: ["cristal-de-gelo", "capim-nevado", "pedrinha", "rocha-baixa", "samambaia-nevada", "lanca-cravada"], mata: 0.4,
+    arvores: ["pinheiro-nevado", "pinheiro-nevado", "cristal-de-gelo", "arvore-nevada"], miudezas: ["cristal-de-gelo", "capim-nevado", "pedrinha", "rocha-baixa", "lanca-cravada"], mata: 0.4,
     terra: [[28, 15, 9, 4.6]], agua: [[12, 28, 6, 4], [45, 32, 5, 4]], trilhas: [[[28, 15], [28, 45]], [[28, 30], [40, 30]]],
     coisas: [
       ["trono-de-gelo", 28.5, 12.6], ["portal-de-gelo", 29, 24], ["portal-de-gelo", 29, 40], ["cranio-gigante", 17, 16], ["cranio-gigante", 40, 16], ["ossos-gigantes", 14, 22], ["ossos-gigantes", 42, 24], ["ossos-gigantes", 20, 38], ...em("lanca-cravada", [23, 18], [34, 18], [20, 30], [36, 35], [8, 18], [49, 20]), ...em("pedra-runica", [24, 14.6], [33.4, 14.6], [25, 34], [32.4, 34]), ...em("cristal-de-gelo", [20, 11], [37, 11], [16, 32], [39, 38], [48, 14], [8, 38]), ["menir", 6, 12], ["salao-nordico", 47, 41],

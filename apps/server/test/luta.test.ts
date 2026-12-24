@@ -1,6 +1,7 @@
+import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  type Acao, ARVORES, BICHOS, CENTRO, floco, NIVEL_MAXIMO, NOS_POR_PONTA, NOVAS, TAMANHO_DA_BARRA, habilidadeDoCorpo, jeitoDoAtaque, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, NIVEL_DA_RACA, RACAS, RACIAL, SEGUNDOS_CAIDO, type TipoDeBicho,
+  fazerPeca, MOLDES, podeUsar, REGIOES, TOTAL_DE_NOS, type Vestido, type Acao, ARVORES, BICHOS, CENTRO, floco, NIVEL_MAXIMO, NOS_POR_PONTA, NOVAS, TAMANHO_DA_BARRA, habilidadeDoCorpo, jeitoDoAtaque, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, NIVEL_DA_RACA, RACAS, RACIAL, SEGUNDOS_CAIDO, type TipoDeBicho,
 } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 import { Luta } from "../src/mundo/Luta.ts";
@@ -970,8 +971,17 @@ describe("talentos na luta", () => {
   });
 });
 
+const soAcesos = (caminhos: unknown) => JSON.stringify(caminhos).length;
+/** O que alguém daquele nível costuma ter no corpo: peças incomuns, as melhores que o nível deixa vestir. */
+function vestidoDe(classe: Classe, nivel: number): Vestido {
+  const acaso = sorteio(nivel);
+  const vestido: Vestido = {};
+  for (const m of [...MOLDES].sort((a, b) => a.nivel - b.nivel)) if (m.nivel <= nivel && !m.unica && !m.dom && podeUsar(classe, m)) vestido[m.lugar] = fazerPeca(m, nivel, 1, acaso);
+  return vestido;
+}
+
 /** Joga como uma pessoa atenta: usa tudo o que está pronto, mantém a distância da classe e esquiva de quase tudo. */
-function duelar(classe: Classe, tipo: TipoDeBicho, nivelDele: number, nivel: number, semente: number, talentos: readonly number[] = [], sai: number | null = null, raca: Raca = "orc") {
+function duelar(classe: Classe, tipo: TipoDeBicho, nivelDele: number, nivel: number, semente: number, talentos: readonly number[] = [], sai: number | null = null, raca: Raca = "orc", vestido: Vestido | null = null) {
   const acaso = sorteio(semente);
   const arena = new Arena([{ tipo, x: 1130, y: 1000, nivel: nivelDele }]);
   arena.luta = new Luta(mapa, [{ tipo, x: 1130, y: 1000, nivel: nivelDele }], null, acaso);
@@ -980,6 +990,15 @@ function duelar(classe: Classe, tipo: TipoDeBicho, nivelDele: number, nivel: num
   const { principal } = FICHAS[classe];
   arena.luta.distribuir("ana", principal === "forca" ? { forca: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) } : { [principal]: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) });
   for (const no of talentos) expect(arena.luta.aprender("ana", no), `nó ${no}`).toBe(true);
+  if (vestido) {
+    // Quem chega até ali gastou o que ganhou: acende o que der, do meio para fora, e veste o que achou.
+    for (let antes = -1; antes !== eu.heroi.ficha.caminhos.toString().length + soAcesos(eu.heroi.ficha.caminhos); ) {
+      antes = eu.heroi.ficha.caminhos.toString().length + soAcesos(eu.heroi.ficha.caminhos);
+      for (let no = 0; no < TOTAL_DE_NOS; no++) arena.luta.aprender("ana", no);
+    }
+    arena.luta.equipar(eu.heroi, vestido);
+    eu.heroi.vida = eu.heroi.numeros.vida;
+  }
   const nova = talentos.flatMap((no) => floco(classe)[no]?.talento.abre ?? [])[0];
   const vazios = Array<null>(TAMANHO_DA_BARRA - 6).fill(null);
   if (nova && sai) expect(arena.luta.montarBarra("ana", [...kitDaClasse(classe).map((nome, i) => (i === sai ? nova : nome)), ...vazios])).toBe(true);
@@ -1053,6 +1072,24 @@ describe("equilíbrio", () => {
     expect(Math.min(...tabela.map((t) => t.vitorias)), texto).toBeGreaterThanOrEqual(0.7);
     expect(Math.max(...tempos) / Math.min(...tempos), texto).toBeLessThan(1.7);
   });
+
+  it("em cada região, quem está no nível dela vence os comuns, e o chefe é uma luta de verdade", () => {
+    const linhas: string[] = [];
+    for (const r of REGIOES) {
+      for (const tipo of new Set(r.bichos.map(([t]) => t))) {
+        const deles = r.bichos.filter(([t]) => t === tipo).map(([, , , n]) => n);
+        const nivel = Math.round(deles.reduce((a, b) => a + b) / deles.length);
+        const tabela = CLASSES.map((classe) => resumir(classe, [1, 2, 3, 4].map((i) => duelar(classe, tipo, nivel, nivel, i, [], null, "orc", vestidoDe(classe, nivel)))));
+        const media = (f: (t: (typeof tabela)[number]) => number) => tabela.reduce((a, t) => a + f(t), 0) / tabela.length;
+        const { chefe } = BICHOS[tipo] as { chefe?: true };
+        expect(media((t) => t.vitorias), `${tipo} em ${r.nome}`).toBeGreaterThanOrEqual(chefe ? 0.5 : 0.9);
+        // Um chefe não pode cair como um inimigo comum, nem um comum demorar como um chefe.
+        expect(media((t) => t.segundos), `${tipo} em ${r.nome}`)[chefe ? "toBeGreaterThan" : "toBeLessThan"](chefe ? 14 : 24);
+        linhas.push(`${r.nome.padEnd(26)} ${tipo.padEnd(16)} ${String(nivel).padStart(2)} ${(media((t) => t.vitorias) * 100).toFixed(0).padStart(4)}% ${media((t) => t.segundos).toFixed(1).padStart(5)}s sofre ${(media((t) => t.sofrido) * 100).toFixed(0)}%  ${tabela.map((t) => `${(t.vitorias * 100).toFixed(0)}/${t.segundos.toFixed(0)}`).join(" ")}`);
+      }
+    }
+    if (process.env.MOSTRAR) writeFileSync("/tmp/regioes.txt", linhas.join("\n"));
+  }, 240_000);
 
   it("as seis raças vencem em tempo parecido na mesma classe, e nenhuma é a escolha óbvia", () => {
     const inimigos = [["javali", 10], ["draugr", 9], ["fogo-fatuo", 11]] as const;
