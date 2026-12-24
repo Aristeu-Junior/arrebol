@@ -75,6 +75,8 @@ export class Personagem {
   private pulouEm = -Infinity;
   private seguraAte = 0;
   private sombra: Phaser.GameObjects.Ellipse | null = null;
+  /** Pele de pedra: o corpo inteiro fica cinza. */
+  petrificado = false;
 
   constructor(private readonly cena: Phaser.Scene) {
     this.vestiario = vestiarioDe(cena);
@@ -149,6 +151,7 @@ export class Personagem {
     this.sombrear(posicao, altura);
     this.desenho.setPosition(Math.round(posicao.x), Math.round(posicao.y) - altura).setDepth(posicao.y);
     if (agora < this.clarao) this.desenho.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+    else if (this.petrificado) this.desenho.setTint(0xa8a49a).setTintMode(Phaser.TintModes.MULTIPLY);
     else if (this.desenho.isTinted) this.desenho.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     if (agora < this.esquivandoAte && agora - this.ultimoRastro > 40) this.deixarRastro(agora);
   }

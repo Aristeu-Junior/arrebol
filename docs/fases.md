@@ -12,8 +12,8 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 6 | Classes, atributos e ficha (**marco 1: jogar com amigos**) | Pronta para experimentar; jogar com amigos depende da hospedagem |
 | 6.1 | Combate que se entende só de olhar | Pronta para experimentar |
 | 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | Pronta para experimentar |
-| 6.3 | Raças com personalidade, com o Goblin | A seguir |
-| 6.4 | Minimapa, tela limpa e controles | |
+| 6.3 | Raças com personalidade, com o Goblin | Pronta para experimentar |
+| 6.4 | Minimapa, tela limpa e controles | A seguir |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
 | 18 a 20 | O mundo cresce (**marco 4: beta**) | |
@@ -125,9 +125,20 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - O terceiro talento de cada caminho abre uma habilidade nova: são 18, com desenho, som e ícone próprios. Os outros mudam uma habilidade que a pessoa já tem ou a deixam mais forte.
 - A pessoa escolhe as cinco habilidades dos botões, fora da luta. Refazer a árvore é de graça, na vila.
 - O golpe comum ganha a cor do caminho em que a pessoa mais avançou, e quem está perto também vê.
-- Dois Caçadores de caminhos diferentes vencem em tempo parecido: contra os três inimigos do vale, no nível 6, os três caminhos levam de 5,7 a 5,9 segundos em média. Nas outras classes, o caminho mais lento leva no máximo 25% mais que o mais rápido. `MOSTRAR=1 npx vitest run apps/server/test/luta.test.ts -t caminhos --silent=false` mostra a tabela.
+- Dois Caçadores de caminhos diferentes vencem em tempo parecido: contra os três inimigos do vale, no nível 6, os três caminhos levam de 5,7 a 6,7 segundos em média. Nas outras classes, o caminho mais lento leva no máximo 25% mais que o mais rápido. `MOSTRAR=1 npx vitest run apps/server/test/luta.test.ts -t caminhos --silent=false` mostra a tabela.
 - Veneno e fogo novos não apagam mais um mais forte que já estava lá.
 - O protocolo subiu para 7: `golpe` diz a habilidade, `campo` e `corrente` também; `devolveu` e `explodiu` são novos; chegam `aprender`, `esquecer` e `barra`. O banco ganhou as colunas `caminhos` e `barra`.
+
+## Fase 6.3: o que foi feito
+
+- Cada raça tem um dom, uma fraqueza e uma habilidade ativa, em `packages/shared/src/combate/racas.ts`. A habilidade abre no nível 3 e tem botão próprio (F), fora das cinco escolhidas.
+- Humano: Segundo fôlego enche o fôlego. Elfo: Passo leve faz os inimigos perderem a pessoa de vista, e o golpe que quebra o sumiço é crítico. Anão: Pele de pedra anula um golpe. Orc: Urro põe os inimigos para correr. Dracônico: Sopro de fogo em leque. Goblin: Bomba que joga todos para longe.
+- Fraquezas novas: Elfo tem menos vida, Anão anda mais devagar, Orc recebe menos cura, Dracônico sofre mais com gelo, Goblin tem menos vida e menos dano.
+- Goblin é a sexta raça: cabeça própria, corpo baixo, e toda roupa e todo cabelo servem nele. O dom dele, mais ouro e mais itens, só passa a valer na fase 7, e o jogo diz isso.
+- Na simulação, as seis raças vencem em todas as classes. O tempo médio da mais lenta fica a menos de 15% do da mais rápida, e a mais rápida nunca é a que menos sofre.
+- O jogador simulado parou de puxar o inimigo para fora do território dele, onde ele desiste e volta curado. As tabelas ficaram mais justas, e o Armadilheiro e o caminho do Sangue ganharam um pouco de força.
+- Corrigido um defeito que vinha da 6.1: quem subia de nível ou aprendia um talento acelerado por uma bênção perdia a rapidez por um instante, e o navegador discordava do servidor.
+- O protocolo subiu para 8: a ação 6 agora é a da raça, a esquiva é a 7 e o pulo, a 8.
 
 ## O que as próximas fases precisam saber
 
@@ -140,7 +151,8 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - `numerosDe(ficha)` transforma tudo em números de luta. Os talentos que mexem em números já entram ali; os equipamentos (7) também devem entrar.
 - O navegador prevê o próprio corpo com `darPasso`. O que muda passo, ritmo, recarga ou fôlego precisa estar em `Corpo`; o que só muda dano, vida ou marca pode ficar no servidor.
 - A barra escolhida fica em `ficha.barra`. Um espaço que o nível ainda não abriu guarda a habilidade da classe que vai estreá-lo.
-- O dom de ouro do Goblin (6.3) só faz efeito quando houver moeda, na fase 7.
+- O dom do Goblin (mais ouro e mais chance de item) ainda não faz nada: ligue-o na fase 7 e tire do texto dele, em `racas.ts`, o "assim que houver moeda no vale".
+- Chefes da fase 8 em diante precisam decidir se resistem ao Urro e à Bomba (`assusta` e `empurrao`).
 - Experiência, nível e pontos ficam guardados por `Vale.guardar`. Coluna nova entra com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
 - A vida não fica guardada: quem sai e volta entra com ela cheia. Não há luta entre pessoas.
 - `ficha.versao` impede que um servidor antigo escreva por cima de um novo; toda gravação de personagem deve conferi-la.

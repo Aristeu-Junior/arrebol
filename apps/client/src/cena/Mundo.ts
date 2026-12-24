@@ -156,8 +156,10 @@ export class Mundo extends Phaser.Scene {
     }
     const andou = Math.hypot(this.posicao.x - antes.x, this.posicao.y - antes.y) > 0.1;
     const agora = performance.now();
+    const minhas = bencaosDe(this.vale.minha.bencaos);
+    this.heroi.petrificado = minhas.includes("pedra");
     this.heroi.atualizar(this.posicao, eu?.direcao ?? "baixo", andou, agora, eu?.corpo.vivo ?? true);
-    this.heroi.desenho.setAlpha(eu && invulneravel(eu.corpo) ? 0.7 : 1);
+    this.heroi.desenho.setAlpha(minhas.includes("sumido") ? 0.4 : eu && invulneravel(eu.corpo) ? 0.7 : 1);
     if (!eu?.andando) this.marca.setVisible(false);
 
     this.enquadrarHeroi();

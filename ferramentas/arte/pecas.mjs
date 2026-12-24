@@ -18,6 +18,7 @@ export const PECAS = {
 
   "cabeca-humana": [camada(100, "head/heads/human/{c}", "pele")],
   "cabeca-orc": [camada(100, "head/heads/orc/{c}", "pele", { base: "green" })],
+  "cabeca-goblin": [camada(100, "head/heads/goblin/adult", "pele", { base: "green" })],
   "cabeca-draconica": [camada(100, "head/heads/lizard/{c}", "pele", { base: "green" })],
   "orelhas-de-elfo": [camada(126, "head/ears/long/adult", "pele")],
   cauda: [camada(85, "body/tail/lizard/adult/fg", "pele"), camada(5, "body/tail/lizard/adult/bg", "pele")],

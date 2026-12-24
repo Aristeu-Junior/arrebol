@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import {
-  bencao, conhecidas, espacosAbertos, type Ficha, FICHAS, type Habilidade, habilidadeDe, kitDaClasse, NIVEL_DO_ESPACO, type NomeDeHabilidade, numerosDe, talentosLivres,
+  bencao, conhecidas, espacosAbertos, type Ficha, FICHAS, type Habilidade, habilidade, habilidadeDe, kitDaClasse, NIVEL_DA_RACA, NIVEL_DO_ESPACO, RACA, type NomeDeHabilidade, numerosDe, talentosLivres,
 } from "@arrebol/shared";
 import { COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
@@ -41,6 +41,7 @@ function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra:
   const sabe = conhecidas(ficha);
   // Primeiro o que está nos botões, na ordem deles; depois o que ficou de fora; por fim o que ainda vai abrir.
   const fechadas = kitDaClasse(classe).filter((nome, i) => i > 0 && !sabe.includes(nome));
+  const daRaca = RACA[ficha.raca].ativa;
   const lista = [...barra.slice(0, abertos), ...sabe.filter((nome) => !barra.slice(0, abertos).includes(nome)), ...fechadas];
   return (
     <>
@@ -86,6 +87,15 @@ function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra:
             </li>
           );
         })}
+        <li data-fechada={nivel < NIVEL_DA_RACA}>
+          <Icone nome={daRaca} />
+          <div>
+            <strong>{habilidade(daRaca).nome}</strong> <span>Da sua raça</span>
+            <p>{habilidade(daRaca).descricao}</p>
+            <p className="quieto">{nivel < NIVEL_DA_RACA ? `Abre no nível ${NIVEL_DA_RACA}` : resumo(habilidade(daRaca), ficha, false).join(" · ")}</p>
+          </div>
+          {nivel >= NIVEL_DA_RACA && <kbd className="so-com-mouse">{teclaDe("raca", atuais)}</kbd>}
+        </li>
       </ul>
     </>
   );

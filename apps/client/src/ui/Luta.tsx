@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidadeDe, MARCAS, NIVEL_DO_ESPACO, PULO, vidaDoBicho,
+  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidadeDe, MARCAS, NIVEL_DA_RACA, NIVEL_DO_ESPACO, PULO, RACA, RACIAL, vidaDoBicho,
 } from "@arrebol/shared";
 import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import type { NomeDeIcone } from "../arte/icones.ts";
@@ -8,7 +8,7 @@ import { type AlvoNaTela, luta } from "../jogo/luta.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
 import { Icone } from "./Icone.tsx";
 
-const ACAO_DO_ESPACO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "esquiva", "pulo"];
+const ACAO_DO_ESPACO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "raca", "esquiva", "pulo"];
 const REPETE_MS = 90;
 
 const nomes = (elementos: readonly Elemento[]) => elementos.map((e) => NOME_DO_ELEMENTO[e].toLowerCase()).join(" e ");
@@ -181,12 +181,12 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
         )}
       </div>
       <div className="casas" role="toolbar" aria-label="Golpes" data-caido={levantaEm !== null}>
-        {ficha.barra.map((nome, qual) => {
+        {[...ficha.barra, RACA[ficha.raca].ativa].map((nome, qual) => {
           const h = habilidadeDe(ficha.classe, ficha.caminhos, nome);
           const falta = recargas[qual] ?? 0;
           return (
             <Casa key={nome} qual={qual} nome={nome} titulo={`${h.nome}. ${h.descricao}`} tecla={tecla(qual)} falta={falta}
-              segundos={Math.ceil((falta * h.recarga * presteza) / 60)} abreNo={qual < abertos ? 0 : (NIVEL_DO_ESPACO[qual] ?? 1)} aoAgir={aoAgir} />
+              segundos={Math.ceil((falta * h.recarga * presteza) / 60)} abreNo={qual === RACIAL ? (nivel < NIVEL_DA_RACA ? NIVEL_DA_RACA : 0) : qual < abertos ? 0 : (NIVEL_DO_ESPACO[qual] ?? 1)} aoAgir={aoAgir} />
           );
         })}
         <Casa

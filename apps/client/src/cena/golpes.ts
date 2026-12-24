@@ -642,6 +642,89 @@ const GOLPES: Partial<Record<NomeDeHabilidade, Desenhista>> = {
         carimbar(ar, "caveira", aqui.x + Math.cos(a) * 74 * rapido(t), aqui.y - 16 + Math.sin(a) * 60 * rapido(t), 0xd9c6ff, some(t, 0.4), 2);
       }
     }),
+
+  // ---- Das raças
+  "segundo-folego": ({ segue }) =>
+    gesto(620, ({ chao, ar }, t) => {
+      const eu = segue();
+      anel(chao, eu, 14 + 26 * rapido(t), 0x7fe0d0, some(t, 0.3), 3);
+      // O ar gira em volta e entra no peito.
+      for (let i = 0; i < 3; i++) {
+        const [a, raio] = [t * 9 + (i / 3) * TAU, 40 * (1 - rapido(t)) + 8];
+        lua(ar, { x: eu.x, y: eu.y - PEITO }, raio, a - 1.3, a, 5, i ? 0x7fe0d0 : 0xdffff8, some(t, 0.6));
+      }
+      subir(ar, "brilho", eu, 16, 6, 0xdffff8, t, 50);
+    }),
+  "passo-leve": ({ aqui }) =>
+    gesto(520, ({ chao, ar }, t) => {
+      for (const [i, dx] of [-1, 1].entries()) lua(ar, { x: aqui.x + dx * 20 * rapido(t), y: aqui.y - PEITO }, 20, i ? -1.2 : Math.PI - 1.2, i ? 1.2 : Math.PI + 1.2, 5, 0xa9c8ff, some(t, 0.2) * 0.9);
+      espalhar(ar, "brilho", { x: aqui.x, y: aqui.y - 26 }, 12 + 34 * rapido(t), 9, 0xdfeaff, some(t, 0.3), t * 2);
+      anel(chao, aqui, 30 * (1 - rapido(t)) + 6, 0xa9c8ff, some(t, 0.5), 2);
+    }),
+  "pele-de-pedra": ({ aqui, segue }) => {
+    const acaso = sorteio(31);
+    const lascas = Array.from({ length: 12 }, (_, i) => ({ a: (i / 12) * TAU, alto: 6 + acaso() * 48, lado: 5 + Math.round(acaso() * 4) }));
+    return gesto(560, ({ chao, ar }, t) => {
+      const eu = segue();
+      // As lascas sobem do chão e se fecham no corpo.
+      const fecha = rapido(Math.min(1, t * 1.8));
+      for (const { a, alto, lado } of lascas) {
+        const [x, y] = [Math.round(eu.x + Math.cos(a) * (52 - 38 * fecha)), Math.round(eu.y - alto * fecha + Math.sin(a) * (22 - 16 * fecha))];
+        const g = Math.sin(a) < 0 ? chao : ar;
+        g.fillStyle(0x6b665a, some(t, 0.7)).fillRect(x - lado, y - lado, lado * 2, lado * 2);
+        g.fillStyle(0xc9c4b6, some(t, 0.7)).fillRect(x - lado, y - lado, lado * 2, 3);
+      }
+      rachar(chao, aqui, 34, 6, 0x4a463e, some(t, 0.5), 9);
+      poeira(chao, aqui, 30, t, 7, 0xb9b4a6);
+    });
+  },
+  urro: ({ aqui, segue }) =>
+    gesto(640, ({ chao, ar }, t) => {
+      const eu = segue();
+      const boca = { x: eu.x, y: eu.y - 44 };
+      for (let i = 0; i < 3; i++) {
+        const meu = t * 1.5 - i * 0.17;
+        if (meu <= 0 || meu >= 1) continue;
+        // Ondas quebradas em arcos, como um grito rouco.
+        for (let k = 0; k < 7; k++) lua(ar, boca, 104 * rapido(meu), (k / 7) * TAU + i * 0.4, (k / 7) * TAU + i * 0.4 + 0.55, 9 * (1 - meu) + 2, i % 2 ? 0xffb347 : 0xff6a3a, some(meu, 0.3));
+      }
+      raiosEmVolta(ar, boca, 14, 30 + 14 * Math.sin(t * 30), 8, 3, 0xfff3a8, some(t, 0.3));
+      chao.fillStyle(0x5a1a10, some(t, 0.3) * 0.35).fillCircle(Math.round(aqui.x), Math.round(aqui.y), Math.round(104 * rapido(t)));
+      poeira(chao, aqui, 80, t, 10);
+    }),
+  "sopro-de-fogo": ({ mira, segue }) => {
+    const [meio, acaso] = [angulo(mira), sorteio(37)];
+    const linguas = Array.from({ length: 26 }, () => ({ volta: (acaso() - 0.5) * 1.05, vem: acaso() * 0.45, longe: 78 + acaso() * 46 }));
+    return gesto(620, ({ chao, ar }, t) => {
+      const eu = segue();
+      const boca = { x: eu.x + Math.cos(meio) * 12, y: eu.y - 40 };
+      for (const { volta, vem, longe } of linguas) {
+        const meu = (t - vem) / 0.55;
+        if (meu <= 0 || meu >= 1) continue;
+        const d = longe * rapido(meu);
+        const [x, y] = [boca.x + Math.cos(meio + volta * meu) * d, boca.y + Math.sin(meio + volta * meu) * d + 24 * meu];
+        const cor = meu < 0.3 ? 0xfff3a8 : meu < 0.6 ? 0xff8a3c : 0xd23a1e;
+        ar.fillStyle(cor, 0.35 * (1 - meu)).fillCircle(Math.round(x), Math.round(y), Math.round(6 + 13 * meu));
+        carimbar(ar, "chama", x, y, cor, 1 - meu * 0.7, meu > 0.35 ? 3 : 2, 0xffe28a);
+      }
+      for (const [i, d] of [36, 66, 96].entries()) if (t > 0.2 + i * 0.08) carimbar(chao, "fumaca", eu.x + Math.cos(meio) * d, eu.y + Math.sin(meio) * d, 0x3a2420, some(t, 0.5) * 0.5, 4);
+    });
+  },
+  bomba: ({ aqui, mira }) => {
+    const la = ateOnde(aqui, mira, "bomba");
+    return gesto(550, ({ ar }, t) => {
+      // Sobe, desce e quica com o pavio aceso.
+      const alto = Math.abs(Math.sin(Math.min(1, t * 1.25) * Math.PI)) * 62 + (t > 0.8 ? Math.sin((t - 0.8) * 5 * Math.PI) * 9 : 0);
+      const [x, y] = [aqui.x + (la.x - aqui.x) * Math.min(1, t * 1.15), aqui.y + (la.y - aqui.y) * Math.min(1, t * 1.15) - 8 - alto - 18 * Math.max(0, 1 - t * 2)];
+      const a = t * 16;
+      ar.fillStyle(0x17112b, 1).fillCircle(Math.round(x), Math.round(y), 9);
+      ar.fillStyle(0x3e3858, 1).fillCircle(Math.round(x), Math.round(y), 7);
+      ar.fillStyle(0x9a94b8, 1).fillRect(Math.round(x - 4), Math.round(y - 5), 3, 3);
+      const ponta = { x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 14 };
+      risco(ar, { x: x + Math.cos(a) * 7, y: y + Math.sin(a) * 7 }, ponta, 2, 0x8a5a2e, 1);
+      carimbar(ar, "brilho", ponta.x, ponta.y, Math.floor(t * 30) % 2 ? OURO : 0xffffff, 1, 2);
+    });
+  },
 };
 
 /** O ponto mirado, até onde a habilidade alcança. */
@@ -680,6 +763,10 @@ export function desenharQueda({ chao, ar }: Camadas, nome: NomeDeHabilidade, { x
     ar.fillStyle(0xfff3a8, 0.35 + 0.3 * parte).fillRect(Math.round(x - largura / 2), Math.round(y - 260), Math.round(largura), 260);
     anel(chao, { x, y }, raio * (1.5 - 0.5 * parte), OURO, 0.9, 3, parte * 2);
     carimbar(ar, "cruz", x, y - 60 - 40 * (1 - parte), OURO, 0.9, 3);
+  } else if (nome === "bomba") {
+    // A bomba vem voando no gesto de quem jogou; aqui só cresce a sombra dela.
+    chao.fillStyle(0x17112b, 0.15 + 0.35 * parte).fillEllipse(Math.round(x), Math.round(y), 10 + 16 * parte, 5 + 8 * parte);
+    anel(ar, { x, y }, raio * (1.25 - 0.25 * parte), Math.floor(parte * 8) % 2 ? OURO : 0xff8a3c, 0.4 + 0.5 * parte, 3, parte * 2);
   } else if (nome === "martelo-celeste") {
     const cai = parte ** 2;
     const [mx, my] = [Math.round(x), Math.round(y - 14 - 200 * (1 - cai))];
@@ -736,6 +823,18 @@ export function impactoDaQueda(nome: NomeDeHabilidade, onde: Ponto, raio: number
       chao.fillStyle(0xfff3a8, alfa * 0.6).fillCircle(Math.round(onde.x), Math.round(onde.y), Math.round(raio * rapido(t)));
       raiosEmVolta(ar, onde, raio * 0.4, raio * (0.7 + 0.8 * rapido(t)), 12, 3, OURO, alfa);
       subir(ar, "brilho", onde, raio, 8, OURO, t, 60);
+    });
+  }
+  if (nome === "bomba") {
+    return gesto(560, ({ chao, ar }, t) => {
+      const abre = rapido(t);
+      chao.fillStyle(0x2a1a18, some(t, 0.6) * 0.7).fillEllipse(Math.round(onde.x), Math.round(onde.y), raio * 1.3, raio * 0.8);
+      raiosEmVolta(ar, { x: onde.x, y: onde.y - 6 }, raio * 0.5 * abre, raio * (0.8 + 0.7 * abre), 11, 5, OURO, some(t, 0.1));
+      for (const [r, cor, ate] of [[1.05, 0xff8a3c, 0.4], [0.7, OURO, 0.3], [0.4, 0xffffff, 0.2]] as const) {
+        if (t < ate) ar.fillStyle(cor, 0.95 * (1 - t / ate) + 0.05).fillCircle(Math.round(onde.x), Math.round(onde.y - 8), Math.round(raio * r * (0.5 + 0.5 * abre)));
+      }
+      espalhar(ar, "fumaca", { x: onde.x, y: onde.y - 12 - 30 * t }, raio * abre, 9, 0x5a5460, some(t, 0.3) * 0.85, 0.3, 4, 0x8a8494);
+      poeira(chao, onde, raio * 1.6, t, 10);
     });
   }
   if (nome === "martelo-celeste") {

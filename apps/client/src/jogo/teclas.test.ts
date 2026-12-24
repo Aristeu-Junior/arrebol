@@ -26,4 +26,9 @@ describe("teclas", () => {
     expect(lidas.mapa).toEqual(PADRAO.mapa);
     expect(limparTeclas(null)).toEqual(PADRAO);
   });
+
+  it("uma ação nova não toma a tecla que a pessoa já usava em outra", () => {
+    const { raca: _, ...antigas } = trocarTecla(PADRAO, "esquiva", 0, "KeyF");
+    expect(limparTeclas(antigas)).toMatchObject({ esquiva: ["KeyF", "KeyV"], raca: ["", ""] });
+  });
 });

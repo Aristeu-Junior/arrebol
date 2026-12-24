@@ -1,5 +1,6 @@
-import { type Aparencia, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, DONS, OPCOES, type Parte, RACAS } from "@arrebol/shared";
+import { type Aparencia, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, OPCOES, type Parte, RACAS } from "@arrebol/shared";
 import paletas from "../arte/gerado/paletas.json";
+import { DaRaca } from "./DaRaca.tsx";
 import { NOME_DA_COR } from "./nomes.ts";
 
 const PECAS: readonly (readonly [Parte, string])[] = [
@@ -80,9 +81,7 @@ export function EditorDeAparencia({ aparencia, comPecas, comRaca = true, aoMudar
       {comRaca && (
         <>
           <Escolha rotulo="Raça" valor={aparencia.raca} opcoes={nomesDasRacas} aoMudar={mudar("raca")} />
-          <p className="dom">
-            <strong>{DONS[aparencia.raca].nome}</strong> {DONS[aparencia.raca].descricao}
-          </p>
+          <DaRaca raca={aparencia.raca} />
         </>
       )}
       <Escolha rotulo="Corpo" valor={aparencia.corpo} opcoes={CORPOS} aoMudar={mudar("corpo")} />

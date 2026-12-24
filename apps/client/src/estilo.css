@@ -758,11 +758,11 @@ button {
 }
 
 /* A casa pisca quando a habilidade sai e quando volta a ficar pronta. */
-.casa[data-pronta="false"]:not([data-fechada="true"], [data-qual="6"]) {
+.casa[data-pronta="false"]:not([data-fechada="true"], [data-qual="7"]) {
   animation: usada 0.2s steps(3);
 }
 
-.casa[data-pronta="true"]:not([data-qual="0"], [data-qual="6"], [data-qual="7"]) {
+.casa[data-pronta="true"]:not([data-qual="0"], [data-qual="7"], [data-qual="8"]) {
   animation: voltou 0.35s steps(4);
 }
 
@@ -875,9 +875,12 @@ button {
     grid-area: 2 / 1;
   }
   .casa[data-qual="6"] {
-    grid-area: 3 / 2;
+    grid-area: 1 / 1;
   }
   .casa[data-qual="7"] {
+    grid-area: 3 / 2;
+  }
+  .casa[data-qual="8"] {
     grid-area: 3 / 1;
   }
   .vitais {
@@ -974,6 +977,17 @@ button {
   background: #35264f;
   font-size: 18px;
   color: var(--quieto);
+}
+
+.dom p {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 4px;
+}
+
+.dom .fraco {
+  color: #ff9a8a;
 }
 
 .dom strong {

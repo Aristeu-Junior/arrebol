@@ -10,6 +10,7 @@ const COBRE_A_ORELHA: ReadonlySet<string> = new Set(["capuz", "elmo", "elmo-fech
 export function pecasDe(a: Aparencia): string[] {
   const pecas = ["sombra", "corpo"];
   if (a.raca === "orc") pecas.push("cabeca-orc");
+  else if (a.raca === "goblin") pecas.push("cabeca-goblin");
   else if (a.raca === "draconico") pecas.push("cabeca-draconica", "cauda");
   else pecas.push("cabeca-humana");
   if (a.raca === "elfo" && !COBRE_A_ORELHA.has(a.cabeca)) pecas.push("orelhas-de-elfo");

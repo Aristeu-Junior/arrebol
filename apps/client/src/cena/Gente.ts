@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { decodificarAparencia, type NomeDeHabilidade, type Ponto } from "@arrebol/shared";
+import { bencaosDe, decodificarAparencia, type NomeDeHabilidade, type Ponto } from "@arrebol/shared";
 import { desenharBalao, desenharNome } from "../arte/letras.ts";
 import type { ConexaoDoVale, OutroNaTela } from "../rede/vale.ts";
 import { Personagem } from "./Personagem.ts";
@@ -90,11 +90,13 @@ export class Gente {
       if (visto.aparencia !== vizinho.vestida) this.vestir(vizinho, visto.aparencia);
       if (`${visto.nome} ${visto.nivel}` !== vizinho.comoSeChama) this.batizar(vizinho, visto);
       const { x, y, direcao, andando } = visto.pose;
+      const bencaos = bencaosDe(visto.bencaos);
+      vizinho.personagem.petrificado = bencaos.includes("pedra");
       vizinho.personagem.atualizar({ x, y }, direcao, andando, agora, visto.vida > 0);
       if (visto.vida > 0) aoVer({ x, y }, visto);
       vizinho.nome.por({ x, y: y - ALTURA_DO_NOME });
       // Quem caiu e ainda pode voltar fica meio apagado.
-      const alfa = visto.ausente ? 0.45 : 1;
+      const alfa = visto.ausente ? 0.45 : bencaos.includes("sumido") ? 0.4 : 1;
       vizinho.personagem.desenho.setAlpha(alfa);
       vizinho.nome.desenho.setAlpha(lutando ? alfa * 0.25 : alfa);
       cabecas.set(id, { x, y: y - ALTURA_DO_NOME - 13 });

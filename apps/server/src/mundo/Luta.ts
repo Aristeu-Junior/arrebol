@@ -229,6 +229,10 @@ export class Luta {
     return this.agora - heroi.feridoEm < CALMA_MS || [...this.bichos.values()].some((b) => b.alvo === heroi.id);
   }
 
+  private ritmoDe({ numeros, bencaos }: Heroi) {
+    return numeros.ritmo * bencaos.vezes("ritmo");
+  }
+
   private mudarFicha(heroi: Heroi, ficha: Ficha) {
     const antes = heroi.numeros.vida;
     heroi.ficha = ficha;
@@ -236,7 +240,8 @@ export class Luta {
     heroi.passivas = passivasDe(ficha.classe, ficha.caminhos);
     // Vigor novo já vem cheio; o que diminuir não deixa vida sobrando.
     if (heroi.corpo.corpo.vivo) heroi.vida = Math.min(heroi.numeros.vida, heroi.vida + Math.max(0, heroi.numeros.vida - antes));
-    heroi.corpo.corpo = afinar(heroi.corpo.corpo, ficha, heroi.numeros);
+    // Já com as bênçãos: até a próxima batida, o navegador dela continua contando com a rapidez que tinha.
+    heroi.corpo.corpo = { ...afinar(heroi.corpo.corpo, ficha, heroi.numeros), ritmo: this.ritmoDe(heroi) };
   }
 
   private ensinar(heroi: Heroi, bicho: Bicho) {
@@ -324,7 +329,7 @@ export class Luta {
     if (volta > 0) this.curar(heroi, volta);
     if (this.agora >= heroi.escudoAte) heroi.escudo = 0;
     const fator = marcas.passo * bencaos.vezes("passo") * numeros.passo;
-    const ritmo = numeros.ritmo * bencaos.vezes("ritmo");
+    const ritmo = this.ritmoDe(heroi);
     if (corpo.corpo.fator !== fator || corpo.corpo.ritmo !== ritmo) corpo.corpo = { ...corpo.corpo, fator, ritmo };
     if (heroi.vida < numeros.vida && this.agora - heroi.feridoEm > CALMA_MS) {
       heroi.vida = Math.min(numeros.vida, heroi.vida + numeros.vida * DESCANSO_POR_SEGUNDO * segundos);

@@ -1,10 +1,11 @@
 import { type CSSProperties, useState } from "react";
 import {
-  type Aparencia, type Atributo, ATRIBUTOS, type Atributos, atributosDe, type Classe, DONS, experienciaPara, type Ficha as DadosDaFicha, FICHAS, NIVEL_MAXIMO, NOME_DO_ATRIBUTO,
+  type Aparencia, type Atributo, ATRIBUTOS, type Atributos, atributosDe, type Classe, experienciaPara, type Ficha as DadosDaFicha, FICHAS, NIVEL_MAXIMO, NOME_DO_ATRIBUTO,
   type Numeros, numerosDe, PARA_QUE_SERVE, pontosLivres, RACAS, SEM_PONTOS,
 } from "@arrebol/shared";
 import { COR_DA_CLASSE } from "../arte/elementos.ts";
 import { EscolhaDeClasse } from "./EscolhaDeClasse.tsx";
+import { DaRaca } from "./DaRaca.tsx";
 import { Retrato } from "./Retrato.tsx";
 
 const porcento = (n: number) => `${(n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
@@ -44,7 +45,6 @@ export function Ficha({ ficha, aparencia, visitante, aoDistribuir, aoRedistribui
   const { nome, principal } = FICHAS[ficha.classe];
   const falta = experienciaPara(ficha.nivel);
   const mexer = (atributo: Atributo, passo: number) => setRascunho({ de: ficha, pontos: { ...novos, [atributo]: novos[atributo] + passo } });
-  const dom = DONS[ficha.raca];
 
   return (
     <aside className="painel painel-largo ficha" aria-label="Ficha">
@@ -70,9 +70,7 @@ export function Ficha({ ficha, aparencia, visitante, aoDistribuir, aoRedistribui
             <span className="quieto">{ficha.nivel >= NIVEL_MAXIMO ? "Nível máximo por enquanto" : `${ficha.experiencia} de ${falta} de experiência`}</span>
           </div>
         </div>
-        <p className="dom">
-          <strong>{dom.nome}</strong> {dom.descricao}
-        </p>
+        <DaRaca raca={ficha.raca} nivel={ficha.nivel} />
 
         <h3>
           Atributos {livres > 0 && <span className="livres">{livres === 1 ? "1 ponto livre" : `${livres} pontos livres`}</span>}

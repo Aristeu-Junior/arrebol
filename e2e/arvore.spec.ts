@@ -1,34 +1,9 @@
-import { type ChildProcess, spawn } from "node:child_process";
 import { expect, type Page, test } from "@playwright/test";
-import { bloco, chegar, comPersonagem, foto } from "./ajuda.ts";
+import { atePerto, chegar, comPersonagem, foto, servidorAlto } from "./ajuda.ts";
 
-const PORTA = 2598;
-const ENDERECO = `http://localhost:${PORTA}`;
-let servidor: ChildProcess;
-
-test.beforeAll(async () => {
-  servidor = spawn(process.execPath, ["--import", "tsx", "e2e/servidor-alto.ts", String(PORTA)], { stdio: ["ignore", "pipe", "inherit"] });
-  await new Promise<void>((ok, falhou) => {
-    servidor.stdout?.once("data", () => ok());
-    servidor.once("exit", (codigo) => falhou(new Error(`o servidor saiu com ${codigo}`)));
-  });
-});
-test.afterAll(() => void servidor.kill());
+const ENDERECO = servidorAlto(2598);
 
 const painel = (page: Page) => page.getByRole("complementary", { name: "Habilidades" });
-
-/** Anda um eixo por vez até chegar perto do boneco de treino. */
-async function atePerto(page: Page, x: number, y: number) {
-  for (let i = 0; i < 90; i++) {
-    const [bx, by] = await bloco(page);
-    if (Math.abs(bx - x) <= 1 && Math.abs(by - y) <= 1) return;
-    const tecla = Math.abs(bx - x) > 1 ? (bx < x ? "KeyD" : "KeyA") : by < y ? "KeyS" : "KeyW";
-    await page.keyboard.down(tecla);
-    await page.waitForTimeout(110);
-    await page.keyboard.up(tecla);
-  }
-  throw new Error("não chegou");
-}
 
 test("dois Caçadores de caminhos diferentes, da escolha à luta", async ({ browser }) => {
   test.setTimeout(120_000);

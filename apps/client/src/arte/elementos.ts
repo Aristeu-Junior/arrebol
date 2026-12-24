@@ -13,6 +13,7 @@ export const emTexto = (cor: number) => `#${cor.toString(16).padStart(6, "0")}`;
 export const COR_DA_BENCAO: Readonly<Record<NomeDeBencao, number>> = {
   muralha: 0x8fb4ff, coragem: 0xffb347, veneno: 0x9be86a, sede: 0xff5a6e, olho: 0xffe45e, marcha: 0x7fe0d0, balada: 0xf59ae0, furia: 0xff4a2e,
   abrigo: 0x8fb4ff, juramento: 0xffa05a, oculto: 0x9a7ae0, aurora: 0x8ff0c8,
+  sumido: 0xa9c8ff, pedra: 0xb9b4a6,
 };
 /** Cor de cada classe nos menus e no mapa. */
 export const COR_DA_CLASSE: Readonly<Record<Classe, string>> = {

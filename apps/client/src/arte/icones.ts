@@ -336,6 +336,44 @@ const DESENHOS: Readonly<Record<NomeDeIcone, (p: Pincel) => void>> = {
     p.disco(12.4, 7, 1.5, CONTORNO);
     p.disco(10, 11.6, 2, CONTORNO);
   },
+  // ---- Das raças
+  "segundo-folego"(p) {
+    for (const [y, w] of [[5, 12], [10, 15], [15, 9]] as const) {
+      p.traco([[2, y], [w, y]], 1.1, 1.1, "#7fe0d0");
+      arco(p, w, y - 2, 2.2, -90, 90, "#dffff8", 1);
+    }
+  },
+  "passo-leve"(p) {
+    for (const [x, cor] of [[4, "#4a5a8a"], [8, "#7f98d0"], [13, "#dfeaff"]] as const) {
+      p.disco(x, 5, 2.4, cor);
+      p.poligono([[x - 2, 8], [x + 2, 8], [x + 4, 18], [x - 4, 18]], cor);
+    }
+  },
+  "pele-de-pedra"(p) {
+    p.poligono([[4, 4], [12, 1], [18, 6], [17, 15], [9, 19], [2, 13]], "#8f8a7e");
+    p.poligono([[5, 5], [12, 2], [13, 8], [6, 10]], "#c9c4b6");
+    p.traco([[13, 8], [10, 13], [12, 18]], 0.8, 0.8, "#4a463e");
+    p.traco([[6, 10], [10, 13]], 0.8, 0.8, "#4a463e");
+  },
+  urro(p) {
+    p.poligono([[1, 6], [8, 3], [10, 9], [8, 16], [1, 13]], "#4f9a4a");
+    p.poligono([[5, 7], [10, 6], [9, 13], [5, 12]], CONTORNO);
+    p.ret(7, 6, 1, 3, "#fffbe0");
+    p.ret(7, 11, 1, 2, "#fffbe0");
+    for (const [r, cor] of [[6, "#ffb347"], [10, "#ff7a4a"]] as const) arco(p, 9, 10, r, -45, 45, cor, 1.2);
+  },
+  "sopro-de-fogo"(p) {
+    p.poligono([[1, 10], [18, 1], [19, 10], [18, 19]], "#d23a1e");
+    p.poligono([[2, 10], [15, 4], [16, 10], [15, 16]], "#ff8a3c");
+    p.poligono([[3, 10], [11, 7], [12, 10], [11, 13]], "#fff3a8");
+  },
+  bomba(p) {
+    p.disco(9, 12, 6.6, "#2e2a40");
+    p.disco(7, 10, 1.8, "#8d93ab");
+    p.ret(11, 4, 4, 3, "#5a5470");
+    p.traco([[13, 4], [15, 2], [17, 3]], 0.7, 0.7, MADEIRA);
+    p.disco(18, 3, 1.7, "#ffe45e");
+  },
   // Talento que não mexe em habilidade nenhuma: só deixa a pessoa mais forte.
   talento(p) {
     p.poligono([[10, 1], [12.5, 7.5], [19, 10], [12.5, 12.5], [10, 19], [7.5, 12.5], [1, 10], [7.5, 7.5]], "#ffd84a");

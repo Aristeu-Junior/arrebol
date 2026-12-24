@@ -1,3 +1,4 @@
+import { type ChildProcess, spawn } from "node:child_process";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 export const SENHA = "um dragão na ponte";
@@ -19,13 +20,13 @@ export async function aparelhoNovo(browser: Browser, endereco = "") {
 }
 
 /** Conta e personagem prontos, criados direto pelas rotas para o teste não perder tempo com formulários. */
-export async function comPersonagem(browser: Browser, primeiroNome: string, endereco = "", classe = "guardiao") {
+export async function comPersonagem(browser: Browser, primeiroNome: string, endereco = "", classe = "guardiao", raca = "humano") {
   const aparelho = await aparelhoNovo(browser, endereco);
   const usuario = `${primeiroNome.toLowerCase()}.${letras(8)}`;
   const nome = `${primeiroNome} ${letras(6)}`;
   const { request } = aparelho.contexto;
   expect((await request.post("/api/conta/criar", { data: { usuario, senha: SENHA } })).ok()).toBe(true);
-  expect((await request.post("/api/personagens", { data: { nome, aparencia: {}, classe } })).ok()).toBe(true);
+  expect((await request.post("/api/personagens", { data: { nome, aparencia: { raca }, classe } })).ok()).toBe(true);
   await aparelho.page.goto("/");
   return { ...aparelho, usuario, nome };
 }
@@ -50,4 +51,31 @@ export async function visitar(page: Page, classe = "Guardião") {
 export async function noMenu(page: Page, opcao: string) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("group", { name: "Menu" }).getByRole("button", { name: opcao }).click();
+}
+
+/** Anda um eixo por vez até chegar perto do boneco de treino. */
+export async function atePerto(page: Page, x: number, y: number) {
+  for (let i = 0; i < 90; i++) {
+    const [bx, by] = await bloco(page);
+    if (Math.abs(bx - x) <= 1 && Math.abs(by - y) <= 1) return;
+    const tecla = Math.abs(bx - x) > 1 ? (bx < x ? "KeyD" : "KeyA") : by < y ? "KeyS" : "KeyW";
+    await page.keyboard.down(tecla);
+    await page.waitForTimeout(110);
+    await page.keyboard.up(tecla);
+  }
+  throw new Error("não chegou");
+}
+
+/** Liga, enquanto durarem os testes do arquivo, um servidor em que todo personagem nasce no nível 10. */
+export function servidorAlto(porta: number): string {
+  let servidor: ChildProcess;
+  test.beforeAll(async () => {
+    servidor = spawn(process.execPath, ["--import", "tsx", "e2e/servidor-alto.ts", String(porta)], { stdio: ["ignore", "pipe", "inherit"] });
+    await new Promise<void>((ok, falhou) => {
+      servidor.stdout?.once("data", () => ok());
+      servidor.once("exit", (codigo) => falhou(new Error(`o servidor saiu com ${codigo}`)));
+    });
+  });
+  test.afterAll(() => void servidor.kill());
+  return `http://localhost:${porta}`;
 }

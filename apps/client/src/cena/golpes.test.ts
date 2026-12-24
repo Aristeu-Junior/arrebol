@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARVORES, CLASSES, FICHAS, habilidade, type NomeDeHabilidade } from "@arrebol/shared";
+import { ARVORES, CLASSES, FICHAS, habilidade, RACA, type NomeDeHabilidade } from "@arrebol/shared";
 import { temSom } from "../arte/som.ts";
 import { caiDoCeu, type Camadas, desenharCampo, desenharQueda, desenharTiro, gestoDe, impactoDaQueda } from "./golpes.ts";
 
@@ -10,7 +10,8 @@ function papel() {
   return { feito, camadas: { chao: g, ar: g } as Camadas };
 }
 const daArvore = CLASSES.flatMap((c) => ARVORES[c].flatMap(({ talentos }) => talentos.flatMap((t) => t.abre ?? [])));
-const todas = [...new Set([...CLASSES.flatMap((c) => FICHAS[c].kit), ...daArvore])] as NomeDeHabilidade[];
+const dasRacas = Object.values(RACA).map(({ ativa }) => ativa);
+const todas = [...new Set([...CLASSES.flatMap((c) => FICHAS[c].kit), ...daArvore, ...dasRacas])] as NomeDeHabilidade[];
 const doTipo = (tipo: string) => todas.filter((nome) => habilidade(nome).alcance.tipo === tipo);
 const cena = { aqui: { x: 100, y: 100 }, de: { x: 60, y: 100 }, mira: { x: 50, y: 0 }, segue: () => ({ x: 100, y: 100 }), vez: 0 };
 
@@ -32,7 +33,7 @@ describe("golpes", () => {
       expect(vistos.get(desenho), nome).toBeUndefined();
       vistos.set(desenho, nome);
     }
-    expect(vistos.size).toBe(54);
+    expect(vistos.size).toBe(60);
   });
 
   it("o golpe comum muda de cor conforme o caminho", () => {
@@ -64,8 +65,8 @@ describe("golpes", () => {
     expect(new Set(campos).size).toBe(5);
   });
 
-  it("as habilidades da árvore têm som próprio", () => {
-    expect(daArvore.filter((nome) => !temSom(nome))).toEqual([]);
+  it("as habilidades da árvore e das raças têm som próprio", () => {
+    expect([...daArvore, ...dasRacas].filter((nome) => !temSom(nome))).toEqual([]);
   });
 
   it("nenhum desenho pede um número quebrado ou infinito, do começo ao fim", () => {

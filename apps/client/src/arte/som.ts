@@ -90,6 +90,14 @@ const SONS = {
   "passo-de-danca": [{ chiado: "bandpass", de: 800, para: 2800, dura: 0.2, volume: 0.45 }, { onda: "triangle", de: 784, para: 784, dura: 0.08, volume: 0.22 }, { onda: "triangle", de: 988, para: 988, dura: 0.12, volume: 0.22, espera: 0.09 }],
   hino: [{ onda: "triangle", de: 392, para: 392, dura: 0.5, volume: 0.2 }, { onda: "triangle", de: 494, para: 494, dura: 0.5, volume: 0.18, espera: 0.1 }, { onda: "triangle", de: 587, para: 587, dura: 0.6, volume: 0.18, espera: 0.2 }, { onda: "sine", de: 784, para: 784, dura: 0.6, volume: 0.12, espera: 0.3 }],
   lamento: [{ onda: "sine", de: 740, para: 330, dura: 0.7, volume: 0.24 }, { onda: "sine", de: 700, para: 311, dura: 0.7, volume: 0.2 }, { chiado: "bandpass", de: 900, para: 400, dura: 0.6, volume: 0.25 }],
+
+  // Das raças.
+  "segundo-folego": [{ chiado: "bandpass", de: 400, para: 1500, dura: 0.4, volume: 0.6 }, { onda: "sine", de: 330, para: 660, dura: 0.35, volume: 0.2, espera: 0.08 }],
+  "passo-leve": [{ chiado: "highpass", de: 2200, para: 6400, dura: 0.35, volume: 0.28 }, { onda: "sine", de: 990, para: 1480, dura: 0.3, volume: 0.1 }],
+  "pele-de-pedra": [{ chiado: "lowpass", de: 1100, para: 220, dura: 0.2, volume: 0.9 }, { onda: "sine", de: 140, para: 90, dura: 0.24, volume: 0.6 }, { chiado: "bandpass", de: 2400, para: 900, dura: 0.08, volume: 0.4, espera: 0.12 }],
+  urro: [{ onda: "sawtooth", de: 150, para: 70, dura: 0.7, volume: 0.3 }, { onda: "sawtooth", de: 158, para: 82, dura: 0.66, volume: 0.24 }, { chiado: "bandpass", de: 700, para: 260, dura: 0.6, volume: 0.6 }],
+  "sopro-de-fogo": [{ chiado: "lowpass", de: 700, para: 2200, dura: 0.5, volume: 0.9 }, { chiado: "bandpass", de: 1800, para: 600, dura: 0.5, volume: 0.4, espera: 0.06 }],
+  bomba: [{ chiado: "highpass", de: 4200, para: 6000, dura: 0.4, volume: 0.16 }, { onda: "square", de: 520, para: 900, dura: 0.08, volume: 0.08 }],
 } as const satisfies Record<string, readonly (Onda | Chiado)[]>;
 
 export type NomeDeSom = keyof typeof SONS;

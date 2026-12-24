@@ -1,4 +1,4 @@
-import type { Aparencia } from "@arrebol/shared";
+import type { Aparencia, Raca } from "@arrebol/shared";
 import { corDoMaterial, type Material, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
 import fichas from "./gerado/gente.json";
 import paletas from "./gerado/paletas.json";
@@ -9,8 +9,8 @@ const enderecos = import.meta.glob<string>("./gerado/gente/*.png", { query: "?ur
 export const COLUNAS = 11;
 export const LINHAS = 4;
 const CORPO = 64;
-/** Fileiras tiradas das pernas e do tronco para encurtar o anão, contadas a partir do topo do quadro. */
-const CORTES_DO_ANAO = [57, 54, 51, 45, 42];
+/** Fileiras tiradas das pernas e do tronco das raças baixas, contadas a partir do topo do quadro. */
+const CORTES: Partial<Record<Raca, readonly number[]>> = { anao: [57, 54, 51, 45, 42], goblin: [57, 55, 53, 51, 49, 46, 44, 42, 40] };
 
 /** Movimentos de luta. Cada um é uma folha à parte, montada só quando alguém precisa. */
 export const GOLPES = {
@@ -86,11 +86,11 @@ function pintar(ctx: CanvasRenderingContext2D, camada: Camada, aparencia: Aparen
   ctx.putImageData(dados, 0, 0);
 }
 
-/** O anão é o mesmo corpo com algumas fileiras a menos; assim toda roupa já serve nele. */
-function encurtar(original: HTMLCanvasElement, celula: number, linhas: number): HTMLCanvasElement {
+/** Anão e goblin são o mesmo corpo com algumas fileiras a menos; assim toda roupa já serve neles. */
+function encurtar(original: HTMLCanvasElement, fileiras: readonly number[], celula: number, linhas: number): HTMLCanvasElement {
   const { canvas, ctx } = folha(original.width, original.height);
   const margem = (celula - CORPO) / 2;
-  const cortes = CORTES_DO_ANAO.map((y) => y + margem);
+  const cortes = fileiras.map((y) => y + margem);
   for (let linha = 0; linha < linhas; linha++) {
     let destino = celula - 1;
     for (let y = celula - 1; y >= 0; y--) {
@@ -141,6 +141,7 @@ export async function montarBoneco(aparencia: Aparencia, movimento: Movimento = 
       }
     }
   });
-  const canvas = aparencia.raca === "anao" ? encurtar(final.canvas, celula, linhas) : final.canvas;
+  const fileiras = CORTES[aparencia.raca];
+  const canvas = fileiras ? encurtar(final.canvas, fileiras, celula, linhas) : final.canvas;
   return { chave: chaveDe(aparencia, movimento), canvas, celula, quadros, linhas };
 }

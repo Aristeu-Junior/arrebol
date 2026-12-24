@@ -653,6 +653,21 @@ describe("raças na luta", () => {
 });
 
 describe("níveis e atributos na luta", () => {
+  it("subir de nível ou aprender no meio de uma bênção não tira a rapidez dela nem por um instante", () => {
+    const arena = new Arena([]);
+    const ana = arena.jogador("ana", perto, "bardo", 0, "orc", 5);
+    ana.heroi.bencaos.por("marcha", arena.agora);
+    arena.passar(0.1);
+    const antes = ana.corpo.corpo.ritmo;
+    expect(antes).toBeGreaterThan(ana.heroi.numeros.ritmo);
+    // O segundo caminho do Bardo não mexe na rapidez.
+    arena.luta.aprender("ana", 1);
+    expect(ana.corpo.corpo.ritmo).toBe(antes);
+    arena.luta.premiar(ana.heroi, experienciaPara(5), perto);
+    expect(ana.heroi.ficha.nivel).toBe(6);
+    expect(ana.corpo.corpo.ritmo).toBe(antes);
+  });
+
   it("vencer ensina, subir de nível cura tudo e abre pontos", () => {
     const arena = new Arena([{ tipo: "javali", x: 1035, y: 1000 }]);
     const ana = arena.jogador("ana", perto);

@@ -1,4 +1,4 @@
-import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, sortearAparencia, talentosLivres } from "@arrebol/shared";
+import { acharCaminho, alcanceDaClasse, ATRIBUTOS, BLOCO, type Classe, CLASSES, covisDoPousoAlto, dentro, ESQUIVA, type Evento, type Ponto, pontosLivres, podeAgir, RACIAL, sortearAparencia, talentosLivres } from "@arrebol/shared";
 import { ConexaoDoVale } from "../../client/src/rede/vale.ts";
 
 const FALAS = [
@@ -108,7 +108,7 @@ export class Robo {
     if (!alvo) return;
     if (menor <= alcanceDaClasse(this.classe)) {
       this.caminho = [];
-      const pronta = [1, 2, 3, 4, 5].find((i) => i < eu.corpo.abertos && (eu.corpo.recargas[i] ?? 0) === 0);
+      const pronta = [RACIAL, 1, 2, 3, 4, 5].find((i) => podeAgir(eu.corpo, i));
       this.vale.agir(pronta !== undefined && Math.random() < 0.06 ? pronta : 0, alvo);
     } else if (this.caminho.length < 2) this.caminho = acharCaminho(this.vale.mapa, aqui, alvo) ?? [];
   }

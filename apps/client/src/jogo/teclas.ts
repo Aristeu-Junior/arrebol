@@ -1,4 +1,4 @@
-import { ESQUIVA, PULO } from "@arrebol/shared";
+import { ESQUIVA, PULO, RACIAL } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 /**
@@ -16,6 +16,7 @@ export const ACOES = {
   h3: { nome: "Habilidade 3", padrao: ["Digit3", "KeyR"] },
   h4: { nome: "Habilidade 4", padrao: ["Digit4", "KeyT"] },
   h5: { nome: "Habilidade 5", padrao: ["Digit5", "KeyG"] },
+  raca: { nome: "Habilidade da raça", padrao: ["KeyF", ""] },
   esquiva: { nome: "Esquivar", padrao: ["ShiftLeft", "KeyV"] },
   pulo: { nome: "Pular", padrao: ["Space", ""] },
   alvo: { nome: "Trocar de alvo", padrao: ["Tab", ""] },
@@ -29,7 +30,7 @@ export type Teclas = Record<AcaoDeTecla, readonly [string, string]>;
 export const LISTA_DE_ACOES = Object.keys(ACOES) as AcaoDeTecla[];
 
 /** Número da ação de luta ligada a cada tecla. */
-export const LUTA_DA_ACAO: Partial<Record<AcaoDeTecla, number>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, esquiva: ESQUIVA, pulo: PULO };
+export const LUTA_DA_ACAO: Partial<Record<AcaoDeTecla, number>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, raca: RACIAL, esquiva: ESQUIVA, pulo: PULO };
 
 const CHAVE = "arrebol.teclas";
 export const PADRAO = Object.fromEntries(LISTA_DE_ACOES.map((a) => [a, ACOES[a].padrao])) as Teclas;
@@ -45,13 +46,15 @@ export function recusaDaTecla(codigo: string): string | null {
 
 export function limparTeclas(bruto: unknown): Teclas {
   const dado = (typeof bruto === "object" && bruto !== null ? bruto : {}) as Record<string, unknown>;
-  return Object.fromEntries(
-    LISTA_DE_ACOES.map((acao) => {
-      const par = dado[acao];
-      const serve = Array.isArray(par) && par.length === 2 && par.every((c) => typeof c === "string" && c.length < 24 && (c === "" || !recusaDaTecla(c)));
-      return [acao, serve ? [par[0], par[1]] : PADRAO[acao]];
-    }),
-  ) as Teclas;
+  const lida = (acao: AcaoDeTecla): readonly [string, string] | null => {
+    const par = dado[acao];
+    const serve = Array.isArray(par) && par.length === 2 && par.every((c) => typeof c === "string" && c.length < 24 && (c === "" || !recusaDaTecla(c)));
+    return serve ? [par[0], par[1]] : null;
+  };
+  const escolhidas = new Set(LISTA_DE_ACOES.flatMap((acao) => lida(acao) ?? []));
+  // Uma ação nova no jogo não toma a tecla que a pessoa já tinha dado a outra.
+  const deFabrica = (acao: AcaoDeTecla) => PADRAO[acao].map((c) => (escolhidas.has(c) ? "" : c));
+  return Object.fromEntries(LISTA_DE_ACOES.map((acao) => [acao, lida(acao) ?? deFabrica(acao)])) as unknown as Teclas;
 }
 
 function lerGuardadas(): Teclas {

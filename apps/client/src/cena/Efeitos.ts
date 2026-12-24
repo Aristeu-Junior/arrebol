@@ -389,6 +389,17 @@ export class Efeitos {
           this.chao.fillStyle(cor, 0.95).fillRect(Math.round(x + Math.cos(a) * 20) - 1, Math.round(y + Math.sin(a) * 9) - 1, 2, 2);
         }
       });
+      if (ativas.includes("pedra")) {
+        // Lascas rodando em volta: enquanto estão ali, o próximo golpe não entra.
+        for (let k = 0; k < 6; k++) {
+          const a = giro * 1.6 + (k / 6) * Math.PI * 2;
+          const [px, py] = [Math.round(x + Math.cos(a) * 24), Math.round(y - 22 + Math.sin(a) * 10 + (k % 3) * 9 - 9)];
+          const g = Math.sin(a) < 0 ? this.chao : this.brilho;
+          g.fillStyle(0x4a463e, 1).fillRect(px - 5, py - 4, 10, 9);
+          g.fillStyle(0x9a9588, 1).fillRect(px - 4, py - 3, 8, 7);
+          g.fillStyle(0xd6d1c4, 1).fillRect(px - 4, py - 3, 8, 2);
+        }
+      }
       if (escudo > 0) {
         const alfa = 0.35 + 0.4 * Math.min(1, escudo * 2.5);
         this.brilho.lineStyle(1, 0xbfe6ff, alfa).strokeEllipse(x, y - 20, 38, 54);

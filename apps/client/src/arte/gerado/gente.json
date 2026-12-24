@@ -215,6 +215,62 @@
    }
   ]
  },
+ "cabeca-goblin": {
+  "m": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-goblin-100.png",
+    "celula": 64,
+    "material": "pele",
+    "base": "green",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-goblin-100.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-goblin-100.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-goblin-100.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-goblin-100.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 100,
+    "arquivo": "cabeca-goblin-100.png",
+    "celula": 64,
+    "material": "pele",
+    "base": "green",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-goblin-100.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-goblin-100.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-goblin-100.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-goblin-100.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
  "cabeca-draconica": {
   "m": [
    {
