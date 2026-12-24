@@ -1,4 +1,4 @@
-import { type Aparencia, type Classe, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
+import { type Aparencia, type Bolsa, bolsaNova, type Classe, emAndamento, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 const CHAVE = "arrebol.aparencia";
@@ -22,7 +22,7 @@ export interface LinhaDaConversa {
   minha: boolean;
 }
 
-export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "mapa" | "teclas" | "ajustes";
+export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "mapa" | "teclas" | "ajustes" | "mochila";
 
 export interface EstadoDoJogo {
   tela: "titulo" | "carregando" | "mundo";
@@ -40,6 +40,14 @@ export interface EstadoDoJogo {
   voltando: boolean;
   /** Classe, nível, experiência e atributos, como o servidor os conhece. */
   ficha: Ficha;
+  /** Ouro, coisas e objetivos, como o servidor os conhece. */
+  bolsa: Bolsa;
+  /** O objetivo que a tela aponta. */
+  escolhido: NomeDeObjetivo | null;
+  /** Morador ao alcance da voz. */
+  perto: NomeDeMorador | null;
+  /** Morador com quem se conversa agora. */
+  prosa: NomeDeMorador | null;
   painel: Painel;
   /** Nome do lugar em que o personagem está, ou null fora de qualquer lugar com nome. */
   lugar: string | null;
@@ -59,6 +67,10 @@ export const jogo = criarLoja<EstadoDoJogo>({
   conversa: [],
   pessoas: 1,
   voltando: false,
+  bolsa: bolsaNova(),
+  escolhido: null,
+  perto: null,
+  prosa: null,
   painel: "nenhum",
   lugar: null,
   bloco: { x: 0, y: 0 },
@@ -99,6 +111,13 @@ export function classeDeVisitante(): Classe | null {
 
 /** Como o personagem aparece de verdade: a arma é a da classe. */
 export const comoAparece = ({ aparencia, ficha }: Pick<EstadoDoJogo, "aparencia" | "ficha">) => vestirClasse(aparencia, ficha.classe);
+
+/** O que a pessoa escolheu seguir, ou o primeiro da lista. */
+export const seguindo = ({ bolsa, escolhido }: Pick<EstadoDoJogo, "bolsa" | "escolhido">): NomeDeObjetivo | null =>
+  escolhido && bolsa.ativos[escolhido] !== undefined ? escolhido : (emAndamento(bolsa)[0] ?? null);
+
+/** O que se come ao apertar a tecla: pão primeiro, porque a maçã é cara. */
+export const comidaDe = (bolsa: Bolsa): NomeDeItem | null => (["pao", "maca"] as const).find((c) => (bolsa.itens[c] ?? 0) > 0) ?? null;
 
 let numero = 0;
 export function anotarNaConversa(linha: Pick<Fala, "texto"> & { nome: string | null; minha?: boolean }) {

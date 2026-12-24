@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
@@ -7,7 +7,7 @@ import enderecoDoCenario from "../arte/gerado/cenario.png?url";
 import { carregarLetras } from "../arte/letras.ts";
 import { Pincel } from "../arte/pincel.ts";
 import { sons } from "../arte/som.ts";
-import { comoAparece, jogo } from "../jogo/estado.ts";
+import { comoAparece, jogo, seguindo } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Bichos, elementosDe } from "./Bichos.ts";
@@ -15,6 +15,7 @@ import { Controles } from "./Controles.ts";
 import { type Abencoado, Efeitos } from "./Efeitos.ts";
 import { Ambiente } from "./Ambiente.ts";
 import { ajustes } from "../jogo/ajustes.ts";
+import { Moradores } from "./Moradores.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
@@ -28,6 +29,10 @@ export class Mundo extends Phaser.Scene {
   private vale!: ConexaoDoVale;
   private mapa!: Mapa;
   private gente: Gente | null = null;
+  private moradores: Moradores | null = null;
+  /** Morador em que a pessoa clicou e ainda não alcançou. */
+  private procurado: NomeDeMorador | null = null;
+  private procuradoEm = 0;
   private bichos!: Bichos;
   private efeitos!: Efeitos;
   private levantaEm: number | null = null;
@@ -61,6 +66,8 @@ export class Mundo extends Phaser.Scene {
     this.mapa = vale.mapa;
     this.posicao = vale.eu?.naTela() ?? this.mapa.nascer;
     this.gente = null;
+    this.moradores = null;
+    this.procurado = null;
     this.levantaEm = null;
     this.ultimoAlvo = null;
     this.luzes = [];
@@ -97,6 +104,11 @@ export class Mundo extends Phaser.Scene {
       onde: (id: string) => this.bichos.onde(id),
       alcance: () => alcanceDaClasse(this.vale.minha.classe),
       agir: (qual: number, mira: Ponto) => this.vale.agir(qual, mira),
+      moradorEm: (ponto: Ponto) => {
+        this.procurado = this.moradores?.em(ponto) ?? null;
+        this.procuradoEm = performance.now();
+        return this.procurado && morador(this.procurado).onde;
+      },
     };
     this.controles = new Controles(this, this.mapa, arena, (p) => this.mostrarMarca(p));
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => sons.acordar());
@@ -131,7 +143,9 @@ export class Mundo extends Phaser.Scene {
     });
     // Sem as letras certas os nomes sairiam em outra fonte, então os outros esperam por elas.
     void carregarLetras().then(() => {
-      if (heroi === this.heroi && heroi.desenho.scene) this.gente = new Gente(this, this.vale);
+      if (heroi !== this.heroi || !heroi.desenho.scene) return;
+      this.gente = new Gente(this, this.vale);
+      this.moradores = new Moradores(this);
     });
     this.pararDeOuvir = jogo.ouvir(() => {
       const nova = comoAparece(jogo.ler());
@@ -142,6 +156,7 @@ export class Mundo extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pararDeOuvir?.();
       this.gente?.destruir();
+      this.moradores?.destruir();
       this.game.events.off("agir", pedir);
       this.controles.destruir();
       this.vale.aoAgir = () => undefined;
@@ -190,6 +205,7 @@ export class Mundo extends Phaser.Scene {
       if (bencaos || escudo) comHalo.push({ onde: { x, y }, bencaos, escudo: escudo / vidaMaxima });
     });
     this.efeitos.halos(comHalo, agora);
+    this.conversar(lutando, agora);
     this.mostrarLuta(agora, alvo, lutando);
     // Inimigo escondido numa árvore não pode bater em ninguém às cegas.
     const importam = [alvo, ...ameacas.keys()].flatMap((id) => (id && this.bichos.onde(id)) || []);
@@ -203,11 +219,34 @@ export class Mundo extends Phaser.Scene {
       lugar: zonaEm(this.mapa, this.posicao.x, this.posicao.y)?.nome ?? null,
       pessoas: Math.max(1, this.vale.pessoas),
       ficha: this.vale.ficha,
+      bolsa: this.vale.bolsa,
       ...(andou && !jogo.ler().jaAndou ? { jaAndou: true } : {}),
     });
     const bloco = { x: Math.floor(this.posicao.x / BLOCO), y: Math.floor(this.posicao.y / BLOCO) };
     const atual = jogo.ler().bloco;
     if (bloco.x !== atual.x || bloco.y !== atual.y) jogo.mudar({ bloco });
+  }
+
+  /** Moradores: quem está perto, quem a pessoa procurava e o fim da prosa quando ela se afasta. */
+  private conversar(lutando: boolean, agora: number) {
+    if (!this.moradores) return;
+    const estado = jogo.ler();
+    this.moradores.atualizar(this.posicao, this.vale.bolsa, this.vale.minha.nivel, seguindo(estado), lutando, agora);
+    const vivo = this.vale.eu?.corpo.vivo ?? false;
+    const perto = vivo ? this.moradores.perto(this.posicao) : null;
+    if (this.procurado && !this.vale.eu?.andando && agora - this.procuradoEm > 250) {
+      // Parou de andar: ou chegou, ou desistiu no caminho.
+      if (this.procurado === perto || (vivo && this.aoAlcance(this.procurado))) jogo.mudar({ prosa: this.procurado, painel: "nenhum" });
+      this.procurado = null;
+    }
+    const { prosa } = estado;
+    const afastou = prosa !== null && (!vivo || !this.aoAlcance(prosa));
+    if (perto !== estado.perto || afastou) jogo.mudar({ perto, ...(afastou ? { prosa: null } : {}) });
+  }
+
+  private aoAlcance(quem: NomeDeMorador) {
+    const { x, y } = morador(quem).onde;
+    return Math.hypot(x - this.posicao.x, y - this.posicao.y) <= ALCANCE_DA_PROSA;
   }
 
   private acontecer(evento: Evento) {

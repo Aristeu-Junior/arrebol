@@ -1,5 +1,16 @@
 import type { Conexao } from "../rede/portal.ts";
 
+const LADOS = ["a leste", "a sudeste", "ao sul", "a sudoeste", "a oeste", "a noroeste", "ao norte", "a nordeste"] as const;
+
+/** Para que lado e a quantos passos fica um lugar, em blocos do mapa. */
+export function emPalavras(de: { x: number; y: number }, ate: { x: number; y: number }, nome: string): string {
+  const [dx, dy] = [ate.x - de.x - 0.5, ate.y - de.y - 0.5];
+  const passos = Math.round(Math.hypot(dx, dy));
+  if (passos < 4) return `${nome}, bem aqui`;
+  const lado = LADOS[(Math.round((Math.atan2(dy, dx) / (Math.PI * 2)) * 8) + 8) % 8];
+  return `${nome}, a ${passos} passos, ${lado}`;
+}
+
 export interface TextoDaConexao {
   titulo: string;
   detalhe: string;

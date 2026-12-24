@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
-  type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
+  type Bolsa, bolsaNova, lerBolsa, type NomeDeItem, type Pedido, type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
   type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
   ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type NomeDeHabilidade, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
@@ -86,6 +86,8 @@ export class ConexaoDoVale {
   minha: Situacao = { classe: "guardiao", nivel: 1, vida: 100, vidaMaxima: 100, escudo: 0, marcas: 0, bencaos: 0, caminho: 0 };
   ficha: Ficha = fichaNova("guardiao", "humano");
   private fichaLida = "";
+  bolsa: Bolsa = bolsaNova();
+  private bolsaLida = "";
   pessoas = 0;
   aoAgir: (acerto: Acerto) => void = () => undefined;
   aoAcontecer: (eventos: readonly Evento[]) => void = () => undefined;
@@ -119,6 +121,7 @@ export class ConexaoDoVale {
     this.aparencia = ingresso.tipo === "visitante" ? codificarAparencia(ingresso.aparencia) : "";
     this.roupaPorAvisar = false;
     this.fichaLida = "";
+    this.bolsaLida = "";
     this.mudar("entrando");
     try {
       const sala = await this.pedirLugar();
@@ -225,6 +228,14 @@ export class ConexaoDoVale {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Barra, barra);
   }
 
+  tratar(pedido: Pedido) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Tratar, pedido);
+  }
+
+  usar(qual: NomeDeItem) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Usar, qual);
+  }
+
   trocarClasse(classe: Classe) {
     if (this.situacao !== "dentro" || this.ingresso?.tipo !== "visitante") return;
     this.sala?.send(Mensagem.TrocarClasse, classe);
@@ -326,6 +337,10 @@ export class ConexaoDoVale {
           this.fichaLida = lida;
           this.ficha = lerFicha(jogador.ficha, this.minha.classe, decodificarAparencia(jogador.aparencia).raca, jogador.nivel);
           this.vestido = jogador.aparencia;
+        }
+        if (jogador.bolsa !== undefined && jogador.bolsa !== this.bolsaLida) {
+          this.bolsaLida = jogador.bolsa;
+          this.bolsa = lerBolsa(jogador.bolsa);
         }
         this.eu?.confirmar(jogador.ultimo ?? 0, meuCorpo(jogador));
         return;

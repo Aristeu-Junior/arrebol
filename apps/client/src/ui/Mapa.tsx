@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useRef } from "react";
-import { BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
+import { type Bolsa, destinoDe, disponiveis, entregaveis, morador, type NomeDeObjetivo, NOMES_DE_MORADOR, BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
 
 /** Pixels de mapa por bloco. */
 const ESCALA = 5;
@@ -67,18 +67,48 @@ function desenharVale(): HTMLCanvasElement {
   return tela;
 }
 
-export function Mapa({ bloco, lugar, aoFechar }: { bloco: Ponto; lugar: string | null; aoFechar: () => void }) {
+const COR_DO_MORADOR = { calmo: "#9fe8c8", pede: "#ffd24a" } as const;
+
+export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
+  bolsa: Bolsa;
+  nivel: number;
+  seguindo: NomeDeObjetivo | null;
+  bloco: Ponto;
+  lugar: string | null;
+  aoFechar: () => void;
+}) {
   const tela = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = tela.current?.getContext("2d");
     if (!ctx) return;
     const [x, y] = [(bloco.x + 0.5) * ESCALA, (bloco.y + 0.5) * ESCALA];
     ctx.drawImage(desenharVale(), 0, 0);
+    const marcar = ({ x: mx, y: my }: Ponto, raio: number, cor: string) => {
+      const [px, py] = [Math.round((mx / BLOCO) * ESCALA), Math.round((my / BLOCO) * ESCALA)];
+      ctx.fillStyle = "#17112b";
+      ctx.fillRect(px - raio - 2, py - raio - 2, raio * 2 + 4, raio * 2 + 4);
+      ctx.fillStyle = cor;
+      ctx.fillRect(px - raio, py - raio, raio * 2, raio * 2);
+    };
+    for (const quem of NOMES_DE_MORADOR) {
+      const chama = entregaveis(bolsa, quem).length + disponiveis(bolsa, nivel, quem).length > 0;
+      marcar(morador(quem).onde, chama ? 3 : 2, chama ? COR_DO_MORADOR.pede : COR_DO_MORADOR.calmo);
+    }
+    if (seguindo) {
+      // Um alvo em volta do lugar do objetivo.
+      const { onde } = destinoDe(bolsa, seguindo);
+      const [px, py] = [Math.round((onde.x / BLOCO) * ESCALA), Math.round((onde.y / BLOCO) * ESCALA)];
+      for (const [raio, grosso, cor] of [[13, 5, "#17112b"], [12, 3, COR_DO_MORADOR.pede]] as const) {
+        ctx.strokeStyle = cor;
+        ctx.lineWidth = grosso;
+        ctx.strokeRect(px - raio, py - raio, raio * 2, raio * 2);
+      }
+    }
     for (const [raio, cor] of [[6, "#17112b"], [4.5, "#ffffff"], [3, "#4fd06a"]] as const) {
       ctx.fillStyle = cor;
       ctx.fillRect(Math.round(x - raio), Math.round(y - raio), Math.round(raio * 2), Math.round(raio * 2));
     }
-  }, [bloco]);
+  }, [bloco, bolsa, nivel, seguindo]);
   const [largura, altura] = [mapa.largura * BLOCO, mapa.altura * BLOCO];
   return (
     <aside className="painel mapa" aria-label="Mapa">
@@ -99,6 +129,8 @@ export function Mapa({ bloco, lugar, aoFechar }: { bloco: Ponto; lugar: string |
         </div>
         <ul className="legenda">
           <li data-cor="eu">Você</li>
+          <li style={{ "--cor": COR_DO_MORADOR.calmo } as CSSProperties}>Moradores</li>
+          <li style={{ "--cor": COR_DO_MORADOR.pede } as CSSProperties}>Objetivo</li>
           {GRUPOS.map(({ tipo, nome, niveis }) => (
             <li key={nome} style={{ "--cor": COR_DO_BICHO[tipo] } as CSSProperties}>
               {nome}, {niveis}

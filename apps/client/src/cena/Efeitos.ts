@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import {
-  type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, MARCAS, type NomeDeHabilidade,
+  type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, item, MARCAS, type NomeDeHabilidade,
   type Ponto, PULO, rumo, rumosDoTiro, voo,
 } from "@arrebol/shared";
 import { carimbar } from "../arte/carimbos.ts";
@@ -337,6 +337,12 @@ export class Efeitos {
         if (meu) this.tremer(2);
         return;
       }
+      case "achou":
+        this.cena.time.delayedCall(1250, () => {
+          this.escrever(`+${e.ouro} de ouro`, "#ffd24a", this.heroi, "palavra");
+          if (e.item) this.escrever(item(e.item).nome, "#9fe8c8", { x: this.heroi.x, y: this.heroi.y - 13 }, "palavra");
+        });
+        return;
       case "experiencia":
         this.fazer(almas(onde, () => this.heroi), true, 180);
         this.cena.time.delayedCall(820, () => {

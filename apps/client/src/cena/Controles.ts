@@ -25,6 +25,8 @@ export interface Arena {
   /** Até onde o golpe comum da arma chega. */
   alcance: () => number;
   agir: (qual: number, mira: Ponto) => void;
+  /** Morador debaixo de um ponto do mundo. */
+  moradorEm: (ponto: Ponto) => Ponto | null;
 }
 
 /** Junta teclado, clique e toque: para que lado o personagem quer ir e que golpe quer dar. */
@@ -172,6 +174,16 @@ export class Controles {
       this.clicado = null;
       this.ultimoPedido = tempo;
       const inimigo = this.arena.inimigoEm(ponto);
+      const morador = inimigo || direito ? null : this.arena.moradorEm(ponto);
+      if (morador) {
+        // Conversa vale mais que golpe e que caminhada, mesmo para quem anda pelo teclado.
+        this.atacando = false;
+        this.soMarcado = false;
+        this.parar();
+        this.irPara({ x: morador.x, y: morador.y + 34 });
+        this.ultimoPedido = Infinity;
+        return;
+      }
       this.atacando = direito || modoTeclado || inimigo !== null;
       if (direito) {
         // Botão direito é a primeira habilidade, como em quase todo jogo do gênero.
@@ -193,6 +205,7 @@ export class Controles {
     }
     if (!ponteiro.isDown || ponteiro.downElement !== canvas) {
       this.atacando = false;
+      this.ultimoPedido = Math.min(this.ultimoPedido, tempo);
       return;
     }
     if (this.atacando) {

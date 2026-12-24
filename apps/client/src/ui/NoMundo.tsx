@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sons } from "../arte/som.ts";
-import { type Atributos, type Classe, type NomeDeHabilidade, pontosLivres, talentosLivres, TRAJES } from "@arrebol/shared";
-import { comoAparece, type EstadoDoJogo, guardarVisitante, jogo, vestir, type Painel } from "../jogo/estado.ts";
+import { type Atributos, type Classe, type NomeDeHabilidade, type NomeDeItem, type Pedido, pontosLivres, talentosLivres, TRAJES } from "@arrebol/shared";
+import { comidaDe, comoAparece, type EstadoDoJogo, guardarVisitante, jogo, seguindo, vestir, type Painel } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
 import type { ConexaoDoPortal } from "../rede/portal.ts";
@@ -13,6 +13,9 @@ import { Ficha } from "./Ficha.tsx";
 import { Habilidades } from "./Habilidades.tsx";
 import { Luta } from "./Luta.tsx";
 import { Mapa } from "./Mapa.tsx";
+import { Mochila } from "./Mochila.tsx";
+import { Prosa } from "./Prosa.tsx";
+import { Chamado, Rumo } from "./Rumo.tsx";
 import { Teclas } from "./Teclas.tsx";
 
 const TEMPO_DO_LETREIRO = 2800;
@@ -54,12 +57,24 @@ export interface AcoesNoVale {
   esquecer: () => void;
   montarBarra: (barra: readonly NomeDeHabilidade[]) => void;
   trocarClasse: (classe: Classe) => void;
+  tratar: (pedido: Pedido) => void;
+  usar: (qual: NomeDeItem) => void;
 }
+
+/** Come o que tiver mais à mão. */
+function comerCom(usar: AcoesNoVale["usar"]) {
+  const qual = comidaDe(jogo.ler().bolsa);
+  if (qual) usar(qual);
+}
+/** Abre a conversa com quem está ao alcance da voz, ou fecha a que está aberta. */
+const falarComQuemEstaPerto = () => jogo.mudar({ prosa: jogo.ler().prosa ? null : jogo.ler().perto, painel: "nenhum" });
 
 const PRINCIPAIS = [["ficha", "Ficha"], ["habilidades", "Habilidades"], ["mapa", "Mapa"]] as const;
 
 export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; portal: ConexaoDoPortal; acoes: AcoesNoVale }) {
-  const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando, ficha, visitante } = estado;
+  const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando, ficha, visitante, bolsa, perto, prosa } = estado;
+  const alvo = seguindo(estado);
+  const comida = comidaDe(bolsa);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const { lutando } = useSyncExternalStore(luta.ouvir, luta.ler);
   const novidades: Partial<Record<Painel, number>> = { ficha: pontosLivres(ficha), habilidades: talentosLivres(ficha) };
@@ -67,6 +82,8 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   const [comSom, setComSom] = useState(sons.ligado);
   const alternar = (qual: Painel) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
   const fechar = () => jogo.mudar({ painel: "nenhum" });
+  const { usar } = acoes;
+  const comer = () => comerCom(usar);
 
   useEffect(() => {
     const aoApertar = (evento: KeyboardEvent) => {
@@ -77,9 +94,11 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         evento.preventDefault();
         setFalando(true);
       }
-      if (evento.key === "Escape") jogo.mudar({ painel: "nenhum" });
+      if (evento.key === "Escape") jogo.mudar({ painel: "nenhum", prosa: null });
       const acao = acaoDa(evento.code);
-      if (acao === "ficha" || acao === "habilidades" || acao === "mapa") jogo.mudar({ painel: jogo.ler().painel === acao ? "nenhum" : acao });
+      if (acao === "ficha" || acao === "habilidades" || acao === "mapa" || acao === "mochila") jogo.mudar({ painel: jogo.ler().painel === acao ? "nenhum" : acao });
+      if (acao === "conversar") falarComQuemEstaPerto();
+      if (acao === "comer") comerCom(usar);
     };
     // Um menu clicado com o mouse ficaria com o foco, e a barra de espaço o apertaria de novo no meio da luta.
     const aoClicar = (evento: MouseEvent) => {
@@ -91,10 +110,10 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       window.removeEventListener("keydown", aoApertar);
       window.removeEventListener("click", aoClicar);
     };
-  }, []);
+  }, [usar]);
 
   return (
-    <div className="mundo" data-lutando={lutando && painel === "nenhum" && !falando}>
+    <div className="mundo" data-lutando={lutando && painel === "nenhum" && !falando && !prosa}>
       <div className="canto">
         <p className="onde">
           <strong>{lugar ?? "Vale do Arrebol"}</strong>
@@ -141,6 +160,8 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         </div>
       )}
       {lugar && <Letreiro key={lugar} lugar={lugar} />}
+      <Rumo bolsa={bolsa} seguindo={alvo} bloco={bloco} comida={comida} tecla={teclaDe("comer", atuais)} aoAbrir={() => alternar("mochila")} aoComer={comer} />
+      {perto && !prosa && painel === "nenhum" && !falando && <Chamado quem={perto} tecla={teclaDe("conversar", atuais)} aoFalar={falarComQuemEstaPerto} />}
       <Luta ficha={ficha} aoAgir={acoes.agir} />
       <Conversa linhas={conversa} aberta={falando} aoAbrir={setFalando} aoFalar={acoes.falar} />
       {voltando && (
@@ -148,13 +169,13 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
           A conexão caiu. Voltando para o vale...
         </p>
       )}
-      {!jaAndou && !falando && painel === "nenhum" && (
+      {!jaAndou && !falando && !prosa && painel === "nenhum" && (
         <p className="dica">
           <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. {teclaDe("pulo", atuais)} pula, {teclaDe("mapa", atuais)} abre o mapa.</span>
           <span className="so-com-toque">Toque no chão para andar. Segure para continuar.</span>
         </p>
       )}
-      {jaAndou && !jaLutou && !falando && painel === "nenhum" && (
+      {jaAndou && !jaLutou && !falando && !prosa && !perto && bolsa.ativos.javalis !== undefined && painel === "nenhum" && (
         <p className="dica">
           <span className="so-com-mouse">Clique num inimigo para lutar. Habilidades em {teclaDe("h1", atuais)} a {teclaDe("h5", atuais)}, {teclaDe("esquiva", atuais)} esquiva. Saia do vermelho no chão.</span>
           <span className="so-com-toque">Toque num inimigo para lutar. Saia do vermelho no chão.</span>
@@ -171,7 +192,13 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       {painel === "espelho" && <Espelho aparencia={comoAparece(estado)} comRaca={visitante} aoFechar={fechar} />}
       {painel === "ajustes" && <Ajustes aoFechar={fechar} />}
       {painel === "teclas" && <Teclas aoFechar={fechar} />}
-      {painel === "mapa" && <Mapa bloco={bloco} lugar={lugar} aoFechar={fechar} />}
+      {painel === "mochila" && (
+        <Mochila bolsa={bolsa} seguindo={alvo} aoUsar={acoes.usar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={fechar} />
+      )}
+      {prosa && painel === "nenhum" && (
+        <Prosa com={prosa} bolsa={bolsa} nivel={ficha.nivel} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
+      )}
+      {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoFechar={fechar} />}
       {painel === "habilidades" && <Habilidades ficha={ficha} aoAprender={acoes.aprender} aoEsquecer={acoes.esquecer} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
       {painel === "ficha" && (
         <Ficha

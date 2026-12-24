@@ -31,7 +31,7 @@ const COVIS_DO_POUSO_ALTO: readonly (readonly [TipoDeBicho, number, number, numb
   ["draugr", 27.5, 11, 6],
   ["draugr", 32.5, 11.5, 6],
   ["draugr", 30.5, 9, 8],
-  ["fogo-fatuo", 14, 54, 5],
+  ["fogo-fatuo", 15.5, 55, 5],
   ["fogo-fatuo", 26.5, 47.5, 3],
   ["fogo-fatuo", 20, 53, 5],
   ["fogo-fatuo", 27, 50, 4],

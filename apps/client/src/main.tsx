@@ -42,6 +42,8 @@ createRoot(interfaceDoJogo).render(
       aprender: (caminho) => vale.aprender(caminho),
       esquecer: () => vale.esquecer(),
       montarBarra: (barra) => vale.montarBarra(barra),
+      tratar: (pedido) => vale.tratar(pedido),
+      usar: (qual) => vale.usar(qual),
       trocarClasse: (classe) => vale.trocarClasse(classe),
     }}
   />,

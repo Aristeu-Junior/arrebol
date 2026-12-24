@@ -75,4 +75,4 @@ export type NomeDeMorador = keyof typeof MORADORES;
 export const NOMES_DE_MORADOR = Object.keys(MORADORES) as NomeDeMorador[];
 export const morador = (nome: NomeDeMorador): Morador => MORADORES[nome];
 /** De quão longe dá para conversar, em pixels. */
-export const ALCANCE_DA_PROSA = 78;
+export const ALCANCE_DA_PROSA = 96;

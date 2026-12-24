@@ -15,7 +15,7 @@ const MARGEM_DO_BALAO = 3;
 let numero = 0;
 
 /** Texto que vira imagem uma vez e depois só muda de lugar. */
-class Letreiro {
+export class Letreiro {
   private readonly chave = `letreiro:${++numero}`;
   readonly desenho: Phaser.GameObjects.Image;
 

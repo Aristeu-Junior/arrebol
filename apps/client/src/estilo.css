@@ -753,7 +753,7 @@ button {
   opacity: 1;
 }
 
-.mundo[data-lutando="true"] :is(.letreiro, .dica) {
+.mundo[data-lutando="true"] :is(.letreiro, .dica, .rumo-objetivo, .chamado) {
   opacity: 0;
 }
 
@@ -920,6 +920,261 @@ button {
   max-height: calc(100% - 92px);
   background: var(--placa);
   box-shadow: 0 0 0 4px var(--borda);
+}
+
+.moeda,
+.coisa {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  vertical-align: -3px;
+  image-rendering: pixelated;
+}
+
+.balcao .coisa {
+  width: 40px;
+  height: 40px;
+}
+
+.ouro {
+  color: var(--brilho);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O canto do que fazer: ouro, comida e objetivo. */
+.rumo {
+  position: absolute;
+  top: 66px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(270px, calc(100% - 32px));
+  pointer-events: none;
+}
+
+.rumo-topo {
+  display: flex;
+  gap: 12px;
+}
+
+.rumo button {
+  padding: 5px 10px 6px;
+  border: 0;
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda);
+  pointer-events: auto;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.rumo button:hover {
+  background: #4a3264;
+}
+
+.rumo b,
+.rumo strong,
+.prosa strong,
+.mochila strong {
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.rumo-objetivo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 18px;
+}
+
+.rumo-objetivo strong {
+  font-size: 20px;
+}
+
+.chamado {
+  position: absolute;
+  left: 50%;
+  bottom: 172px;
+  padding: 8px 16px 10px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  box-shadow: 0 0 0 4px var(--noite);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.chamado kbd {
+  margin-left: 6px;
+  padding: 0 6px 1px;
+  background: var(--noite);
+  color: var(--brilho);
+  font: inherit;
+}
+
+.prosa {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100% - 32px));
+  max-height: min(64vh, 560px);
+  background: var(--placa);
+  box-shadow: 0 0 0 4px var(--borda), 0 0 0 8px var(--noite);
+  transform: translateX(-50%);
+}
+
+.prosa header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 4px;
+  background: #35264f;
+}
+
+.prosa header .miniatura {
+  /* Em tamanho 2, com a cabeça passando por cima da borda. */
+  margin: -52px -24px 0 -20px;
+}
+
+.prosa h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.prosa h2 span {
+  display: block;
+  font-size: 18px;
+  color: var(--quieto);
+}
+
+.prosa-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  scrollbar-color: var(--borda) transparent;
+}
+
+.prosa-corpo p,
+.prosa-corpo h3 {
+  margin: 0;
+}
+
+.prosa-corpo h3 {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--quieto);
+}
+
+.prosa-fala {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.prosa-trato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+  background: #35264f;
+}
+
+.prosa-trato .entrar {
+  margin-left: auto;
+  font-size: 22px;
+}
+
+.premio {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 18px;
+  color: var(--texto);
+}
+
+.balcao,
+.objetivos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balcao li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #35264f;
+}
+
+.balcao li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.balcao p {
+  margin: 2px 0 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.balcao button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 12px 6px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+}
+
+.balcao button:disabled {
+  background: var(--borda);
+  color: var(--quieto);
+  cursor: not-allowed;
+}
+
+.objetivos button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 10px 10px;
+  border: 0;
+  background: #35264f;
+  text-align: left;
+  font-size: 18px;
+}
+
+.objetivos strong {
+  font-size: 20px;
+}
+
+.objetivos button[aria-pressed="true"] {
+  box-shadow: inset 4px 0 0 var(--brilho);
+}
+
+.mochila .painel-corpo > p,
+.mochila h3 {
+  margin: 0;
 }
 
 .menu {
@@ -2001,4 +2256,39 @@ button {
   background: var(--cor);
   color: var(--noite);
   font-size: 16px;
+}
+
+@media (pointer: coarse) {
+  .rumo {
+    top: 204px;
+    left: 12px;
+    width: 190px;
+    font-size: 18px;
+  }
+  .rumo-objetivo {
+    font-size: 16px;
+  }
+  .rumo-objetivo .quieto {
+    display: none;
+  }
+  .rumo-objetivo strong {
+    font-size: 18px;
+  }
+  .chamado {
+    bottom: 264px;
+  }
+  .prosa {
+    width: calc(100% - 24px);
+    max-height: 62vh;
+  }
+}
+
+@media (max-width: 640px) {
+  .balcao li {
+    gap: 8px;
+    padding: 8px;
+  }
+  .prosa-trato .entrar {
+    margin-left: 0;
+  }
 }
