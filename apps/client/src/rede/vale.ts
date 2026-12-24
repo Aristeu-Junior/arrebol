@@ -216,15 +216,11 @@ export class ConexaoDoVale {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Redistribuir);
   }
 
-  aprender(caminho: number) {
-    if (this.situacao === "dentro") this.sala?.send(Mensagem.Aprender, caminho);
+  aprender(no: number) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Aprender, no);
   }
 
-  esquecer() {
-    if (this.situacao === "dentro") this.sala?.send(Mensagem.Esquecer);
-  }
-
-  montarBarra(barra: readonly NomeDeHabilidade[]) {
+  montarBarra(barra: Barra) {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Barra, barra);
   }
 

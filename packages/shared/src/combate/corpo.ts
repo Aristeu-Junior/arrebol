@@ -3,17 +3,20 @@ import { andar, type Direcao, olhar, type Ponto, VELOCIDADE } from "../mundo/mov
 import { type Acao, type Entrada, intencaoDe, PASSO } from "../rede/entrada.ts";
 import { rumo } from "./formas.ts";
 import { CLASSES, type Classe } from "../aparencia.ts";
-import { type Caminhos, habilidadeDe, SEM_CAMINHO } from "./arvore.ts";
-import { espacosAbertos, type Ficha, kitDaClasse, type Numeros } from "./classes.ts";
+import { habilidadeDe } from "./arvore.ts";
+import { type Barra, espacosAbertos, type Ficha, kitDaClasse, type Numeros, POR_PAGINA, TAMANHO_DA_BARRA } from "./classes.ts";
+import { type Caminhos, SEM_CAMINHO } from "./floco.ts";
 import { NIVEL_DA_RACA, RACA } from "./racas.ts";
 import { type Habilidade, type NomeDeHabilidade, NOMES_DE_HABILIDADE } from "./habilidades.ts";
 
-/** De 0 a 5 são o golpe comum e as habilidades escolhidas; depois vêm a da raça, a esquiva e o pulo. */
-export const RACIAL = 6;
-export const ESPACOS = 7;
-export const ESQUIVA = 7;
-export const PULO = 8;
-export const TOTAL_DE_ACOES = 9;
+/** De 0 a 10 são o golpe comum e as habilidades das duas páginas da barra; depois vêm a da raça, a esquiva e o pulo. */
+export const RACIAL = TAMANHO_DA_BARRA;
+export const ESPACOS = RACIAL + 1;
+export const ESQUIVA = ESPACOS;
+export const PULO = ESQUIVA + 1;
+export const TOTAL_DE_ACOES = PULO + 1;
+/** O espaço da barra de um botão, conforme a página em que ela está. */
+export const espacoNaPagina = (botao: number, pagina: 0 | 1): number => (botao === 0 ? 0 : botao + pagina * POR_PAGINA);
 /** Passos no ar. */
 export const DURACAO_DO_PULO = 28;
 export const FOLEGO_MAXIMO = 100;
@@ -53,8 +56,8 @@ export interface Corpo {
   y: number;
   direcao: Direcao;
   classe: Classe;
-  /** O golpe comum, as cinco habilidades escolhidas e, depois que se abre, a da raça. */
-  barra: readonly NomeDeHabilidade[];
+  /** O golpe comum, as habilidades escolhidas e, depois que se abre, a da raça. */
+  barra: Barra;
   caminhos: Caminhos;
   /** Quantos espaços da barra o nível já abriu. */
   abertos: number;
@@ -98,7 +101,7 @@ export const corpoNovo = ({ x, y }: Ponto, classe: Classe, abertos = ESPACOS): C
 /** Aplica no corpo o que a ficha diz. Habilidade que mudou de botão leva junto o tempo que faltava. */
 export function afinar(corpo: Corpo, { classe, raca, nivel, barra: escolhidas, caminhos }: Ficha, { ritmo, alento, recarga }: Numeros): Corpo {
   const barra = nivel >= NIVEL_DA_RACA ? [...escolhidas, RACA[raca].ativa] : escolhidas;
-  const recargas = corpo.recargas.map((r, i) => (i === RACIAL ? r : (corpo.recargas[corpo.barra.indexOf(barra[i] ?? "soco")] ?? 0)));
+  const recargas = corpo.recargas.map((r, i) => (i === RACIAL ? r : (corpo.recargas[corpo.barra.indexOf(barra[i] ?? null)] ?? 0)));
   // Quem trocou o botão no meio do golpe não termina o golpe com outra habilidade.
   const golpe = corpo.golpe && barra[corpo.golpe.qual] === corpo.barra[corpo.golpe.qual] ? corpo.golpe : null;
   return { ...corpo, classe, barra, caminhos, recargas, golpe, abertos: espacosAbertos(nivel), ritmo, alento, presteza: recarga };
@@ -123,7 +126,7 @@ export function podeAgir(c: Corpo, qual: number): boolean {
   if (!c.vivo || c.preso > 0) return false;
   if (qual === ESQUIVA) return c.folego >= FOLEGO_DA_ESQUIVA && !c.impulso?.protege;
   if (qual === PULO) return c.pulo === 0 && !c.golpe && !c.impulso;
-  return (qual === RACIAL ? c.barra.length > RACIAL : qual < c.abertos) && !c.golpe && !c.impulso && c.recargas[qual] === 0;
+  return (qual === RACIAL ? c.barra.length > RACIAL : qual < c.abertos && c.barra[qual] !== null) && !c.golpe && !c.impulso && c.recargas[qual] === 0;
 }
 
 function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto | null {
@@ -218,7 +221,7 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
 export function codificarCorpo(c: Corpo): string {
   const { impulso: i, golpe: g } = c;
   return JSON.stringify([
-    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.barra.map((nome) => NOMES_DE_HABILIDADE.indexOf(nome)), c.caminhos, c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.preso, c.folego, c.esperaDoFolego, c.recargas,
+    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.barra.map((nome) => (nome ? NOMES_DE_HABILIDADE.indexOf(nome) : -1)), c.caminhos, c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.preso, c.folego, c.esperaDoFolego, c.recargas,
     i && [i.passos, i.vx, i.vy, Number(i.protege)], g && [g.qual, g.passo, g.tempo, g.mx, g.my, g.visto, g.dx, g.dy],
   ]);
 }
@@ -229,7 +232,7 @@ const DIRECAO: readonly Direcao[] = ["cima", "esquerda", "baixo", "direita"];
 export function decodificarCorpo(texto: string): Corpo {
   const [x, y, d, classe, barra, caminhos, abertos, vivo, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas, i, g] = JSON.parse(texto);
   return {
-    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", barra: (barra as number[]).map((n) => NOMES_DE_HABILIDADE[n] ?? "soco"), caminhos, abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas,
+    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", barra: (barra as number[]).map((n) => NOMES_DE_HABILIDADE[n] ?? null), caminhos, abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas,
     impulso: i && { passos: i[0], vx: i[1], vy: i[2], protege: i[3] === 1 },
     golpe: g && { qual: g[0], passo: g[1], tempo: g[2], mx: g[3], my: g[4], visto: g[5], dx: g[6], dy: g[7] },
   };

@@ -113,9 +113,10 @@ export class Bicho {
   }
 
   empurrar(para: Ponto, pixels: number, agora: number) {
-    const forca = pixels * this.ficha.leveza;
+    // Quem é puxado para no meio, sem passar para o outro lado.
+    const forca = Math.max(-Math.hypot(para.x, para.y) + 14, pixels) * this.ficha.leveza;
     // No meio de uma investida ele não é desviado.
-    if (forca <= 0 || (this.impulso && agora < this.poseAte)) return;
+    if (forca === 0 || (pixels < 0 && forca > 0) || (this.impulso && agora < this.poseAte)) return;
     const { x, y } = rumo(para);
     const velocidade = forca / (EMPURRAO_MS / 1000);
     this.impulso = { vx: x * velocidade, vy: y * velocidade, ate: agora + EMPURRAO_MS };

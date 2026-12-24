@@ -11,7 +11,7 @@ describe("classes", () => {
     const vistas = new Set<string>();
     for (const classe of CLASSES) {
       const { kit } = FICHAS[classe];
-      expect(kit).toHaveLength(NIVEL_DO_ESPACO.length);
+      expect(kit).toHaveLength(6);
       for (const nome of kit) {
         expect(HABILIDADES[nome], nome).toBeDefined();
         expect(vistas.has(nome), `${nome} repetida`).toBe(false);
@@ -85,7 +85,7 @@ describe("níveis", () => {
   it("a ficha vai e volta pela rede, e lixo vira uma ficha válida", () => {
     const ficha: Ficha = { ...noNivel(4), experiencia: 33, pontos: { ...SEM_PONTOS, fe: 5, vigor: 2 } };
     expect(lerFicha(codificarFicha(ficha), ficha.classe, ficha.raca, ficha.nivel)).toEqual(ficha);
-    expect(limparFicha({ classe: "rei", nivel: 99, experiencia: -4, pontos: { forca: "9" } }, "orc")).toEqual({ ...noNivel(10), raca: "orc" });
+    expect(limparFicha({ classe: "rei", nivel: 99, experiencia: -4, pontos: { forca: "9" } }, "orc")).toEqual({ ...noNivel(NIVEL_MAXIMO), raca: "orc" });
     // Pontos demais para o nível voltam todos.
     expect(limparFicha({ classe: "mago", nivel: 2, experiencia: 0, pontos: { saber: 50 } }, "orc").pontos).toEqual(SEM_PONTOS);
   });

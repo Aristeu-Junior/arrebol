@@ -1,6 +1,7 @@
 import type { NomeDeBencao } from "./bencaos.ts";
 import type { Elemento } from "./elementos.ts";
 import type { Forma } from "./formas.ts";
+import { NOVAS } from "./novas.ts";
 
 export type Animacao = "corte" | "estocada" | "disparo";
 
@@ -11,7 +12,7 @@ export type Alcance =
   | { tipo: "rastro"; largura: number }
   | { tipo: "projetil"; velocidade: number; distancia: number; raio: number; atravessa?: true; quantos?: number; leque?: number; /** Ao acertar ou no fim do voo, fere todos até esta distância. */ explode?: number }
   /** Cai no lugar da mira, um pouco depois. */
-  | { tipo: "alvo"; raio: number; distancia: number; demora: number }
+  | { tipo: "alvo"; raio: number; distancia: number; demora: number; /** Caem várias, espalhadas até esta distância da mira, uma a cada tantos segundos. */ chuva?: { quantas: number; espalha: number; cada: number } }
   /** Só mexe com quem usa e, conforme o `efeito`, com os amigos em volta. */
   | { tipo: "mim" }
   /** Fica no chão até alguém pisar. */
@@ -45,7 +46,7 @@ export interface Habilidade {
   recarga: number;
   /** Quanto dá para andar durante o golpe: 1 é normal, 0 é parado. */
   andando: number;
-  /** Pixels que empurra quem é atingido. */
+  /** Pixels que empurra quem é atingido. Negativo puxa. */
   empurrao: number;
   alcance: Alcance;
   /** Impulso no começo do golpe. Velocidade negativa vai para trás; `protege` atravessa sem ser atingido. */
@@ -64,6 +65,8 @@ export interface Habilidade {
   folego?: true;
   /** Segundos em que os inimigos atingidos fogem de quem usou. */
   assusta?: number;
+  /** Bate de novo no mesmo lugar, tantas vezes, a cada tantos segundos. Só para áreas. */
+  ecos?: { vezes: number; cada: number };
   efeito?: Efeito;
   /** Chama para si os inimigos até esta distância. */
   provoca?: number;
@@ -328,6 +331,8 @@ export const HABILIDADES = {
     nome: "Bomba", descricao: "Voa até onde você mira, explode e joga todo mundo para longe.", elemento: "fisico", dano: 40, animacao: "corte", duracao: 24, acerto: 9,
     recarga: 16 * 60, andando: 0.5, empurrao: 54, alcance: { tipo: "alvo", raio: 52, distancia: 200, demora: 0.55 },
   },
+  // ---- As dez de cada classe nas pontas do floco (ver `novas.ts`).
+  ...NOVAS,
 } as const satisfies Record<string, Habilidade>;
 
 export type NomeDeHabilidade = keyof typeof HABILIDADES;

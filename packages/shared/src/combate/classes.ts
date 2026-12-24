@@ -1,5 +1,6 @@
 import { CLASSES, type Classe, type Raca } from "../aparencia.ts";
-import { aprendidos, type Caminhos, habilidadeDe, passivasDe, SEM_CAMINHO, TALENTOS_POR_CAMINHO } from "./arvore.ts";
+import { aprendidos, habilidadeDe, passivasDe } from "./arvore.ts";
+import { type Caminhos, centelhasGastas, comNo, CUSTO_DO_FLOCO, floco, impedimento, SEM_CAMINHO, TOTAL_DE_NOS } from "./floco.ts";
 import type { NomeDeHabilidade } from "./habilidades.ts";
 import { RACA } from "./racas.ts";
 
@@ -66,8 +67,11 @@ export const FICHAS: Readonly<Record<Classe, FichaDaClasse>> = {
 
 export const ehClasse = (bruto: unknown): bruto is Classe => CLASSES.some((c) => c === bruto);
 export const kitDaClasse = (classe: Classe): readonly NomeDeHabilidade[] => FICHAS[classe].kit;
-/** Nível em que cada espaço da barra se abre. */
-export const NIVEL_DO_ESPACO = [1, 1, 1, 2, 4, 6] as const;
+/** Cinco botões por página. A segunda página abre mais tarde, para quem já sabe mais do que cabe na primeira. */
+export const POR_PAGINA = 5;
+export const TAMANHO_DA_BARRA = 1 + POR_PAGINA * 2;
+/** Nível em que cada espaço da barra se abre: o golpe comum e as duas páginas. */
+export const NIVEL_DO_ESPACO = [1, 1, 1, 2, 4, 6, 7, 8, 10, 12, 14] as const;
 export const espacosAbertos = (nivel: number): number => NIVEL_DO_ESPACO.filter((n) => nivel >= n).length;
 
 /** Até onde o golpe comum alcança, para saber quando parar de correr atrás. */
@@ -79,11 +83,18 @@ export function alcanceDaClasse(classe: Classe): number {
 
 // ------------------------------------------------------------------ níveis
 
-export const NIVEL_MAXIMO = 10;
+export const NIVEL_MAXIMO = 30;
 export const PONTOS_POR_NIVEL = 3;
+/** Centelhas acendem os nós do floco. */
+export const CENTELHAS_POR_NIVEL = 3;
+/** No nível máximo a experiência continua valendo: cada tanto vira uma centelha, até o floco se completar. */
+export const EXPERIENCIA_POR_MAESTRIA = 6000;
+export const MAESTRIA_MAXIMA = CUSTO_DO_FLOCO - (NIVEL_MAXIMO - 1) * CENTELHAS_POR_NIVEL;
 
 /** Experiência para sair deste nível. */
-export const experienciaPara = (nivel: number): number => (nivel >= NIVEL_MAXIMO ? Infinity : Math.round(50 * nivel ** 1.6));
+export const experienciaPara = (nivel: number): number => (nivel >= NIVEL_MAXIMO ? EXPERIENCIA_POR_MAESTRIA : Math.round(50 * nivel ** 1.6));
+
+export type Barra = readonly (NomeDeHabilidade | null)[];
 
 export interface Ficha {
   classe: Classe;
@@ -93,20 +104,23 @@ export interface Ficha {
   experiencia: number;
   /** Só os pontos que a pessoa pôs, sem os da classe. */
   pontos: Atributos;
-  /** Até onde foi em cada caminho da árvore. */
+  /** Os nós do floco que a pessoa já sabe. */
   caminhos: Caminhos;
-  /** O golpe comum e as cinco habilidades escolhidas, na ordem dos botões. */
-  barra: readonly NomeDeHabilidade[];
+  /** Centelhas ganhas depois do nível máximo. */
+  maestria: number;
+  /** O golpe comum e as habilidades das duas páginas, na ordem dos botões. Espaço vazio é null. */
+  barra: Barra;
 }
 
 export const SEM_PONTOS: Atributos = base(0, 0, 0, 0, 0, 0);
-export const fichaNova = (classe: Classe, raca: Raca): Ficha => ({ classe, raca, nivel: 1, experiencia: 0, pontos: SEM_PONTOS, caminhos: SEM_CAMINHO, barra: kitDaClasse(classe) });
+export const fichaNova = (classe: Classe, raca: Raca): Ficha => ({ classe, raca, nivel: 1, experiencia: 0, maestria: 0, pontos: SEM_PONTOS, caminhos: SEM_CAMINHO, barra: barraDoKit(classe) });
 
 const soma = (pontos: Atributos) => ATRIBUTOS.reduce((total, a) => total + pontos[a], 0);
 export const pontosLivres = ({ nivel, pontos }: Ficha): number => (nivel - 1) * PONTOS_POR_NIVEL - soma(pontos);
 
-/** Cada nível depois do primeiro dá um talento. */
-export const talentosLivres = ({ nivel, caminhos }: Pick<Ficha, "nivel" | "caminhos">): number => nivel - 1 - caminhos.reduce((a, b) => a + b, 0);
+/** As que ainda não acenderam nada. */
+export const centelhasLivres = ({ classe, nivel, maestria, caminhos }: Pick<Ficha, "classe" | "nivel" | "maestria" | "caminhos">): number =>
+  (nivel - 1) * CENTELHAS_POR_NIVEL + maestria - centelhasGastas(classe, caminhos);
 
 /** As habilidades que a pessoa já pode pôr na barra, sem o golpe comum. */
 export function conhecidas({ classe, nivel, caminhos }: Pick<Ficha, "classe" | "nivel" | "caminhos">): NomeDeHabilidade[] {
@@ -116,20 +130,22 @@ export function conhecidas({ classe, nivel, caminhos }: Pick<Ficha, "classe" | "
 
 /**
  * Barra que funciona a partir de qualquer pedido: nada repetido, nada que a pessoa não conheça.
- * Os espaços que o nível ainda não abriu guardam a habilidade da classe que vai estreá-los.
+ * Na primeira página, os espaços que o nível ainda não abriu guardam a habilidade da classe que vai
+ * estreá-los. Na segunda, o que faltar fica vazio, a não ser que `encher` peça para pôr ali o que sobrou.
  */
-export function arrumarBarra(ficha: Pick<Ficha, "classe" | "nivel" | "caminhos">, pedida: unknown): readonly NomeDeHabilidade[] {
+export function arrumarBarra(ficha: Pick<Ficha, "classe" | "nivel" | "caminhos">, pedida: unknown, encher = false): Barra {
   const kit = kitDaClasse(ficha.classe);
   const abertos = espacosAbertos(ficha.nivel);
   const sabe = conhecidas(ficha);
   const lista: readonly unknown[] = Array.isArray(pedida) ? pedida : kit;
-  const barra: (NomeDeHabilidade | null)[] = kit.map((nome, i) => {
-    if (i === 0 || i >= abertos) return nome;
-    return sabe.find((s) => s === lista[i] && lista.indexOf(s) === i) ?? null;
+  const barra = Array.from({ length: TAMANHO_DA_BARRA }, (_, i): NomeDeHabilidade | null => {
+    if (i === 0 || (i >= abertos && i < kit.length)) return kit[i] ?? null;
+    return i >= abertos ? null : (sabe.find((s) => s === lista[i] && lista.indexOf(s) === i) ?? null);
   });
   const sobram = sabe.filter((s) => !barra.includes(s));
-  return barra.map((nome, i) => nome ?? sobram.shift() ?? kit[i] ?? "soco");
+  return barra.map((nome, i) => nome ?? (i >= abertos || (i >= kit.length && !encher) ? null : (sobram.shift() ?? null)));
 }
+const barraDoKit = (classe: Classe): Barra => arrumarBarra({ classe, nivel: 1, caminhos: SEM_CAMINHO }, null);
 
 /** Troca a barra. Devolve null se o pedido tiver algo que a pessoa não pode usar. */
 export function montarBarra(ficha: Ficha, pedida: unknown): Ficha | null {
@@ -138,34 +154,33 @@ export function montarBarra(ficha: Ficha, pedida: unknown): Ficha | null {
   return { ...ficha, barra };
 }
 
-/** Avança um talento num caminho. Devolve null se não houver ponto ou o caminho já acabou. */
-export function aprender(ficha: Ficha, caminho: unknown): Ficha | null {
-  if (caminho !== 0 && caminho !== 1 && caminho !== 2) return null;
-  if (talentosLivres(ficha) < 1 || ficha.caminhos[caminho] >= TALENTOS_POR_CAMINHO) return null;
-  const caminhos = ficha.caminhos.map((n, i) => (i === caminho ? n + 1 : n)) as unknown as Caminhos;
-  const depois = { ...ficha, caminhos };
-  return { ...depois, barra: arrumarBarra(depois, ficha.barra) };
-}
-
-/** Devolve todos os talentos. */
-export function esquecer(ficha: Ficha): Ficha {
-  const depois = { ...ficha, caminhos: SEM_CAMINHO };
-  return { ...depois, barra: arrumarBarra(depois, ficha.barra) };
+/** Acende um nó do floco. Devolve null se ainda não dá. */
+export function aprender(ficha: Ficha, no: unknown): Ficha | null {
+  if (!Number.isInteger(no) || (no as number) < 0 || (no as number) >= TOTAL_DE_NOS) return null;
+  if (impedimento(ficha.classe, ficha.caminhos, no as number, ficha.nivel, centelhasLivres(ficha)) !== null) return null;
+  const depois = { ...ficha, caminhos: comNo(ficha.caminhos, no as number) };
+  // A habilidade nova já entra no primeiro espaço vago.
+  const nova = floco(ficha.classe)[no as number]?.talento.abre;
+  const vago = ficha.barra.findIndex((nome, i) => nome === null && i < espacosAbertos(ficha.nivel));
+  const pedida = nova && vago > 0 ? ficha.barra.map((nome, i) => (i === vago ? nova : nome)) : ficha.barra;
+  return { ...depois, barra: arrumarBarra(depois, pedida) };
 }
 
 /** Ficha válida a partir de qualquer coisa: do banco, da rede ou de outra versão do jogo. */
-export function limparFicha(bruto: { classe?: unknown; nivel?: unknown; experiencia?: unknown; pontos?: unknown; caminhos?: unknown; barra?: unknown }, raca: Raca): Ficha {
+export function limparFicha(bruto: { classe?: unknown; nivel?: unknown; experiencia?: unknown; pontos?: unknown; caminhos?: unknown; maestria?: unknown; barra?: unknown }, raca: Raca): Ficha {
   const inteiro = (n: unknown, maximo: number) => (Number.isInteger(n) ? Math.max(0, Math.min(maximo, n as number)) : 0);
   const nivel = Math.max(1, inteiro(bruto.nivel, NIVEL_MAXIMO));
   const dados = (typeof bruto.pontos === "object" && bruto.pontos !== null ? bruto.pontos : {}) as Record<string, unknown>;
   const pontos = Object.fromEntries(ATRIBUTOS.map((a) => [a, inteiro(dados[a], 1000)])) as Atributos;
   const classe = ehClasse(bruto.classe) ? bruto.classe : "guardiao";
   const andado: readonly unknown[] = Array.isArray(bruto.caminhos) ? bruto.caminhos : [];
-  const lidos = [0, 1, 2].map((i) => inteiro(andado[i], TALENTOS_POR_CAMINHO)) as unknown as Caminhos;
-  const caminhos = talentosLivres({ nivel, caminhos: lidos }) < 0 ? SEM_CAMINHO : lidos;
+  // Três números são a árvore antiga: devolve tudo em centelhas.
+  const lidos: Caminhos = andado.length === 2 ? [inteiro(andado[0], 2 ** 28 - 1), inteiro(andado[1], 2 ** 28 - 1)] : SEM_CAMINHO;
+  const maestria = nivel >= NIVEL_MAXIMO ? inteiro(bruto.maestria, MAESTRIA_MAXIMA) : 0;
+  const caminhos = centelhasLivres({ classe, nivel, maestria, caminhos: lidos }) < 0 ? SEM_CAMINHO : lidos;
   const ficha: Ficha = {
-    classe, raca, nivel, pontos, caminhos, barra: arrumarBarra({ classe, nivel, caminhos }, bruto.barra),
-    experiencia: nivel >= NIVEL_MAXIMO ? 0 : inteiro(bruto.experiencia, experienciaPara(nivel) - 1),
+    classe, raca, nivel, maestria, pontos, caminhos, barra: arrumarBarra({ classe, nivel, caminhos }, bruto.barra, !Array.isArray(bruto.barra) || bruto.barra.length < TAMANHO_DA_BARRA),
+    experiencia: inteiro(bruto.experiencia, experienciaPara(nivel) - 1),
   };
   // Mais pontos do que o nível dá: devolve todos, para a pessoa distribuir de novo.
   return pontosLivres(ficha) < 0 ? { ...ficha, pontos: SEM_PONTOS } : ficha;
@@ -173,15 +188,16 @@ export function limparFicha(bruto: { classe?: unknown; nivel?: unknown; experien
 
 /** Junta experiência e sobe quantos níveis couber. */
 export function ganharExperiencia(ficha: Ficha, quanto: number): Ficha {
-  let { nivel, experiencia } = ficha;
-  if (nivel >= NIVEL_MAXIMO) return ficha;
+  let { nivel, experiencia, maestria } = ficha;
+  if (nivel >= NIVEL_MAXIMO && maestria >= MAESTRIA_MAXIMA) return ficha;
   experiencia += Math.max(0, Math.round(quanto));
-  while (nivel < NIVEL_MAXIMO && experiencia >= experienciaPara(nivel)) {
+  while (experiencia >= experienciaPara(nivel) && maestria < MAESTRIA_MAXIMA) {
     experiencia -= experienciaPara(nivel);
-    nivel += 1;
+    if (nivel < NIVEL_MAXIMO) nivel += 1;
+    else maestria += 1;
   }
-  const depois = { ...ficha, nivel, experiencia: nivel >= NIVEL_MAXIMO ? 0 : experiencia };
-  return nivel === ficha.nivel ? depois : { ...depois, barra: arrumarBarra(depois, ficha.barra) };
+  const depois = { ...ficha, nivel, maestria, experiencia: maestria >= MAESTRIA_MAXIMA ? 0 : experiencia };
+  return nivel === ficha.nivel ? depois : { ...depois, barra: arrumarBarra(depois, ficha.barra, true) };
 }
 
 /** Distribui pontos livres. Devolve null se o pedido não fizer sentido ou não couber. */
@@ -242,18 +258,18 @@ export function numerosDe(ficha: Ficha): Numeros {
     danoCritico: 1.5 + a.instinto * 0.02 + t.danoCritico,
     ritmo: (0.96 + a.destreza * 0.01) * t.ritmo,
     alento: 0.94 + a.destreza * 0.02,
-    recarga: 1 / (0.985 + a.saber * 0.012),
+    recarga: t.recarga / (0.985 + a.saber * 0.012),
     passo: (r.passo ?? 1) * t.passo,
     sofreFisico: couro / (0.98 + a.forca * 0.012),
     sofreElemento: couro / (0.98 + a.fe * 0.012),
     marcas: (0.96 + a.instinto * 0.015) * t.marcas,
-    poder: nivel * 20 + (soma(FICHAS[classe].base) + soma(ficha.pontos)) * 5 + ficha.caminhos.reduce((x, y) => x + y, 0) * 10,
+    poder: nivel * 20 + (soma(FICHAS[classe].base) + soma(ficha.pontos)) * 5 + centelhasGastas(classe, ficha.caminhos) * 4,
   };
 }
 
 /** Experiência, pontos e árvore num texto curto, só para o dono. Classe, raça e nível já viajam à vista de todos. */
-export const codificarFicha = ({ experiencia, pontos, caminhos, barra }: Ficha): string => JSON.stringify([experiencia, ATRIBUTOS.map((a) => pontos[a]), caminhos, barra]);
+export const codificarFicha = ({ experiencia, pontos, caminhos, barra, maestria }: Ficha): string => JSON.stringify([experiencia, ATRIBUTOS.map((a) => pontos[a]), caminhos, barra, maestria]);
 export function lerFicha(texto: string | undefined, classe: Classe, raca: Raca, nivel: number): Ficha {
-  const [experiencia, valores, caminhos, barra] = texto ? (JSON.parse(texto) as [number, number[], number[], string[]]) : [0, [], [], null];
-  return limparFicha({ classe, nivel, experiencia, caminhos, barra, pontos: Object.fromEntries(ATRIBUTOS.map((a, i) => [a, valores[i] ?? 0])) }, raca);
+  const [experiencia, valores, caminhos, barra, maestria] = texto ? (JSON.parse(texto) as [number, number[], number[], (string | null)[], number]) : [0, [], [], null, 0];
+  return limparFicha({ classe, nivel, experiencia, caminhos, barra, maestria, pontos: Object.fromEntries(ATRIBUTOS.map((a, i) => [a, valores[i] ?? 0])) }, raca);
 }

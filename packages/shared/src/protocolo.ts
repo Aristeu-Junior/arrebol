@@ -7,7 +7,7 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
-export const VERSAO_DO_PROTOCOLO = 10;
+export const VERSAO_DO_PROTOCOLO = 11;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";
@@ -25,11 +25,9 @@ export const Mensagem = {
   Distribuir: "distribuir",
   /** Devolve todos os pontos. */
   Redistribuir: "redistribuir",
-  /** Avança um talento num caminho da árvore: 0, 1 ou 2. */
+  /** Acende um nó da árvore. */
   Aprender: "aprender",
-  /** Devolve os talentos. Só na vila. */
-  Esquecer: "esquecer",
-  /** O golpe comum e as cinco habilidades que a pessoa quer nos botões. */
+  /** O golpe comum e as habilidades das duas páginas que a pessoa quer nos botões. */
   Barra: "barra",
   /** Só visitante: experimentar outra classe. */
   TrocarClasse: "trocar-classe",

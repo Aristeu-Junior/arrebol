@@ -24,6 +24,16 @@ const DESENHOS = {
   mira: ["..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.."],
   fumaca: [".##..", "####.", "#####", ".####", "..##."],
   tijolo: ["#######", "#ooooo#", "#ooooo#", "#######"],
+  osso: ["##...##", "#######", "##...##"],
+  petala: [".##.", "####", "###.", ".#.."],
+  coracao: [".##.##.", "#o#####", "#o#####", ".#####.", "..###..", "...#..."],
+  pena: ["....##", "..###.", ".###..", "###...", "##....", "#....."],
+  dente: ["####", "####", ".###", ".##.", "..#."],
+  morcego: ["#.....#", "##.#.##", "#######", ".##.##.", "..#.#.."],
+  aranha: ["#.#.#.#", ".#####.", "#.###.#", "..#.#.."],
+  cristal: ["..#..", ".o##.", ".o##.", "#o###", "#o###", "#o###", ".###."],
+  raiozinho: ["...##", "..##.", ".##..", "#####", "..##.", ".##..", "##..."],
+  moeda: [".###.", "#oo##", "#o###", "#####", ".###."],
   // Os quatro avisos: corte, investida, área e tiro.
   corte: ["....##.", "...##..", "..##..#", ".##..##", "##..##.", "...##..", "..##..."],
   investida: ["#..#...", "##.##..", ".##.##.", "..##.##", ".##.##.", "##.##..", "#..#..."],
@@ -50,6 +60,7 @@ const TIRAS = Object.fromEntries(
     return [nome, { tiras, largura: Math.max(...linhas.map((l) => l.length)), altura: linhas.length }];
   }),
 ) as Record<NomeDeCarimbo, { tiras: Tira[]; largura: number; altura: number }>;
+export { TIRAS as FIGURAS_DE_CARIMBO };
 
 /** Põe a figurinha com o centro em (x, y). `escala` é sempre inteira, para o pixel não quebrar. */
 export function carimbar(g: Phaser.GameObjects.Graphics, nome: NomeDeCarimbo, x: number, y: number, cor: number, alfa = 1, escala = 1, claro = 0xffffff) {

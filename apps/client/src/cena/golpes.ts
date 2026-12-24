@@ -2,6 +2,8 @@ import type * as Phaser from "phaser";
 import { type Elemento, habilidade, type NomeDeHabilidade, type Ponto, rumo, sorteio } from "@arrebol/shared";
 import { carimbar, carimbarComBorda, type NomeDeCarimbo } from "../arte/carimbos.ts";
 import { COR_DO_ELEMENTO } from "../arte/elementos.ts";
+import { feiticoDe } from "./feiticos.ts";
+import type { Particulas } from "./Particulas.ts";
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -11,10 +13,16 @@ export interface Camadas {
   ar: G;
 }
 
+/** O palco inteiro: além do chão e do ar, uma camada que soma luz e as partículas. */
+export interface Palco extends Camadas {
+  luz: G;
+  p: Pick<Particulas, "soltar" | "clarao">;
+}
+
 /** Um desenho com começo e fim. `t` vai de 0 a 1. */
 export interface Gesto {
   dura: number;
-  desenhar: (p: Camadas, t: number) => void;
+  desenhar: (p: Palco, t: number) => void;
 }
 
 export interface Cena {
@@ -736,12 +744,15 @@ function ateOnde(aqui: Ponto, mira: Ponto, nome: NomeDeHabilidade): Ponto {
 }
 
 /** O desenho do instante em que a habilidade acontece. */
-export const gestoDe = (nome: NomeDeHabilidade, cena: Cena): Gesto | null => GOLPES[nome]?.(cena) ?? null;
+export const gestoDe = (nome: NomeDeHabilidade, cena: Cena): Gesto | null => (GOLPES[nome] ?? feiticoDe(nome)?.gesto)?.(cena) ?? null;
 
 // ------------------------------------------------------------------ o que cai do céu
 
 /** Enquanto a área ainda não valeu: o que vem caindo. `parte` vai de 0 a 1. */
-export function desenharQueda({ chao, ar }: Camadas, nome: NomeDeHabilidade, { x, y }: Ponto, raio: number, parte: number) {
+export function desenharQueda(p: Palco, nome: NomeDeHabilidade, { x, y }: Ponto, raio: number, parte: number) {
+  const novo = feiticoDe(nome);
+  if (novo) return novo.queda?.(p, { x, y }, raio, parte);
+  const { chao, ar } = p;
   if (nome === "meteoro") {
     chao.fillStyle(0x17112b, 0.15 + 0.3 * parte).fillEllipse(Math.round(x), Math.round(y), raio * (0.4 + parte), raio * 0.55 * (0.4 + parte));
     const [mx, my] = [x + 150 * (1 - parte), y - 230 * (1 - parte)];
@@ -787,6 +798,8 @@ export function desenharQueda({ chao, ar }: Camadas, nome: NomeDeHabilidade, { x
 
 /** Quando a área enfim vale. */
 export function impactoDaQueda(nome: NomeDeHabilidade, onde: Ponto, raio: number): Gesto | null {
+  const novo = feiticoDe(nome);
+  if (novo) return novo.impacto?.(onde, raio) ?? null;
   if (nome === "meteoro") {
     return gesto(620, ({ chao, ar }, t) => {
       const abre = rapido(t);
@@ -870,7 +883,10 @@ export function impactoDaQueda(nome: NomeDeHabilidade, onde: Ponto, raio: number
 // ------------------------------------------------------------------ o que voa
 
 /** Um tiro de pessoa em pleno voo. O rumo tem tamanho 1, `agora` anima e `andado` impede o rastro de sair por trás de quem atirou. */
-export function desenharTiro(g: G, nome: NomeDeHabilidade, { x, y }: Ponto, { x: dx, y: dy }: Ponto, agora: number, andado = Infinity, tom?: number) {
+export function desenharTiro(p: Palco, nome: NomeDeHabilidade, { x, y }: Ponto, { x: dx, y: dy }: Ponto, agora: number, andado = Infinity, tom?: number) {
+  const novo = feiticoDe(nome);
+  if (novo) return novo.tiro?.(p, { x, y }, { x: dx, y: dy }, agora, andado);
+  const g = p.ar;
   const atras = (longe: number, lado = 0): Ponto => {
     const d = Math.min(longe, andado);
     return { x: x - dx * d - dy * lado, y: y - dy * d + dx * lado };
@@ -952,12 +968,15 @@ export function desenharTiro(g: G, nome: NomeDeHabilidade, { x, y }: Ponto, { x:
 }
 
 /** Tiros que iluminam em volta. */
-export const BRILHAM: readonly NomeDeHabilidade[] = ["faisca", "lanca-de-luz", "bola-de-fogo"];
+export const BRILHAM: readonly NomeDeHabilidade[] = ["faisca", "lanca-de-luz", "bola-de-fogo", "lanca-do-juramento", "orbe-de-raios", "cruz-sagrada", "estaca-de-prata"];
 
 // ------------------------------------------------------------------ o que fica no chão
 
 /** Uma área que dura. `falta` vai de 1 (acabou de surgir) a 0, e `agora` é o relógio que anima, em milissegundos. */
-export function desenharCampo({ chao: g, ar }: Camadas, nome: NomeDeHabilidade, onde: Ponto, raio: number, falta: number, agora: number) {
+export function desenharCampo(p: Palco, nome: NomeDeHabilidade, onde: Ponto, raio: number, falta: number, agora: number) {
+  const novo = feiticoDe(nome);
+  if (novo) return novo.campo?.(p, onde, raio, falta, agora);
+  const { chao: g, ar } = p;
   const [cx, cy] = [Math.round(onde.x), Math.round(onde.y)];
   const alfa = Math.min(1, falta * 8);
   if (nome === "armadilha") {
@@ -1155,5 +1174,4 @@ export function desenharMarcas({ chao, ar }: Camadas, marcas: readonly Elemento[
 
 /** Habilidades que têm desenho no próprio lugar em que caem. */
 export const caiDoCeu = (nome: NomeDeHabilidade) => habilidade(nome).alcance.tipo === "alvo";
-export const TEM_DESENHO = Object.keys(GOLPES) as NomeDeHabilidade[];
 export { anel, risco, lua };

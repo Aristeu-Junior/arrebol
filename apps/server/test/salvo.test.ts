@@ -1,7 +1,7 @@
 import { Client, type Room } from "@colyseus/sdk";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { matchMaker } from "@colyseus/core";
-import { bolsaNova, lerBolsa, lerFicha, MORADORES, vestirClasse,
+import { bolsaNova, lerBolsa, comNo, lerFicha, SEM_CAMINHO, MORADORES, vestirClasse,
   APARENCIA_PADRAO, codificarAparencia, decodificarCorpo, ERRO_PASSE, type EstadoDoVale, limparAparencia, Mensagem, type RespostaDaConta, SALA_VALE,
   SUBSTITUIDO, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
@@ -147,14 +147,14 @@ describe("personagem no mundo", () => {
     expect((await celular.pedir("/conta")).corpo.conta?.personagens[0]).toMatchObject({ aparencia: deMalha, lugar: "Vila de Pouso Alto" });
   });
 
-  it("a árvore e a barra ficam guardadas, e na vila dá para recomeçar", async () => {
+  it("a árvore e a barra ficam guardadas", async () => {
     const { aparelho, id } = await comPersonagem();
     await banco.consultar("update arrebol.personagens set nivel = 6 where id = $1", [id]);
     const sala = await aparelho.jogar(id);
     const ficha = (s: Sala) => lerFicha(eu(s)?.ficha, "guardiao", "humano", eu(s)?.nivel ?? 1);
-    for (const caminho of [1, 1, 1, 0, 7]) sala.send(Mensagem.Aprender, caminho);
-    await vi.waitFor(() => expect(ficha(sala).caminhos).toEqual([1, 3, 0]), 3000);
-    const barra = ["corte-de-espada", "terremoto", "golpe-de-escudo", "redemoinho", "investida", "grito-de-guerra"];
+    for (const no of [18, 19, 20, 0, 21, 77]) sala.send(Mensagem.Aprender, no);
+    await vi.waitFor(() => expect(ficha(sala).caminhos).toEqual([18, 19, 20, 0].reduce(comNo, SEM_CAMINHO)), 3000);
+    const barra = ["corte-de-espada", "terremoto", "golpe-de-escudo", "redemoinho", "investida", "grito-de-guerra", null, null, null, null, null];
     sala.send(Mensagem.Barra, ["meteoro", ...barra.slice(1)]);
     sala.send(Mensagem.Barra, barra);
     await vi.waitFor(() => expect(ficha(sala).barra).toEqual(barra), 3000);
@@ -162,10 +162,7 @@ describe("personagem no mundo", () => {
     await sala.leave();
 
     const volta = await aparelho.jogar(id);
-    expect(ficha(volta)).toMatchObject({ caminhos: [1, 3, 0], barra });
-    volta.send(Mensagem.Esquecer);
-    await vi.waitFor(() => expect(ficha(volta).caminhos).toEqual([0, 0, 0]), 3000);
-    expect(ficha(volta).barra).not.toContain("terremoto");
+    expect(ficha(volta)).toMatchObject({ caminhos: [18, 19, 20, 0].reduce(comNo, SEM_CAMINHO), barra });
   });
 
   it("ouro, coisas e objetivos ficam guardados, e o visitante também tem os seus", async () => {

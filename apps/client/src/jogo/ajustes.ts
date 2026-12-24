@@ -7,6 +7,8 @@ export interface Ajustes {
   /** Pausa curtinha quando um golpe forte acerta. */
   pausa: boolean;
   numeros: "todos" | "importantes" | "nenhum";
+  /** Faíscas, fumaça e brilho dos golpes, de 0 (nenhum) a 2 (tudo). */
+  particulas: 0 | 1 | 2;
   /** Golpes de quem não é você. */
   outros: "apagados" | "inteiros" | "escondidos";
   /** Apaga menus e nomes enquanto se luta. */
@@ -18,12 +20,13 @@ export const OPCOES_DOS_AJUSTES = {
   tremor: [2, 1, 0],
   pausa: [true, false],
   numeros: ["todos", "importantes", "nenhum"],
+  particulas: [2, 1, 0],
   outros: ["apagados", "inteiros", "escondidos"],
   telaLimpa: [true, false],
 } as const satisfies { [K in keyof Ajustes]: readonly Ajustes[K][] };
 
 /** Quem pediu menos movimento ao sistema começa sem tremor e sem pausa. */
-export const padraoDosAjustes = (calmo: boolean): Ajustes => ({ tremor: calmo ? 0 : 2, pausa: !calmo, numeros: "todos", outros: "apagados", telaLimpa: true });
+export const padraoDosAjustes = (calmo: boolean): Ajustes => ({ tremor: calmo ? 0 : 2, pausa: !calmo, numeros: "todos", particulas: 2, outros: "apagados", telaLimpa: true });
 
 export function limparAjustes(bruto: unknown, calmo: boolean): Ajustes {
   const dado = (typeof bruto === "object" && bruto !== null ? bruto : {}) as Record<string, unknown>;

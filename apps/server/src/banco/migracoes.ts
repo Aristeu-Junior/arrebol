@@ -66,6 +66,11 @@ const PASSOS = [
   alter table arrebol.personagens
     add column bolsa jsonb not null default '{}'::jsonb;
   `,
+  // Centelhas ganhas depois do nível máximo.
+  `
+  alter table arrebol.personagens
+    add column maestria integer not null default 0;
+  `,
 ];
 
 /** Número qualquer, sempre o mesmo: só um servidor por vez migra. */

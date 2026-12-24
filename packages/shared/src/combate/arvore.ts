@@ -1,17 +1,16 @@
 import type { Classe } from "../aparencia.ts";
 import type { NomeDeBencao } from "./bencaos.ts";
+import { type Caminhos, type Combo, floco, sabeNo } from "./floco.ts";
 import type { Elemento } from "./elementos.ts";
 import { type Alcance, type Efeito, type Habilidade, habilidade, type NomeDeHabilidade } from "./habilidades.ts";
 
 /**
- * A árvore de habilidades. Cada classe tem três caminhos, e cada caminho, cinco talentos em ordem.
- * O que a pessoa aprendeu cabe em três números: até onde ela foi em cada caminho.
+ * Os três caminhos de cada classe e os cinco talentos do tronco principal de cada um.
+ * O desenho da árvore, com o resto dos nós, está em `floco.ts`.
  */
 export const TALENTOS_POR_CAMINHO = 5;
-export type Caminhos = readonly [number, number, number];
-export const SEM_CAMINHO: Caminhos = [0, 0, 0];
 
-/** O que um talento liga para sempre. Tudo se soma, menos o que está marcado como "multiplica". */
+/** O que os talentos ligam para sempre. Tudo se soma: nada que se aprende apaga o que já se sabia. */
 export interface Passivas {
   /** Multiplica. */
   vida: number;
@@ -20,6 +19,7 @@ export interface Passivas {
   ritmo: number;
   passo: number;
   sofre: number;
+  recarga: number;
   /** Multiplica a duração das marcas. */
   marcas: number;
   /** Multiplica o dano que continua: fogo e veneno. */
@@ -39,13 +39,13 @@ export interface Passivas {
   /** Multiplica o dano em quem está com a marca de um elemento. */
   contra: Partial<Record<Elemento, number>>;
   /** De tantos em tantos golpes comuns, um deixa esta marca. */
-  comum: { marca: Elemento; cada: number } | null;
+  comum: readonly { marca: Elemento; cada: number }[];
   /** Com menos que esta parte da vida, muda o que causa e o que sofre. */
-  acuado: { abaixo: number; causa: number; sofre: number } | null;
+  acuado: readonly { abaixo: number; causa: number; sofre: number }[];
   /** Mais dano em quem já está com menos que esta parte da vida. */
-  finaliza: { abaixo: number; vezes: number } | null;
-  aoEsquivar: NomeDeBencao | null;
-  aoDerrubar: { bencao: NomeDeBencao; cura: number } | null;
+  finaliza: readonly { abaixo: number; vezes: number }[];
+  aoEsquivar: readonly NomeDeBencao[];
+  aoDerrubar: readonly { bencao: NomeDeBencao; cura: number }[];
 }
 
 /** Como um talento mexe numa habilidade. `dano`, `recarga`, `raio`, `cura` e `escudo` multiplicam. */
@@ -72,6 +72,7 @@ export interface Talento {
   abre?: NomeDeHabilidade;
   sempre?: Partial<Passivas>;
   muda?: Partial<Record<NomeDeHabilidade, Mudanca>>;
+  combo?: Combo;
 }
 
 export interface Caminho {
@@ -90,7 +91,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
         { nome: "Pedra firme", descricao: "Muralha volta 30% mais cedo.", muda: { muralha: { recarga: 0.7 } } },
         { nome: "Estandarte", descricao: "Abre Estandarte: uma área onde você e os amigos sofrem menos e se curam.", abre: "estandarte" },
         { nome: "Escudo vivo", descricao: "Golpe de escudo também dá escudo a você e causa 40% mais dano.", muda: { "golpe-de-escudo": { dano: 1.4, efeito: { em: "mim", escudo: 24 } } } },
-        { nome: "Inabalável", descricao: "Com menos de 40% da vida, sofre 35% menos. Grito de guerra dá 50% mais escudo.", sempre: { acuado: { abaixo: 0.4, causa: 1.1, sofre: 0.65 } }, muda: { "grito-de-guerra": { escudo: 1.5 } } },
+        { nome: "Inabalável", descricao: "Com menos de 40% da vida, sofre 35% menos. Grito de guerra dá 50% mais escudo.", sempre: { acuado: [{ abaixo: 0.4, causa: 1.1, sofre: 0.65 }] }, muda: { "grito-de-guerra": { escudo: 1.5 } } },
       ],
     },
     {
@@ -110,7 +111,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
         { nome: "Voto de sangue", descricao: "Durante a Muralha, devolve também 80% do golpe.", muda: { muralha: { efeito: { bencao: "juramento" } } } },
         { nome: "Vingança", descricao: "Abre Vingança: um golpe que cresce com a vida que você perdeu.", abre: "vinganca" },
         { nome: "Sangue por sangue", descricao: "Recupera 6% do dano que causa.", sempre: { rouba: 0.06 } },
-        { nome: "Juramento eterno", descricao: "Devolve mais 25%. Com menos da metade da vida, causa 20% mais dano.", sempre: { devolve: 0.25, acuado: { abaixo: 0.5, causa: 1.2, sofre: 1 } } },
+        { nome: "Juramento eterno", descricao: "Devolve mais 25%. Com menos da metade da vida, causa 20% mais dano.", sempre: { devolve: 0.25, acuado: [{ abaixo: 0.5, causa: 1.2, sofre: 1 }] } },
       ],
     },
   ],
@@ -118,7 +119,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Veneno", resumo: "Dano que continua doendo.", cor: 0x9be86a,
       talentos: [
-        { nome: "Toxina", descricao: "Um em cada três golpes comuns envenena.", sempre: { comum: { marca: "natureza", cada: 3 } } },
+        { nome: "Toxina", descricao: "Um em cada três golpes comuns envenena.", sempre: { comum: [{ marca: "natureza", cada: 3 }] } },
         { nome: "Veneno forte", descricao: "Veneno e fogo doem 30% mais.", sempre: { dor: 1.3 } },
         { nome: "Nuvem tóxica", descricao: "Abre Nuvem tóxica: um frasco que envenena quem ficar na área.", abre: "nuvem-toxica" },
         { nome: "Dose dupla", descricao: "O veneno se acumula até três vezes.", sempre: { acumula: true } },
@@ -131,8 +132,8 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
         { nome: "Gosto de sangue", descricao: "Recupera 6% do dano que causa. 8% mais dano.", sempre: { rouba: 0.06, dano: 1.08 } },
         { nome: "Sede funda", descricao: "Sede de sangue volta 30% mais cedo.", muda: { "sede-de-sangue": { recarga: 0.7 } } },
         { nome: "Corte rubro", descricao: "Abre Corte rubro: gira a lâmina e cura metade do dano.", abre: "corte-rubro" },
-        { nome: "Frenesi", descricao: "Derrubar um inimigo ativa a Sede de sangue. 10% mais dano.", sempre: { dano: 1.1, aoDerrubar: { bencao: "sede", cura: 0.05 } } },
-        { nome: "Vida por vida", descricao: "Com menos de 60% da vida, causa 25% mais dano. Recupera mais 4%.", sempre: { rouba: 0.04, acuado: { abaixo: 0.6, causa: 1.25, sofre: 1 } } },
+        { nome: "Frenesi", descricao: "Derrubar um inimigo ativa a Sede de sangue. 10% mais dano.", sempre: { dano: 1.1, aoDerrubar: [{ bencao: "sede", cura: 0.05 }] } },
+        { nome: "Vida por vida", descricao: "Com menos de 60% da vida, causa 25% mais dano. Recupera mais 4%.", sempre: { rouba: 0.04, acuado: [{ abaixo: 0.6, causa: 1.25, sofre: 1 }] } },
       ],
     },
     {
@@ -141,7 +142,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
         { nome: "Pelas costas", descricao: "25% mais crítico pelas costas ou em quem está atordoado.", sempre: { costas: 0.25 } },
         { nome: "Passo duplo", descricao: "Passo sombrio volta 30% mais cedo.", muda: { "passo-sombrio": { recarga: 0.7 } } },
         { nome: "Fumaça", descricao: "Abre Fumaça: atordoa em volta e deixa você oculto, com muito crítico.", abre: "fumaca" },
-        { nome: "Reflexo", descricao: "Esquivar de um golpe deixa você oculto.", sempre: { aoEsquivar: "oculto" } },
+        { nome: "Reflexo", descricao: "Esquivar de um golpe deixa você oculto.", sempre: { aoEsquivar: ["oculto"] } },
         { nome: "Assassino", descricao: "O crítico causa mais 40% de dano.", sempre: { danoCritico: 0.4 } },
       ],
     },
@@ -150,7 +151,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Flecha venenosa", resumo: "Envenena de longe e espera cair.", cor: 0x9be86a,
       talentos: [
-        { nome: "Ponta suja", descricao: "Uma em cada duas flechas comuns envenena.", sempre: { comum: { marca: "natureza", cada: 2 } } },
+        { nome: "Ponta suja", descricao: "Uma em cada duas flechas comuns envenena.", sempre: { comum: [{ marca: "natureza", cada: 2 }] } },
         { nome: "Espinheiro", descricao: "Chuva de espinhos fica maior e volta 25% mais cedo.", muda: { "chuva-de-espinhos": { raio: 1.25, recarga: 0.75 } } },
         { nome: "Flecha-serpente", descricao: "Abre Flecha-serpente: atravessa todos em linha e envenena.", abre: "flecha-serpente" },
         { nome: "Dose dupla", descricao: "O veneno se acumula até três vezes.", sempre: { acumula: true } },
@@ -163,8 +164,8 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
         { nome: "Ponta sedenta", descricao: "Recupera 7% do dano que causa.", sempre: { rouba: 0.07 } },
         { nome: "Leque cheio", descricao: "Salto e leque solta cinco flechas.", muda: { "salto-de-tres-flechas": { quantos: 5, leque: 52 } } },
         { nome: "Flecha rubra", descricao: "Abre Flecha rubra: um tiro pesado que cura metade do dano.", abre: "flecha-rubra" },
-        { nome: "Troféu", descricao: "Derrubar um inimigo cura e ativa o Olho de águia. 5% mais dano.", sempre: { dano: 1.05, aoDerrubar: { bencao: "olho", cura: 0.12 } } },
-        { nome: "Fim da caçada", descricao: "25% mais dano em quem está com menos da metade da vida.", sempre: { finaliza: { abaixo: 0.5, vezes: 1.25 } } },
+        { nome: "Troféu", descricao: "Derrubar um inimigo cura e ativa o Olho de águia. 5% mais dano.", sempre: { dano: 1.05, aoDerrubar: [{ bencao: "olho", cura: 0.12 }] } },
+        { nome: "Fim da caçada", descricao: "25% mais dano em quem está com menos da metade da vida.", sempre: { finaliza: [{ abaixo: 0.5, vezes: 1.25 }] } },
       ],
     },
     {
@@ -182,7 +183,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Fogo", resumo: "Explode e deixa queimando.", cor: 0xff8a3c,
       talentos: [
-        { nome: "Brasa viva", descricao: "15% mais dano de fogo. Uma em cada três faíscas incendeia.", sempre: { elemento: { fogo: 1.15 }, comum: { marca: "fogo", cada: 3 } } },
+        { nome: "Brasa viva", descricao: "15% mais dano de fogo. Uma em cada três faíscas incendeia.", sempre: { elemento: { fogo: 1.15 }, comum: [{ marca: "fogo", cada: 3 }] } },
         { nome: "Céu em chamas", descricao: "Meteoro volta 25% mais cedo.", muda: { meteoro: { recarga: 0.75 } } },
         { nome: "Bola de fogo", descricao: "Abre Bola de fogo: explode onde acertar.", abre: "bola-de-fogo" },
         { nome: "Fogo teimoso", descricao: "Fogo e veneno doem 40% mais.", sempre: { dor: 1.4 } },
@@ -192,7 +193,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Gelo", resumo: "Ninguém chega perto de você.", cor: 0x7fd4ff,
       talentos: [
-        { nome: "Toque frio", descricao: "Uma em cada três faíscas deixa lento.", sempre: { comum: { marca: "gelo", cada: 3 } } },
+        { nome: "Toque frio", descricao: "Uma em cada três faíscas deixa lento.", sempre: { comum: [{ marca: "gelo", cada: 3 }] } },
         { nome: "Lança funda", descricao: "Lança de gelo causa 40% mais dano e volta 20% mais cedo.", muda: { "lanca-de-gelo": { dano: 1.4, recarga: 0.8 } } },
         { nome: "Nova de gelo", descricao: "Abre Nova de gelo: congela todos em volta.", abre: "nova-de-gelo" },
         { nome: "Casca de gelo", descricao: "Passo do vento dá o dobro de escudo.", muda: { "passo-do-vento": { escudo: 2 } } },
@@ -234,7 +235,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Maldição", resumo: "Enfraquece e consome os inimigos.", cor: 0xb98aff,
       talentos: [
-        { nome: "Mau agouro", descricao: "Uma em cada três pancadas enfraquece.", sempre: { comum: { marca: "sombra", cada: 3 } } },
+        { nome: "Mau agouro", descricao: "Uma em cada três pancadas enfraquece.", sempre: { comum: [{ marca: "sombra", cada: 3 }] } },
         { nome: "Chão profano", descricao: "Chão sagrado também enfraquece e fere 30% mais.", muda: { "chao-sagrado": { marca: "sombra", dano: 1.3 } } },
         { nome: "Praga", descricao: "Abre Praga: salta entre os inimigos, envenena e enfraquece.", abre: "praga" },
         { nome: "Definhar", descricao: "20% mais dano em quem está enfraquecido.", sempre: { contra: { sombra: 1.2 } } },
@@ -249,7 +250,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
         { nome: "Passo leve", descricao: "Anda 5% mais rápido e bate 6% mais rápido.", sempre: { passo: 1.05, ritmo: 1.06 } },
         { nome: "Sem descanso", descricao: "Marcha volta 30% mais cedo.", muda: { marcha: { recarga: 0.7 } } },
         { nome: "Passo de dança", descricao: "Abre Passo de dança: atravessa os inimigos sem ser atingido.", abre: "passo-de-danca" },
-        { nome: "No compasso", descricao: "Esquivar de um golpe ativa a Marcha.", sempre: { dano: 1.05, aoEsquivar: "marcha" } },
+        { nome: "No compasso", descricao: "Esquivar de um golpe ativa a Marcha.", sempre: { dano: 1.05, aoEsquivar: ["marcha"] } },
         { nome: "Nota dupla", descricao: "A Nota vira duas.", muda: { nota: { quantos: 2, leque: 10, dano: 0.62 } } },
       ],
     },
@@ -266,7 +267,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Lamento", resumo: "Medo e lentidão em quem ouve.", cor: 0xb98aff,
       talentos: [
-        { nome: "Tom menor", descricao: "Uma em cada três notas deixa lento. Suas marcas duram 15% mais.", sempre: { comum: { marca: "gelo", cada: 3 }, marcas: 1.15 } },
+        { nome: "Tom menor", descricao: "Uma em cada três notas deixa lento. Suas marcas duram 15% mais.", sempre: { comum: [{ marca: "gelo", cada: 3 }], marcas: 1.15 } },
         { nome: "Sono pesado", descricao: "Acalanto fica maior e volta 20% mais cedo.", muda: { acalanto: { raio: 1.3, recarga: 0.8 } } },
         { nome: "Lamento", descricao: "Abre Lamento: assusta quem está em volta, que se afasta lento e fraco.", abre: "lamento" },
         { nome: "Desespero", descricao: "25% mais dano em quem está lento.", sempre: { contra: { gelo: 1.25 } } },
@@ -277,14 +278,14 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
 };
 
 export const SEM_PASSIVAS: Passivas = {
-  vida: 1, dano: 1, cura: 1, ritmo: 1, passo: 1, sofre: 1, marcas: 1, dor: 1, critico: 0, danoCritico: 0, rouba: 0, devolve: 0, costas: 0, acumula: false,
-  elemento: {}, contra: {}, comum: null, acuado: null, finaliza: null, aoEsquivar: null, aoDerrubar: null,
+  vida: 1, dano: 1, cura: 1, ritmo: 1, passo: 1, sofre: 1, recarga: 1, marcas: 1, dor: 1, critico: 0, danoCritico: 0, rouba: 0, devolve: 0, costas: 0, acumula: false,
+  elemento: {}, contra: {}, comum: [], acuado: [], finaliza: [], aoEsquivar: [], aoDerrubar: [],
 };
-const MULTIPLICAM = ["vida", "dano", "cura", "ritmo", "passo", "sofre", "marcas", "dor"] as const;
+const MULTIPLICAM = ["vida", "dano", "cura", "ritmo", "passo", "sofre", "recarga", "marcas", "dor"] as const;
 const SOMAM = ["critico", "danoCritico", "rouba", "devolve", "costas"] as const;
 
-/** Os talentos já aprendidos, na ordem dos caminhos. */
-export const aprendidos = (classe: Classe, caminhos: Caminhos): Talento[] => ARVORES[classe].flatMap(({ talentos }, i) => talentos.slice(0, caminhos[i]));
+/** Os talentos já aprendidos, na ordem do floco. */
+export const aprendidos = (classe: Classe, caminhos: Caminhos): Talento[] => floco(classe).flatMap(({ id, talento }) => (sabeNo(caminhos, id) ? talento : []));
 
 const juntarElementos = (a: Partial<Record<Elemento, number>>, b: Partial<Record<Elemento, number>> = {}) => {
   const junto = { ...a };
@@ -292,7 +293,7 @@ const juntarElementos = (a: Partial<Record<Elemento, number>>, b: Partial<Record
   return junto;
 };
 
-const chaveDe = (classe: Classe, caminhos: Caminhos) => `${classe}${caminhos.join("")}`;
+const chaveDe = (classe: Classe, caminhos: Caminhos) => `${classe}${caminhos.join(".")}`;
 const passivasProntas = new Map<string, Passivas>();
 
 export function passivasDe(classe: Classe, caminhos: Caminhos): Passivas {
@@ -307,12 +308,11 @@ export function passivasDe(classe: Classe, caminhos: Caminhos): Passivas {
     total.acumula ||= sempre.acumula ?? false;
     total.elemento = juntarElementos(total.elemento, sempre.elemento);
     total.contra = juntarElementos(total.contra, sempre.contra);
-    // Destes só vale um; o do caminho mais avançado ganha por vir depois do mesmo caminho.
-    total.comum = sempre.comum ?? total.comum;
-    total.acuado = sempre.acuado ?? total.acuado;
-    total.finaliza = sempre.finaliza ?? total.finaliza;
-    total.aoEsquivar = sempre.aoEsquivar ?? total.aoEsquivar;
-    total.aoDerrubar = sempre.aoDerrubar ?? total.aoDerrubar;
+    total.comum = [...total.comum, ...(sempre.comum ?? [])];
+    total.acuado = [...total.acuado, ...(sempre.acuado ?? [])];
+    total.finaliza = [...total.finaliza, ...(sempre.finaliza ?? [])];
+    total.aoEsquivar = [...total.aoEsquivar, ...(sempre.aoEsquivar ?? [])];
+    total.aoDerrubar = [...total.aoDerrubar, ...(sempre.aoDerrubar ?? [])];
   }
   passivasProntas.set(chave, total);
   return total;
@@ -361,7 +361,9 @@ export function habilidadeDe(classe: Classe, caminhos: Caminhos, nome: NomeDeHab
 }
 
 /** O caminho em que a pessoa mais avançou, ou null. No empate, o primeiro. */
-export function caminhoPrincipal(caminhos: Caminhos): 0 | 1 | 2 | null {
-  const maior = Math.max(...caminhos);
-  return maior === 0 ? null : (caminhos.indexOf(maior) as 0 | 1 | 2);
+export function caminhoPrincipal(classe: Classe, caminhos: Caminhos): 0 | 1 | 2 | null {
+  const andado = [0, 0, 0];
+  for (const { id, caminho, custo } of floco(classe)) if (caminho !== null && sabeNo(caminhos, id)) andado[caminho] = (andado[caminho] ?? 0) + custo;
+  const maior = Math.max(...andado);
+  return maior === 0 ? null : (andado.indexOf(maior) as 0 | 1 | 2);
 }

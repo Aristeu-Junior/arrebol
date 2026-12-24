@@ -169,12 +169,6 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
       if (!pessoa?.trocas.gastar(performance.now())) return;
       if (this.luta.aprender(pessoa.id, bruto)) void this.guardar(pessoa);
     },
-    [Mensagem.Esquecer]: (cliente: Client) => {
-      const pessoa = this.gente.get(cliente.sessionId);
-      if (!pessoa?.trocas.gastar(performance.now())) return;
-      if (this.luta.esquecer(pessoa.id)) void this.guardar(pessoa);
-      else cliente.send(Mensagem.Recado, "A árvore só se refaz na vila, fora da luta.");
-    },
     [Mensagem.Barra]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
       if (!pessoa?.trocas.gastar(performance.now())) return;

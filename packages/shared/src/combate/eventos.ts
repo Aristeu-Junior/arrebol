@@ -45,6 +45,8 @@ export type Evento = Ponto &
     | { t: "devolveu"; de: string; em: string }
     /** Um tiro que explode chegou ao fim. */
     | { t: "explodiu"; de: string; raio: number; habilidade: NomeDeHabilidade }
+    /** Uma habilidade logo depois de outra completou um combo. */
+    | { t: "combo"; de: string; nome: string }
     /** Só a própria pessoa recebe. */
     | { t: "experiencia"; em: string; quanto: number }
     /** Ouro e coisas que o inimigo deixou. Só a própria pessoa recebe. */

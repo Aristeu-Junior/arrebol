@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  type Acao, ARVORES, BICHOS, type Caminhos, habilidadeDoCorpo, jeitoDoAtaque, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, NIVEL_DA_RACA, RACAS, RACIAL, SEGUNDOS_CAIDO, type TipoDeBicho,
+  type Acao, ARVORES, BICHOS, CENTRO, floco, NIVEL_MAXIMO, NOS_POR_PONTA, NOVAS, TAMANHO_DA_BARRA, habilidadeDoCorpo, jeitoDoAtaque, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, NIVEL_DA_RACA, RACAS, RACIAL, SEGUNDOS_CAIDO, type TipoDeBicho,
 } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 import { Luta } from "../src/mundo/Luta.ts";
@@ -771,16 +771,22 @@ describe("entender a luta", () => {
   });
 });
 
+/** Quantos talentos do tronco principal de cada caminho. */
+type Troncos = readonly [number, number, number];
+const nosDosTroncos = (troncos: Troncos) => troncos.flatMap((n, i) => Array.from({ length: n }, (_, k) => i * 2 * NOS_POR_PONTA + k));
+/** Alguém no nível máximo com estes nós acesos e o que eles abrem nos primeiros botões. */
+const comNos = (arena: Arena, classe: Classe, nos: readonly number[], onde: Ponto = perto, nivel = NIVEL_MAXIMO) => {
+  const j = arena.jogador("ana", onde, classe, 0, "orc", nivel);
+  for (const no of nos) expect(arena.luta.aprender("ana", no), `nó ${no}`).toBe(true);
+  const abertas = nos.flatMap((no) => floco(classe)[no]?.talento.abre ?? []);
+  const barra = [...new Set([...abertas, ...kitDaClasse(classe).slice(1)])].slice(0, TAMANHO_DA_BARRA - 1);
+  expect(arena.luta.montarBarra("ana", [kitDaClasse(classe)[0], ...barra, ...Array<null>(TAMANHO_DA_BARRA - 1 - barra.length).fill(null)])).toBe(true);
+  return j;
+};
+
 describe("talentos na luta", () => {
   /** Alguém no nível 10 com tantos talentos em cada caminho e as habilidades abertas nos primeiros botões. */
-  const formado = (arena: Arena, classe: Classe, caminhos: Caminhos, onde: Ponto = perto) => {
-    const j = arena.jogador("ana", onde, classe, 0, "orc", 10);
-    caminhos.forEach((n, i) => { for (let k = 0; k < n; k++) expect(arena.luta.aprender("ana", i)).toBe(true); });
-    const abertas = ARVORES[classe].flatMap(({ talentos }, i) => talentos.slice(0, caminhos[i]).flatMap((t) => t.abre ?? []));
-    const resto = kitDaClasse(classe).slice(1);
-    expect(arena.luta.montarBarra("ana", [kitDaClasse(classe)[0], ...abertas, ...resto].slice(0, 6))).toBe(true);
-    return j;
-  };
+  const formado = (arena: Arena, classe: Classe, troncos: Troncos, onde: Ponto = perto) => comNos(arena, classe, nosDosTroncos(troncos), onde);
   const bater = (arena: Arena, j: Jogador, segundos: number) => arena.passar(segundos, () => j.agir(0, arena.bicho.posicao));
   const alvo = { tipo: "boneco", x: 1040, y: 1000 } as const;
 
@@ -802,7 +808,7 @@ describe("talentos na luta", () => {
   });
 
   it("um em cada três golpes comuns envenena, e o veneno se acumula até três vezes", () => {
-    const dorMaior = (caminhos: Caminhos) => {
+    const dorMaior = (caminhos: Troncos) => {
       const arena = new Arena([alvo]);
       const ana = formado(arena, "lamina", caminhos);
       bater(arena, ana, 9);
@@ -824,7 +830,7 @@ describe("talentos na luta", () => {
   });
 
   it("bate mais em quem está com a marca do caminho", () => {
-    const golpe = (caminhos: Caminhos) => {
+    const golpe = (caminhos: Troncos) => {
       const arena = new Arena([alvo]);
       const ana = formado(arena, "mago", caminhos);
       arena.luta.marcar(arena.bicho.id, "gelo", 10, "ana", { duracao: 5 });
@@ -855,7 +861,7 @@ describe("talentos na luta", () => {
   const novas = CLASSES.flatMap((classe) => ARVORES[classe].map(({ talentos }, i) => ({ classe, i, nome: talentos.flatMap((t) => t.abre ?? [])[0] ?? "soco" })));
   it.each(novas)("$classe: $nome funciona", ({ classe, i, nome }) => {
     const arena = new Arena([{ tipo: "boneco", x: 1050, y: 1000 }]);
-    const ana = formado(arena, classe, [0, 1, 2].map((c) => (c === i ? 3 : 0)) as unknown as Caminhos);
+    const ana = formado(arena, classe, [0, 1, 2].map((c) => (c === i ? 3 : 0)) as unknown as Troncos);
     ana.heroi.vida = 40;
     const h = habilidade(nome);
     ana.agir(1, { x: 1050, y: 1000 });
@@ -897,20 +903,70 @@ describe("talentos na luta", () => {
     expect(golpe(0.55) / golpe(1)).toBeGreaterThan(1.3);
   });
 
-  it("só se esquece a árvore na vila, e nada muda no meio da luta", () => {
-    const vila = { x: 900, y: 900, largura: 200, altura: 200 };
-    const arena = new Arena([{ tipo: "draugr", x: 1300, y: 1000 }], vila);
-    const ana = formado(arena, "mago", [3, 0, 0], { x: 1000, y: 1000 });
-    ana.corpo.posicao = { x: 1240, y: 1000 };
-    expect(arena.luta.esquecer("ana")).toBe(false);
+  it("não dá para trocar a barra no meio da luta", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = formado(arena, "mago", [3, 0, 0]);
     arena.passar(2);
     expect(arena.bicho.alvo).toBe("ana");
-    expect(arena.luta.montarBarra("ana", kitDaClasse("mago"))).toBe(false);
-    ana.corpo.posicao = { x: 1000, y: 1000 };
-    arena.passar(12);
-    expect(arena.luta.esquecer("ana")).toBe(true);
-    expect(ana.heroi.ficha.caminhos).toEqual([0, 0, 0]);
-    expect([...ana.heroi.ficha.barra].sort()).toEqual([...kitDaClasse("mago")].sort());
+    expect(arena.luta.montarBarra("ana", ana.heroi.ficha.barra)).toBe(false);
+  });
+
+  // Do centro até a habilidade, pelo caminho mais curto.
+  const ateO = (classe: Classe, alvo: number): number[] => {
+    const nos = floco(classe);
+    if (alvo === CENTRO) return [0, 1, 2].flatMap((p) => Array.from({ length: 5 }, (_, k) => p * 2 * NOS_POR_PONTA + k)).concat(CENTRO);
+    const inicio = Math.floor(alvo / NOS_POR_PONTA) * NOS_POR_PONTA;
+    return nos.filter(({ id }) => id >= inicio && id <= alvo).map(({ id }) => id);
+  };
+  const ineditas = CLASSES.flatMap((classe) => floco(classe).flatMap(({ id, talento }) => (talento.abre && talento.abre in NOVAS ? [{ classe, id, nome: talento.abre }] : [])));
+  it.each(ineditas)("$classe: $nome faz o que promete", ({ classe, id, nome }) => {
+    const h = habilidade(nome);
+    const puxa = h.empurrao < 0;
+    const casa = { x: puxa ? 1090 : 1050, y: 1000 };
+    const arena = new Arena([{ tipo: "boneco", ...casa }]);
+    const ana = comNos(arena, classe, ateO(classe, id));
+    ana.heroi.vida = 60;
+    const qual = ana.heroi.ficha.barra.indexOf(nome);
+    expect(qual).toBeGreaterThan(0);
+    ana.agir(qual, casa);
+    arena.passar(6);
+    expect(arena.de("golpe")[0]).toMatchObject({ habilidade: nome });
+    const feridos = danosEm(arena, arena.bicho.id).filter((d) => !d.continuo);
+    expect(feridos.length > 0, "fere").toBe(h.dano > 0);
+    if (h.ecos) expect(feridos.length).toBe(h.ecos.vezes + 1);
+    if (h.alcance.tipo === "alvo" && h.alcance.chuva) expect(arena.de("aviso")).toHaveLength(h.alcance.chuva.quantas);
+    if (h.efeito?.bencao) expect(arena.de("bencao").map((e) => e.qual)).toContain(h.efeito.bencao);
+    if (h.efeito?.escudo) expect(arena.de("escudo").length).toBeGreaterThan(0);
+    if (h.rouba || h.efeito?.cura) expect(arena.de("cura").length).toBeGreaterThan(0);
+  });
+
+  it("a corrente de ferro puxa o inimigo para perto, sem passar do ponto", () => {
+    const arena = new Arena([{ tipo: "draugr", x: 1130, y: 1000 }]);
+    const ana = comNos(arena, "guardiao", [9, 10]);
+    ana.agir(1, { x: 1130, y: 1000 });
+    arena.passar(0.7);
+    expect(arena.bicho.posicao.x).toBeLessThan(1112);
+    expect(arena.bicho.posicao.x).toBeGreaterThan(1000);
+  });
+
+  it("um combo bate mais forte, avisa, e só vale na ordem certa e logo em seguida", () => {
+    // Avalanche: Fenda logo depois de Investida.
+    const golpe = (espera: number, comCombo: boolean) => {
+      const arena = new Arena([{ tipo: "boneco", x: 1130, y: 1000 }]);
+      const ana = comNos(arena, "guardiao", comCombo ? [27, 28, 29, 30] : [27, 28, 18, 19, 20, 24, 23]);
+      const { barra } = ana.heroi.ficha;
+      ana.agir(barra.indexOf("investida"), { x: 1130, y: 1000 });
+      arena.passar(espera);
+      const antes = danosEm(arena, arena.bicho.id).length;
+      ana.agir(barra.indexOf(comCombo ? "fenda" : "bigorna"), arena.bicho.posicao);
+      arena.passar(1.2);
+      return { dano: danosEm(arena, arena.bicho.id).slice(antes)[0]?.quanto ?? 0, avisos: arena.de("combo") };
+    };
+    const [rapido, lento] = [golpe(0.6, true), golpe(4, true)];
+    expect(rapido.avisos).toMatchObject([{ de: "ana", nome: "Avalanche" }]);
+    expect(lento.avisos).toHaveLength(0);
+    expect(rapido.dano / lento.dano).toBeGreaterThan(1.4);
+    expect(golpe(0.6, false).avisos).toHaveLength(0);
   });
 });
 
@@ -923,9 +979,10 @@ function duelar(classe: Classe, tipo: TipoDeBicho, nivelDele: number, nivel: num
   const livres = (nivel - 1) * 3;
   const { principal } = FICHAS[classe];
   arena.luta.distribuir("ana", principal === "forca" ? { forca: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) } : { [principal]: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) });
-  for (const caminho of talentos) expect(arena.luta.aprender("ana", caminho)).toBe(true);
-  const nova = ARVORES[classe].flatMap(({ talentos: t }, i) => t.slice(0, talentos.filter((c) => c === i).length).flatMap((x) => x.abre ?? []))[0];
-  if (nova && sai) expect(arena.luta.montarBarra("ana", kitDaClasse(classe).map((nome, i) => (i === sai ? nova : nome)))).toBe(true);
+  for (const no of talentos) expect(arena.luta.aprender("ana", no), `nó ${no}`).toBe(true);
+  const nova = talentos.flatMap((no) => floco(classe)[no]?.talento.abre ?? [])[0];
+  const vazios = Array<null>(TAMANHO_DA_BARRA - 6).fill(null);
+  if (nova && sai) expect(arena.luta.montarBarra("ana", [...kitDaClasse(classe).map((nome, i) => (i === sai ? nova : nome)), ...vazios])).toBe(true);
   const alcance = alcanceDaClasse(classe);
   const visto = new Set<string>();
   const fugas = new Set<string>();
@@ -1031,13 +1088,13 @@ describe("equilíbrio", () => {
     expect(Math.max(...tempos) / Math.min(...tempos), geral).toBeLessThan(1.15);
   }, 120_000);
 
-  // Um caminho inteiro no nível 6: é quando a escolha acabou de se completar.
+  // Um tronco inteiro no nível 18: é quando a primeira ponta pode se completar.
   // Contra os três inimigos juntos, porque cada um é fraco a elementos diferentes.
   it.each(CLASSES)("%s: os três caminhos vencem em tempo parecido", (classe) => {
     const inimigos = [["javali", 10], ["draugr", 9], ["fogo-fatuo", 11]] as const;
     const lutar = (nome: string, vezes: number, caminho: number | null, sai: number | null) => {
-      const talentos = caminho === null ? [] : Array<number>(5).fill(caminho);
-      const partes = inimigos.map(([tipo, dele]) => resumir(nome, Array.from({ length: vezes }, (_, i) => duelar(classe, tipo, dele, 6, i + 1, talentos, sai))));
+      const talentos = caminho === null ? [] : nosDosTroncos([0, 1, 2].map((c) => (c === caminho ? 5 : 0)) as unknown as Troncos);
+      const partes = inimigos.map(([tipo, dele]) => resumir(nome, Array.from({ length: vezes }, (_, i) => duelar(classe, tipo, dele + 12, 18, i + 1, talentos, sai))));
       const media = (f: (p: (typeof partes)[number]) => number) => partes.reduce((t, p) => t + f(p), 0) / partes.length;
       return { nome, vitorias: Math.min(...partes.map((p) => p.vitorias)), segundos: media((p) => p.segundos), sofrido: media((p) => p.sofrido), cada: partes.map((p) => p.segundos.toFixed(1)).join(" ") };
     };

@@ -59,7 +59,7 @@ describe("raças", () => {
 
   it("trocar de raça não zera a espera", () => {
     const ficha = noNivel(3, "humano");
-    const corpo = { ...corpoDe(ficha), recargas: [0, 0, 0, 0, 0, 0, 500] };
+    const corpo = { ...corpoDe(ficha), recargas: [...Array<number>(RACIAL).fill(0), 500] };
     const outra = { ...ficha, raca: "orc" as const };
     expect(afinar(corpo, outra, numerosDe(outra)).recargas[RACIAL]).toBe(500);
   });

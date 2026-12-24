@@ -19,7 +19,7 @@ export function retratarHeroi({ corpo, ficha, numeros, vida, escudo, marcas, ben
     escudo: Math.ceil(escudo),
     marcas: marcas.bits,
     bencaos: bencaos.bits,
-    caminho: (caminhoPrincipal(ficha.caminhos) ?? -1) + 1,
+    caminho: (caminhoPrincipal(ficha.classe, ficha.caminhos) ?? -1) + 1,
     ultimo: corpo.ultimo,
     corpo: codificarCorpo(corpo.corpo),
     ficha: codificarFicha(ficha),
