@@ -1,0 +1,36 @@
+{
+  "name": "arrebol",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n servidor,cliente -c yellow,magenta \"npm run dev -w @arrebol/server\" \"npm run dev -w @arrebol/client\"",
+    "amostra": "npm run build -w @arrebol/client -- --mode amostra",
+    "build": "npm run build -w @arrebol/client && npm run build -w @arrebol/server",
+    "start": "node apps/server/dist/index.js",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
+    "arte": "tsx ferramentas/arte/montar.mjs",
+    "robos": "tsx apps/server/robos/index.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "semver": "^7.8.6"
+  }
+}
