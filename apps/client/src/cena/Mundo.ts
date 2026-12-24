@@ -1,7 +1,6 @@
 import * as Phaser from "phaser";
-import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidade, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
-import { montarChao } from "../arte/chao.ts";
-import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
+import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, biomaEm, BIOMAS, BLOCO, CEU, codificarAparencia, ESPACOS, type Evento, habilidade, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, type Objeto, PASSO, type Ponto, SEGUNDOS_CAIDO, tipoDe, type TipoDeObjeto, zonaEm } from "@arrebol/shared";
+import { BLOCOS_POR_BIOMA, montarChao } from "../arte/chao.ts";
 import recortes from "../arte/gerado/cenario.json";
 import enderecoDoCenario from "../arte/gerado/cenario.png?url";
 import { carregarLetras } from "../arte/letras.ts";
@@ -14,15 +13,21 @@ import { Bichos, elementosDe } from "./Bichos.ts";
 import { Controles } from "./Controles.ts";
 import { type Abencoado, Efeitos } from "./Efeitos.ts";
 import { Ambiente } from "./Ambiente.ts";
+import { Clima } from "./Clima.ts";
+import { Perto } from "./perto.ts";
 import { ajustes } from "../jogo/ajustes.ts";
 import { Moradores } from "./Moradores.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
 
+const enderecosDoChao = import.meta.glob<string>("../arte/gerado/chao/*.png", { query: "?url", import: "default", eager: true });
+
 const PROFUNDIDADE = { chao: -40, agua: -39, grama: -38, penhasco: -37, rasteiro: -30, marca: -20 } as const;
 /** Sem bater nem apanhar por este tempo, a luta acabou e os menus voltam. */
 const FIM_DA_LUTA_MS = 4500;
+/** Só as árvores têm a sombra redonda embaixo da copa. */
+const ARVORE = /^(arvore|pinheiro|cerejeira)/;
 const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 };
 
 export class Mundo extends Phaser.Scene {
@@ -49,10 +54,12 @@ export class Mundo extends Phaser.Scene {
   private posicao: Ponto = { x: 0, y: 0 };
   private luzes: Luz[] = [];
   private ambiente!: Ambiente;
-  /** Tudo que fica parado no cenário, para esconder o que está fora da tela. */
-  private cenario: Phaser.GameObjects.Image[] = [];
+  /** O que fica parado no cenário: só existe o que está perto da câmera. */
+  private paisagem!: Perto<Objeto & { ordem: number }>;
+  private readonly pedacos = new Map<string, { desenhos: Phaser.GameObjects.Image[]; copas: Phaser.GameObjects.Sprite[]; luzes: Luz[] }>();
   private recorte = { x: Infinity, y: Infinity };
   private copas: Phaser.GameObjects.Sprite[] = [];
+  private clima!: Clima;
   private quadrosDaAgua: Phaser.Tilemaps.TilemapLayer[] = [];
   private pararDeOuvir: (() => void) | null = null;
 
@@ -72,7 +79,7 @@ export class Mundo extends Phaser.Scene {
     this.ultimoAlvo = null;
     this.luzes = [];
     this.copas = [];
-    this.cenario = [];
+    this.pedacos.clear();
     this.recorte = { x: Infinity, y: Infinity };
     this.quadrosDaAgua = [];
     this.ensaio = [];
@@ -80,7 +87,10 @@ export class Mundo extends Phaser.Scene {
   }
 
   preload() {
-    if (!this.textures.exists("blocos")) this.load.image("blocos", enderecoDosBlocos);
+    for (const bioma of BIOMAS) {
+      const endereco = enderecosDoChao[`../arte/gerado/chao/${bioma}.png`];
+      if (endereco && !this.textures.exists(`chao-${bioma}`)) this.load.image(`chao-${bioma}`, endereco);
+    }
     if (!this.textures.exists("cenario")) this.load.image("cenario", enderecoDoCenario);
     Bichos.preload(this);
     this.load.once(Phaser.Loader.Events.FILE_LOAD_ERROR, () => {
@@ -89,12 +99,12 @@ export class Mundo extends Phaser.Scene {
   }
 
   create() {
-    if (!this.textures.exists("cenario") || !this.textures.exists("blocos")) return;
+    if (!this.textures.exists("cenario") || BIOMAS.some((b) => !this.textures.exists(`chao-${b}`))) return;
     this.criarRecortes();
     this.criarChao();
-    this.criarObjetos();
+    this.paisagem = new Perto(this.mapa.objetos.map((o, ordem) => ({ ...o, ordem })));
     this.ambiente = new Ambiente(this, this.mapa);
-    this.criarFolhas();
+    this.clima = new Clima(this);
     this.marca = this.add.image(0, 0, this.desenharMarca()).setDepth(PROFUNDIDADE.marca).setVisible(false);
     this.bichos = new Bichos(this, this.vale);
     this.efeitos = new Efeitos(this, this.vale);
@@ -194,7 +204,7 @@ export class Mundo extends Phaser.Scene {
     if (!eu?.andando) this.marca.setVisible(false);
 
     this.enquadrarHeroi();
-    this.esconderDeLonge();
+    this.trazerDePerto();
     this.ambiente.atualizar(tempo);
     const alvo = this.alvoDaTela(agora);
     this.efeitos.heroi = this.posicao;
@@ -219,9 +229,12 @@ export class Mundo extends Phaser.Scene {
     const importam = [alvo, ...ameacas.keys()].flatMap((id) => (id && this.bichos.onde(id)) || []);
     this.revelar([this.posicao, ...importam], delta);
     this.quadrosDaAgua.forEach((camada, i) => camada.setVisible(Math.floor(tempo / 620) % 2 === i));
+    const aqui = biomaEm(this.mapa, this.posicao.x, this.posicao.y);
+    this.clima.atualizar(aqui);
     this.penumbra.desenhar(
       [...this.luzes, ...brilhos, { x: this.posicao.x, y: this.posicao.y - 24, raio: 70, cor: "pessoa", fase: 0 }],
       tempo,
+      CEU[aqui],
     );
     jogo.mudar({
       lugar: zonaEm(this.mapa, this.posicao.x, this.posicao.y)?.nome ?? null,
@@ -378,9 +391,10 @@ export class Mundo extends Phaser.Scene {
   private criarChao() {
     const chao = montarChao(this.mapa);
     const camada = (data: number[][], profundidade: number) => {
-      const grade = this.make.tilemap({ data, tileWidth: BLOCO, tileHeight: BLOCO });
-      const blocos = grade.addTilesetImage("blocos", "blocos", BLOCO, BLOCO, 0, 0);
-      const pronta = blocos && grade.createLayer(0, blocos, 0, 0);
+      // `insertNull`: onde não há bloco não se guarda nada, e o mapa é enorme.
+      const grade = this.make.tilemap({ data, tileWidth: BLOCO, tileHeight: BLOCO, insertNull: true });
+      const folhas = BIOMAS.flatMap((bioma, i) => grade.addTilesetImage(`chao-${bioma}`, `chao-${bioma}`, BLOCO, BLOCO, 0, 0, i * BLOCOS_POR_BIOMA) ?? []);
+      const pronta = grade.createLayer(0, folhas, 0, 0);
       if (!pronta) throw new Error("Não consegui montar o chão.");
       return (pronta as Phaser.Tilemaps.TilemapLayer).setDepth(profundidade);
     };
@@ -390,25 +404,28 @@ export class Mundo extends Phaser.Scene {
     camada(chao.penhasco, PROFUNDIDADE.penhasco);
   }
 
-  private criarObjetos() {
-    this.mapa.objetos.forEach(({ tipo, x, y }, i) => {
+  /** Põe na cena um pedaço do cenário. */
+  private montarPedaco(chave: string, objetos: readonly (Objeto & { ordem: number })[]) {
+    const pedaco = { desenhos: [] as Phaser.GameObjects.Image[], copas: [] as Phaser.GameObjects.Sprite[], luzes: [] as Luz[] };
+    for (const { tipo, x, y, ordem } of objetos) {
       const ficha = tipoDe(tipo);
       const animado = tipo in ANIMADOS;
       const desenho = this.add.sprite(x, y - (ficha.suspenso ?? 0), "cenario", animado ? `${tipo}-0` : tipo).setOrigin(0.5, 1);
       // O meio de um desenho de largura ímpar cairia em meio pixel.
       desenho.x = Math.round(x - desenho.width / 2) + desenho.width / 2;
-      desenho.setDepth(ficha.rasteiro ? PROFUNDIDADE.rasteiro + i / 10_000 : y);
-      this.cenario.push(desenho);
-      if (animado) desenho.play({ key: tipo, startFrame: i % 4 });
+      desenho.setDepth(ficha.rasteiro ? PROFUNDIDADE.rasteiro + ordem / 10_000 : y);
+      pedaco.desenhos.push(desenho);
+      if (animado) desenho.play({ key: tipo, startFrame: ordem % 4 });
       if (ficha.copa) {
-        this.copas.push(desenho);
-        this.cenario.push(this.add.image(x, y + 10, "cenario", "sombra-de-arvore").setOrigin(0.5, 1).setDepth(PROFUNDIDADE.rasteiro));
+        pedaco.copas.push(desenho);
+        if (ARVORE.test(tipo)) pedaco.desenhos.push(this.add.image(x, y + 10, "cenario", "sombra-de-arvore").setOrigin(0.5, 1).setDepth(PROFUNDIDADE.rasteiro));
       }
       if (ficha.luz) {
-        const { raio, altura, cor } = ficha.luz;
-        this.luzes.push({ x: x + (ficha.luz.dx ?? 0), y: y - altura, raio, cor, fase: i });
+        const { raio, altura, cor, dx = 0 } = ficha.luz as NonNullable<TipoDeObjeto["luz"]>;
+        pedaco.luzes.push({ x: x + dx, y: y - altura, raio, cor, fase: ordem });
       }
-    });
+    }
+    this.pedacos.set(chave, pedaco);
   }
 
   /** Quando a copa cobre o personagem ou quem luta com ele, ela fica transparente para ninguém se perder. */
@@ -420,16 +437,19 @@ export class Mundo extends Phaser.Scene {
     }
   }
 
-  /** São mais de mil objetos no vale; só os que cabem na tela precisam ser desenhados. */
-  private esconderDeLonge() {
-    const { scrollX, scrollY, width, height } = this.cameras.main;
+  /** São dezenas de milhares de objetos no mundo; só os de perto existem. */
+  private trazerDePerto() {
+    const camera = this.cameras.main;
+    const { scrollX, scrollY } = camera;
     if (Math.abs(scrollX - this.recorte.x) < 32 && Math.abs(scrollY - this.recorte.y) < 32) return;
     this.recorte = { x: scrollX, y: scrollY };
-    const folga = 48;
-    for (const o of this.cenario) {
-      const meia = o.width / 2 + folga;
-      o.setVisible(o.x + meia > scrollX && o.x - meia < scrollX + width && o.y + folga > scrollY && o.y - o.height - folga < scrollY + height);
-    }
+    this.paisagem.atualizar(camera, (chave, objetos) => this.montarPedaco(chave, objetos), (chave) => {
+      for (const d of this.pedacos.get(chave)?.desenhos ?? []) d.destroy();
+      this.pedacos.delete(chave);
+    });
+    const acesos = [...this.pedacos.values()];
+    this.copas = acesos.flatMap((p) => p.copas);
+    this.luzes = acesos.flatMap((p) => p.luzes);
   }
 
   private enquadrarHeroi() {
@@ -462,32 +482,5 @@ export class Mundo extends Phaser.Scene {
 
   private mostrarMarca({ x, y }: Ponto) {
     this.marca.setPosition(Math.round(x) + 0.5, Math.round(y) - 3.5).setVisible(true);
-  }
-
-  /** Folhas soltas no vento, em volta da câmera. */
-  private criarFolhas() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (!this.textures.exists("folha")) {
-      const p = new Pincel(3, 2);
-      p.ret(0, 0, 2, 1, "#ffffff");
-      p.ret(1, 1, 2, 1, "#d8d8d8");
-      this.textures.addCanvas("folha", p.canvas);
-    }
-    const { width, height } = this.scale;
-    const acaso = sorteio(9);
-    this.add
-      .particles(0, 0, "folha", {
-        x: { min: 0, max: width + 80 },
-        y: { min: -10, max: height * 0.8 },
-        speedX: { min: -34, max: -14 },
-        speedY: { min: 8, max: 24 },
-        lifespan: { min: 4000, max: 8000 },
-        alpha: { values: [0, 0.9, 0.9, 0] },
-        tint: [0xe8762c, 0xd23a1e, 0xf0c33c, 0xc7a73a],
-        frequency: 420,
-        advance: 3000 + acaso() * 2000,
-      })
-      .setScrollFactor(0)
-      .setDepth(900_000);
   }
 }

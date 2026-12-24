@@ -10,8 +10,8 @@ export interface Luz {
   fase: number;
 }
 
-/** Cor que multiplica o mundo inteiro: o entardecer que dá nome ao jogo. */
-const ENTARDECER = 0xc398b8;
+/** Quanto o céu muda de cor por milissegundo ao passar de um lugar para outro. */
+const TROCA_DO_CEU = 1 / 1400;
 const CORES = { fogo: "#ff9a4a", janela: "#ffb45e", pessoa: "#6b5870" } as const;
 const NIVEIS = 5;
 
@@ -33,6 +33,9 @@ function manchaDeLuz(raio: number, cor: string) {
 export class Penumbra {
   private readonly veu: Phaser.GameObjects.RenderTexture;
   private readonly manchas: Phaser.GameObjects.Image[] = [];
+  /** A cor que multiplica o mundo inteiro. */
+  private ceu: { r: number; g: number; b: number } | null = null;
+  private visto = 0;
 
   constructor(private readonly cena: Phaser.Scene) {
     const { width, height } = cena.scale;
@@ -50,7 +53,17 @@ export class Penumbra {
     return chave;
   }
 
-  desenhar(luzes: readonly Luz[], tempo: number) {
+  /** O céu vai aos poucos da cor de um lugar para a do outro. */
+  private corDoCeu(destino: number, tempo: number): number {
+    const { r, g, b } = Phaser.Display.Color.IntegerToRGB(destino);
+    this.ceu ??= { r, g, b };
+    const parte = Math.min(1, (tempo - this.visto) * TROCA_DO_CEU);
+    this.visto = tempo;
+    this.ceu = { r: this.ceu.r + (r - this.ceu.r) * parte, g: this.ceu.g + (g - this.ceu.g) * parte, b: this.ceu.b + (b - this.ceu.b) * parte };
+    return Phaser.Display.Color.GetColor(Math.round(this.ceu.r), Math.round(this.ceu.g), Math.round(this.ceu.b));
+  }
+
+  desenhar(luzes: readonly Luz[], tempo: number, ceu: number) {
     const { scrollX, scrollY, width, height } = this.cena.cameras.main;
     const visiveis = luzes.filter(
       (l) => l.x + l.raio > scrollX && l.x - l.raio < scrollX + width && l.y + l.raio > scrollY && l.y - l.raio < scrollY + height,
@@ -58,7 +71,7 @@ export class Penumbra {
     while (this.manchas.length < visiveis.length) {
       this.manchas.push(this.cena.make.image({ key: "__WHITE", add: false }, false).setBlendMode(Phaser.BlendModes.ADD));
     }
-    this.veu.clear().fill(ENTARDECER);
+    this.veu.clear().fill(this.corDoCeu(ceu, tempo));
     visiveis.forEach((luz, i) => {
       const tremor = luz.cor === "fogo" ? Math.sin(tempo / 110 + luz.fase) * 0.05 + Math.sin(tempo / 271 + luz.fase * 2) * 0.07 : 0;
       const mancha = this.manchas[i];

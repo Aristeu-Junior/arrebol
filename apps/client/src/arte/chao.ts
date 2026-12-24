@@ -5,6 +5,12 @@ import folha from "./gerado/blocos.json";
 const bloco = (coluna: number, linha: number) => linha * folha.colunas + coluna;
 const penhasco = (coluna: number, linha: number) => bloco(coluna, folha.linhaInicial.cliff + linha);
 
+/** Quantos blocos há na folha de cada bioma: o primeiro número da folha seguinte. */
+export const BLOCOS_POR_BIOMA = folha.colunas * folha.linhas;
+/** O bloco de grama cheia e o de terra, em pixels da folha. Servem para misturar dois biomas na divisa. */
+export const GRAMA_CHEIA = { x: 32, y: 32 } as const;
+export const TERRA_CHEIA = { x: 96, y: 96 } as const;
+
 /**
  * Desenho da borda conforme os quatro cantos que são grama:
  * 1 = cima-esquerda, 2 = cima-direita, 4 = baixo-esquerda, 8 = baixo-direita.
@@ -22,6 +28,7 @@ const PASSO_DA_AGUA = 3;
 
 export const VAZIO = -1;
 
+
 export interface Chao {
   base: number[][];
   /** Dois quadros da água, trocados de tempos em tempos. */
@@ -36,7 +43,7 @@ export function montarChao(mapa: Mapa): Chao {
   const acaso = sorteio(77);
   const por = (camada: number[][], x: number, y: number, valor: number) => {
     const linha = camada[y];
-    if (linha) linha[x] = valor;
+    if (linha) linha[x] = valor + (mapa.bioma[y * mapa.largura + x] ?? 0) * BLOCOS_POR_BIOMA;
   };
   const gramaCheia = () => (acaso() < 0.72 ? bloco(1, 1) : bloco(3 + Math.floor(acaso() * 3), 1 + Math.floor(acaso() * 2)));
 
@@ -69,7 +76,7 @@ export function montarChao(mapa: Mapa): Chao {
     const topo = mapa.paredao;
     const gruta = { x: 28, largura: 3 };
     /** Colunas em que uma trepadeira de três blocos desce pela pedra. */
-    const trepadeiras = [6, 19, 37, 45, 62, 71];
+    const trepadeiras = [6, 19, 37, 45, 62, 71, ...Array.from({ length: 9 }, (_, i) => 88 + i * 17)];
     for (let x = 0; x < mapa.largura; x++) {
       const liso = 5 + (x % 2);
       por(chao.penhasco, x, topo, penhasco(2, 7));

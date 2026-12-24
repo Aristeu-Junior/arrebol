@@ -1,5 +1,5 @@
 import type { TipoDeBicho } from "../combate/bichos.ts";
-import { BLOCO, type Mapa, type Zona } from "./mapa.ts";
+import { BLOCO, CELULA, type Mapa, type Zona } from "./mapa.ts";
 import { cabe, type Ponto } from "./movimento.ts";
 import { REGIOES } from "./regioes.ts";
 
@@ -8,13 +8,37 @@ export interface Covil extends Ponto {
   nivel: number;
 }
 
-/** O livre mais perto do ponto pedido, porque a mata é sorteada e pode ter crescido ali. */
+const alcancados = new WeakMap<Mapa, Uint8Array>();
+/** As células aonde se chega andando a partir da praça. */
+export function alcance(mapa: Mapa): Uint8Array {
+  let visto = alcancados.get(mapa);
+  if (visto) return visto;
+  const [colunas, linhas] = [mapa.largura * 2, mapa.altura * 2];
+  visto = new Uint8Array(colunas * linhas);
+  const inicio = Math.floor(mapa.nascer.y / CELULA) * colunas + Math.floor(mapa.nascer.x / CELULA);
+  const fila = [inicio];
+  visto[inicio] = 1;
+  for (let i = fila.pop(); i !== undefined; i = fila.pop()) {
+    const x = i % colunas;
+    for (const j of [x > 0 ? i - 1 : -1, x < colunas - 1 ? i + 1 : -1, i - colunas, i + colunas]) {
+      if (j < 0 || j >= visto.length || visto[j] || mapa.bloqueio[j]) continue;
+      visto[j] = 1;
+      fila.push(j);
+    }
+  }
+  alcancados.set(mapa, visto);
+  return visto;
+}
+
+/** O livre e alcançável mais perto do ponto pedido, porque a mata é sorteada e pode ter crescido ali. */
 function perto(mapa: Mapa, x: number, y: number): Ponto {
-  for (let raio = 0; raio < 12 * BLOCO; raio += 8) {
+  const chega = alcance(mapa);
+  const seChega = (p: Ponto) => chega[Math.floor(p.y / CELULA) * mapa.largura * 2 + Math.floor(p.x / CELULA)] === 1;
+  for (let raio = 0; raio < 14 * BLOCO; raio += 8) {
     for (let i = 0; i < 16; i++) {
       const angulo = (i / 16) * Math.PI * 2;
       const ponto = { x: Math.round(x + Math.cos(angulo) * raio), y: Math.round(y + Math.sin(angulo) * raio) };
-      if (cabe(mapa, ponto.x, ponto.y) && cabe(mapa, ponto.x - 10, ponto.y) && cabe(mapa, ponto.x + 10, ponto.y)) return ponto;
+      if (seChega(ponto) && cabe(mapa, ponto.x, ponto.y) && cabe(mapa, ponto.x - 10, ponto.y) && cabe(mapa, ponto.x + 10, ponto.y)) return ponto;
     }
   }
   throw new Error("Não há lugar livre para um covil.");
