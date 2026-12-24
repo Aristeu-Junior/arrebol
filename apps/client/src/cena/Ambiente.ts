@@ -17,6 +17,8 @@ export function manchasSemEmenda(semente: number, ondas: readonly (readonly [cx:
 }
 
 type Bicho = { desenho: Phaser.GameObjects.Image; casa: Ponto; fase: number };
+/** Até onde a grama avança num bloco de margem, em pixels. */
+const BEIRA = 18;
 
 /** O que dá profundidade e vida ao lugar sem mudar nada do jogo: sombras, manchas no chão, nuvens, fumaça e bichinhos. */
 export class Ambiente {
@@ -83,8 +85,12 @@ export class Ambiente {
       ctx.fillStyle = ctx.createPattern(this.tomDoChao(), "repeat") ?? "transparent";
       for (let y = 0; y < altura; y++) {
         for (let x = 0; x < largura; x++) {
-          const alagado = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(([vx = 0, vy = 0]) => terrenoEm(this.mapa, vx, vy) === Terreno.Agua);
-          if (!alagado) ctx.fillRect(x * BLOCO, y * BLOCO, BLOCO, BLOCO);
+          // Na beira, só o lado da grama recebe a mancha: a água tem cor própria.
+          const secos = ([[0, 0], [1, 0], [0, 1], [1, 1]] as const).filter(([dx, dy]) => terrenoEm(this.mapa, x + dx, y + dy) !== Terreno.Agua);
+          ctx.beginPath();
+          if (secos.length === 4) ctx.rect(x * BLOCO, y * BLOCO, BLOCO, BLOCO);
+          else for (const [dx, dy] of secos) ctx.rect(x * BLOCO + dx * (BLOCO - BEIRA), y * BLOCO + dy * (BLOCO - BEIRA), BEIRA, BEIRA);
+          ctx.fill();
         }
       }
     });

@@ -14,8 +14,8 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | Pronta para experimentar |
 | 6.3 | Raças com personalidade, com o Goblin | Pronta para experimentar |
 | 6.4 | Visual novo: ícones, armas, trajes, vila e paisagem | Pronta para experimentar |
-| 6.5 | Gente do vale: mercadores, moradores e objetivos ligados ao mundo | A seguir |
-| 6.6 | Minimapa, tela limpa e controles | |
+| 6.5 | Gente do vale: mercadores, moradores e objetivos ligados ao mundo | Pronta para experimentar |
+| 6.6 | Minimapa, tela limpa e controles | A seguir |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
 | 18 a 20 | O mundo cresce (**marco 4: beta**) | |
@@ -136,7 +136,7 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - Cada raça tem um dom, uma fraqueza e uma habilidade ativa, em `packages/shared/src/combate/racas.ts`. A habilidade abre no nível 3 e tem botão próprio (F), fora das cinco escolhidas.
 - Humano: Segundo fôlego enche o fôlego. Elfo: Passo leve faz os inimigos perderem a pessoa de vista, e o golpe que quebra o sumiço é crítico. Anão: Pele de pedra anula um golpe. Orc: Urro põe os inimigos para correr. Dracônico: Sopro de fogo em leque. Goblin: Bomba que joga todos para longe.
 - Fraquezas novas: Elfo tem menos vida, Anão anda mais devagar, Orc recebe menos cura, Dracônico sofre mais com gelo, Goblin tem menos vida e menos dano.
-- Goblin é a sexta raça: cabeça própria, corpo baixo, e toda roupa e todo cabelo servem nele. O dom dele, mais ouro e mais itens, só passa a valer na fase 7, e o jogo diz isso.
+- Goblin é a sexta raça: cabeça própria, corpo baixo, e toda roupa e todo cabelo servem nele. O dom dele, mais ouro e mais itens, passou a valer na fase 6.5.
 - Na simulação, as seis raças vencem em todas as classes. O tempo médio da mais lenta fica a menos de 15% do da mais rápida, e a mais rápida nunca é a que menos sofre.
 - O jogador simulado parou de puxar o inimigo para fora do território dele, onde ele desiste e volta curado. As tabelas ficaram mais justas, e o Armadilheiro e o caminho do Sangue ganharam um pouco de força.
 - Corrigido um defeito que vinha da 6.1: quem subia de nível ou aprendia um talento acelerado por uma bênção perdia a rapidez por um instante, e o navegador discordava do servidor.
@@ -154,7 +154,21 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - Objetos fora da tela não são mais desenhados.
 - O protocolo subiu para 9, porque a aparência viaja com uma parte a mais.
 
+## Fase 6.5: o que foi feito
+
+- Oito moradores: Marta (guarda), Tobias (padeiro), Lívia (fruteira), Amina (panos e trocas), Ingrid (ferreira), Nilo (pescador, no trapiche), Anselmo (lavrador) e Veska (nas tendas dos Pactários). Fala-se com X, com o botão que aparece perto deles, ou com um clique: a pessoa anda até lá sozinha.
+- Nove objetivos em `packages/shared/src/gente/objetivos.ts`. Uns pedem para derrotar, outros para juntar, levar, falar ou visitar, sempre em lugares que já existem no vale. Uma seta mostra o rumo, e o mapa marca o lugar.
+- Ouro e seis coisas: pão e maçã curam, inclusive na luta (H); o fio de Ariadne leva de volta à praça; presa, brasa e osso caem dos bichos e a Amina compra. A Ingrid amola a arma.
+- A mochila (B) mostra objetivos e coisas. Ainda não há equipamento nem limite de espaço: isso é da fase 7.
+- O dom do Goblin está valendo: 25% mais ouro e mais chance de achar coisas.
+- O servidor decide preço, distância, recompensa e o que cai (`apps/server/src/mundo/Convivio.ts`), e grava na hora cada troca e cada entrega. O banco ganhou a coluna `bolsa`.
+- O protocolo subiu para 10: chegam `tratar` e `usar`, o jogador leva a `bolsa`, e o evento `achou` é novo.
+
 ## O que as próximas fases precisam saber
+
+- Morador novo entra em `gente/moradores.ts`; objetivo, em `gente/objetivos.ts`; coisa, em `gente/itens.ts`, com desenho em `gravarCoisa` (`arte/icones.ts`). Um teste confere que dá para chegar a cada morador, que nenhum bicho enxerga quem conversa e que cada objetivo se cumpre.
+- `bencaos` viaja em 16 bits e os 16 estão ocupados. A próxima bênção pede `uint32` e um protocolo novo.
+- A fase 10 (missões) parte de `Bolsa.ativos` e `Bolsa.feitos`; a 7 (itens) parte de `Bolsa.itens`.
 
 - Arma nova: entra em `OPCOES.arma` e `ARMAS_DA_CLASSE`, ganha desenho em `arte/armas.ts`, fundo em `arte/icones.ts` e pose em `ferramentas/arte/armas.mjs`; depois `npm run arte`.
 - As barracas têm espaço para alguém atrás do balcão, embaixo do toldo.
@@ -168,7 +182,6 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - `numerosDe(ficha)` transforma tudo em números de luta. Os talentos que mexem em números já entram ali; os equipamentos (7) também devem entrar.
 - O navegador prevê o próprio corpo com `darPasso`. O que muda passo, ritmo, recarga ou fôlego precisa estar em `Corpo`; o que só muda dano, vida ou marca pode ficar no servidor.
 - A barra escolhida fica em `ficha.barra`. Um espaço que o nível ainda não abriu guarda a habilidade da classe que vai estreá-lo.
-- O dom do Goblin (mais ouro e mais chance de item) ainda não faz nada: ligue-o na fase 7 e tire do texto dele, em `racas.ts`, o "assim que houver moeda no vale".
 - Chefes da fase 8 em diante precisam decidir se resistem ao Urro e à Bomba (`assusta` e `empurrao`).
 - Experiência, nível e pontos ficam guardados por `Vale.guardar`. Coluna nova entra com um passo novo no fim de `apps/server/src/banco/migracoes.ts`; nunca mude um passo que já foi para o ar.
 - A vida não fica guardada: quem sai e volta entra com ela cheia. Não há luta entre pessoas.

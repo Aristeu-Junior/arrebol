@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { acharCaminho, BLOCO, criarPousoAlto } from "@arrebol/shared";
 
 export const SENHA = "um dragão na ponte";
 
@@ -62,6 +63,26 @@ export async function atePerto(page: Page, x: number, y: number) {
     await page.keyboard.down(tecla);
     await page.waitForTimeout(110);
     await page.keyboard.up(tecla);
+  }
+  throw new Error("não chegou");
+}
+
+const valeDosTestes = criarPousoAlto();
+/** Vai pelo teclado até bem perto de um lugar, dando a volta no que houver no meio. */
+export async function caminharAte(page: Page, x: number, y: number) {
+  const fim = { x: x * BLOCO, y: y * BLOCO };
+  for (let i = 0; i < 120; i++) {
+    const [bx, by] = await bloco(page);
+    const eu = { x: (bx + 0.5) * BLOCO, y: (by + 0.5) * BLOCO };
+    if (Math.hypot(fim.x - eu.x, fim.y - eu.y) < BLOCO) return;
+    const [esquina = fim] = acharCaminho(valeDosTestes, eu, fim) ?? [];
+    const [dx, dy] = [esquina.x - eu.x, esquina.y - eu.y];
+    // De vez em quando só o eixo menor, para soltar de uma quina: a placa diz o bloco, e não o ponto exato.
+    const [soX, soY] = i % 4 === 3 ? [Math.abs(dx) < Math.abs(dy), Math.abs(dx) >= Math.abs(dy)] : [Math.abs(dx) > 10, Math.abs(dy) > 10];
+    const apertar = [...(soX ? [dx > 0 ? "KeyD" : "KeyA"] : []), ...(soY ? [dy > 0 ? "KeyS" : "KeyW"] : [])];
+    for (const t of apertar) await page.keyboard.down(t);
+    await page.waitForTimeout(110);
+    for (const t of apertar) await page.keyboard.up(t);
   }
   throw new Error("não chegou");
 }
