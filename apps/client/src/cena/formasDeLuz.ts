@@ -20,7 +20,13 @@ export const poligono = (g: G, cor: number, alfa: number, lista: readonly (reado
 /** Onda de choque: um anel cheio que afina ao abrir. */
 export function onda(g: G, { x, y }: Ponto, raio: number, grossura: number, cor: number, alfa: number, achata = 1, lados = 28) {
   if (alfa <= 0.02 || raio < 1) return;
-  const dentro = Math.max(0, raio - grossura);
+  // A frente da onda é viva; o que vem atrás se desfaz.
+  for (const [ini, fim, forca] of [[0, 0.3, 1], [0.3, 0.62, 0.5], [0.62, 1, 0.22]] as const) faixa(g, { x, y }, raio - grossura * ini, raio - grossura * fim, cor, alfa * forca, achata, lados);
+}
+
+function faixa(g: G, { x, y }: Ponto, raio: number, ate: number, cor: number, alfa: number, achata: number, lados: number) {
+  const dentro = Math.max(0, ate);
+  if (raio <= 0) return;
   g.fillStyle(cor, Math.min(1, alfa));
   for (let i = 0; i < lados; i++) {
     const [a, b] = [(i / lados) * TAU, ((i + 1) / lados) * TAU];

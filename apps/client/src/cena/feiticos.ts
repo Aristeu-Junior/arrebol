@@ -36,7 +36,7 @@ function agenda() {
 }
 const linhaReta = (de: Ponto, a: number, longe: number, n: number) => Array.from({ length: n }, (_, i) => polar(de, a, (longe * (i + 0.5)) / n));
 const explosao = (p: Palco, onde: Ponto, raio: number, cores: Rampa, quantas = 34, mais: Partial<Jorro> = {}) => {
-  p.p.clarao(onde, raio * 1.3, cores[2] ?? BRANCO, 260);
+  if (raio > 34) p.p.clarao(onde, raio * 1.1, cores[2] ?? BRANCO, 240);
   p.p.soltar({ ...onde, quantas, cores, vel: [raio * 1.2, raio * 4.2], freio: 4.5, vida: [260, 720], tamanho: [5, 1], luz: true, ...mais });
 };
 const poeira = (p: Palco, onde: Ponto, raio: number, quantas = 14) =>

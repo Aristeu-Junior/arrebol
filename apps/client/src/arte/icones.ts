@@ -3,7 +3,11 @@ import { desenharArma as arma, type NomeDeArma } from "./armas.ts";
 import { ICONES_NOVOS } from "./iconesNovos.ts";
 import { arco, disco, estrela, type Forma, Gravura, juntas, menos, poligono, type Ponto, posta, traco } from "./gravura.ts";
 
-export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "pulo" | "talento" | "combo" | "vazio";
+export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "pulo" | "talento" | "combo" | "vazio" | NomeDeTalento;
+/** Os talentos que não mexem em habilidade nenhuma, pelo que ligam. */
+export type NomeDeTalento =
+  | "t-vida" | "t-dano" | "t-devolve" | "t-rouba" | "t-acuado" | "t-dor" | "t-acumula" | "t-comum" | "t-contra" | "t-critico" | "t-costas" | "t-esquivar" | "t-derrubar" | "t-finaliza"
+  | "t-elemento" | "t-cura" | "t-passo" | "t-marcas";
 export const LADO_DO_ICONE = 40;
 export const LADO_DA_COISA = 20;
 
@@ -469,6 +473,115 @@ const DESENHOS: Readonly<Record<NomeDeIcone, (g: Gravura) => void>> = {
   vazio(g) {
     g.fundo("#3a2f5c", "#1a1234");
     g.forma(menos(disco(20, 20, 10), disco(20, 20, 8)), "#5a4c84", { relevo: 1 });
+  },
+  "t-vida"(g) {
+    g.fundo("#ff8a8a", "#3a0c20", "raios");
+    g.forma(juntas(disco(13, 15, 8.6), disco(27, 15, 8.6), poligono([5.6, 19], [34.4, 19], [20, 37]), disco(20, 18, 8)), "#e02a44", { relevo: 7, lustro: true });
+    g.forma(traco([[20, 11], [20, 27]], 1.8), "#ffe0e0", { aceso: true, contorno: null }).forma(traco([[12, 19], [28, 19]], 1.8), "#ffe0e0", { aceso: true, contorno: null });
+  },
+  "t-dano"(g) {
+    g.fundo("#ffa04a", "#3a1218", "riscos");
+    // Um braço dobrado, com a força subindo.
+    g.forma(poligono([4, 32], [6, 22], [14, 18], [18, 10], [16, 5], [22, 2], [30, 6], [30, 13], [26, 18], [33, 23], [34, 33], [24, 37], [10, 37]), "#d8925e", { relevo: 6 });
+    g.forma(arco(23, 27, 7, 200, 330, 1), "#8a4a2a", { contorno: null });
+    for (const x of [6, 36]) g.forma(poligono([x - 3, 13], [x, 5], [x + 3, 13]), "#fff0b0", { aceso: true, contorno: null });
+  },
+  "t-devolve"(g) {
+    g.fundo("#c07a4a", "#1e1024", "raios");
+    g.forma(disco(20, 20, 11), "#8a5a3a", { relevo: 5 });
+    for (let i = 0; i < 8; i++) g.forma(posta(poligono([-3.6, -8], [3.6, -8], [0, -19]), 20, 20, i * 45), OSSO, { relevo: 2.4 });
+    g.forma(disco(20, 20, 4.4), OURO, { lustro: true });
+  },
+  "t-rouba"(g) {
+    g.fundo("#a02440", "#14060f", "espiral");
+    // Um morcego bebendo.
+    for (const s of [-1, 1]) g.forma(poligono([20, 16], [20 + 8 * s, 8], [20 + 19 * s, 6], [20 + 16 * s, 14], [20 + 18 * s, 21], [20 + 11 * s, 18], [20 + 8 * s, 24], [20 + 3 * s, 20]), "#4a2a5a", { relevo: 3 });
+    g.forma(disco(20, 16, 6), "#6a3a78", { relevo: 4 });
+    for (const s of [-1, 1]) g.forma(poligono([20 + 2 * s, 12], [20 + 5 * s, 5], [20 + 6 * s, 13]), "#6a3a78").forma(disco(20 + 2.4 * s, 15, 1.2), "#ffe03a", { aceso: true, contorno: null }).forma(poligono([20 + 1.2 * s, 19], [20 + 3 * s, 19], [20 + 2 * s, 23]), "#ffffff", { contorno: null });
+    g.forma(gota(20, 32, 0.95), "#e02040", { lustro: true });
+  },
+  "t-acuado"(g) {
+    g.fundo("#ff5a3a", "#1a0810", "brasas");
+    // Costas na parede: a barra de vida quase vazia, e os olhos acesos.
+    g.forma(poligono([4, 28], [36, 28], [36, 35], [4, 35]), "#2a1828", { relevo: 1.4 }).forma(poligono([5.4, 29.4], [13, 29.4], [13, 33.6], [5.4, 33.6]), "#ff3a4a", { aceso: true, contorno: null });
+    g.forma(poligono([7, 25], [7, 12], [13, 3], [20, 7], [27, 3], [33, 12], [33, 25]), "#5a2030", { relevo: 4 });
+    for (const s of [-1, 1]) g.forma(poligono([20 + 3 * s, 17], [20 + 11 * s, 12], [20 + 10 * s, 18]), "#ffe45e", { aceso: true });
+  },
+  "t-dor"(g) {
+    g.fundo("#6ab03a", "#12201a", "ondas");
+    g.forma(poligono([16, 3], [24, 3], [24, 12], [33, 27], [30, 37], [10, 37], [7, 27], [16, 12]), "#b8d8e8", { relevo: 3, lustro: true });
+    g.forma(poligono([13, 21], [27, 21], [31, 28], [28.6, 35], [11.4, 35], [9, 28]), "#7fe03a", { aceso: true, contorno: null });
+    for (const [x, y, r] of [[16, 27, 1.8], [23, 30, 2.4], [19, 17, 1.4], [22, 12, 1]] as const) g.forma(disco(x, y, r), "#e6ffb8", { aceso: true, contorno: null });
+    g.forma(traco([[14, 3], [26, 3]], 1.8), "#8a5530");
+  },
+  "t-acumula"(g) {
+    g.fundo("#4a9a4a", "#0c1a1c", "raios");
+    for (const [y, cor] of [[30, "#3a7a2a"], [20, "#5fb03a"], [10, "#a8f05a"]] as const) g.forma(posta(poligono([-15, 0], [0, -7], [15, 0], [0, 7]), 20, y), cor, { relevo: 3, lustro: true });
+    g.forma(gota(20, 9, 0.6), "#f0ffd0", { aceso: true });
+  },
+  "t-comum"(g) {
+    g.fundo("#8a7ad0", "#161034", "riscos");
+    arma(g, "adaga", 9, 21, 20, 0.9);
+    arma(g, "adaga", 19, 20, 20, 0.9);
+    arma(g, "adaga", 30, 19, 20, 1.1, { lamina: "#9be86a", enfeite: "#ffe45e" });
+    g.faisca(33, 7, 4, "#e6ffb8");
+  },
+  "t-contra"(g) {
+    g.fundo("#d0a04a", "#241420", "ondas");
+    g.forma(menos(disco(20, 20, 15), disco(20, 20, 12)), "#d8344a", { relevo: 1.6 }).forma(menos(disco(20, 20, 8.6), disco(20, 20, 6)), "#d8344a", { relevo: 1.4 });
+    for (const a of [0, 90, 180, 270]) g.forma(posta(traco([[0, -18], [0, -12]], 1.3), 20, 20, a), "#fff0d0", { relevo: 1 });
+    g.forma(raio(20, 20, 0.62), "#ffe45e", { aceso: true });
+  },
+  "t-critico"(g) {
+    g.fundo("#ffc83a", "#4a1a20", "raios");
+    g.forma(estrela(20, 20, 18, 8, 5), "#ff5a2a", { aceso: true, relevo: 5 });
+    g.forma(poligono([17.4, 6], [22.6, 6], [21.6, 24], [18.4, 24]), "#ffffff", { relevo: 1.6 }).forma(disco(20, 30, 2.8), "#ffffff", { relevo: 1.6 });
+  },
+  "t-costas"(g) {
+    g.fundo("#7a5ab8", "#0e081e", "chao");
+    vulto(g, 25, 23, 1.05, "#4a3a70", null);
+    arma(g, "adaga", 12, 17, 70, 1.2, { lamina: "#ffd0d8", enfeite: "#c79aff" });
+    g.forma(gota(23, 27, 0.6), "#e02040", { lustro: true });
+  },
+  "t-esquivar"(g) {
+    g.fundo("#7fd0ff", "#10204a", "espiral");
+    for (const [x, tom] of [[10, "#3a5a90"], [17, "#5a8ac8"], [26, "#e8f8ff"]] as const) { g.forma(disco(x, 10, 4.2), tom).forma(poligono([x - 4, 15], [x + 4, 15], [x + 7, 24], [x + 4, 36], [x, 28], [x - 5, 36], [x - 3, 24]), tom, { relevo: 3 }); }
+  },
+  "t-derrubar"(g) {
+    g.fundo("#d8b04a", "#2a1218", "raios");
+    g.forma(poligono([9, 5], [31, 5], [29, 20], [23, 26], [17, 26], [11, 20]), OURO, { relevo: 5, lustro: true });
+    for (const s of [-1, 1]) g.forma(arco(20 + 10 * s, 12, 6, s < 0 ? 100 : -100, s < 0 ? 290 : 80, 1.5), OURO, { relevo: 1.4, lustro: true });
+    g.forma(traco([[20, 26], [20, 32]], 2), "#b8782a").forma(poligono([11, 32], [29, 32], [31, 37], [9, 37]), "#8a5530", { relevo: 2 });
+    caveira(g, 20, 14, 0.5, "#fff3c8");
+  },
+  "t-finaliza"(g) {
+    g.fundo("#b03048", "#0e060e", "liso");
+    g.forma(menos(disco(20, 20, 16.6), disco(20, 20, 14)), "#e8dfc6", { relevo: 1.4 });
+    // Meia-vida: metade cheia, metade cortada.
+    g.forma(menos(disco(20, 20, 13), poligono([20, 0], [40, 0], [40, 40], [20, 40])), "#ff4a5e", { relevo: 4 }).forma(menos(disco(20, 20, 13), poligono([0, 0], [20, 0], [20, 40], [0, 40])), "#3a1828", { relevo: 3 });
+    g.forma(traco([[28, 2], [18, 18], [23, 21], [13, 38]], 1.5), "#ffffff", { aceso: true });
+  },
+  "t-elemento"(g) {
+    g.fundo("#6a8ae0", "#120e30", "estrelas");
+    chama(g, 11, 15, 15);
+    g.forma(cristal(30, 13, 10, 0.72), "#8fdcff", { lustro: true }).forma(raio(11, 31, 0.5), "#ffe45e", { aceso: true }).forma(disco(30, 30, 6), "#fff3a8", { aceso: true, relevo: 4 });
+    g.forma(disco(20, 21, 3.4), "#ffffff", { aceso: true });
+  },
+  "t-cura"(g) {
+    g.fundo("#a8f0a0", "#184a38", "ondas");
+    for (const s of [-1, 1]) g.forma(poligono([20 + 1 * s, 38], [20 + 4 * s, 27], [20 + 13 * s, 20], [20 + 18 * s, 23], [20 + 14 * s, 33]), "#e0a878", { relevo: 3 });
+    g.forma(poligono([16, 3], [24, 3], [24, 9], [30, 9], [30, 17], [24, 17], [24, 23], [16, 23], [16, 17], [10, 17], [10, 9], [16, 9]), "#f2ffe0", { aceso: true, relevo: 3 });
+  },
+  "t-passo"(g) {
+    g.fundo("#8ff0dc", "#123a4a", "riscos");
+    for (const [x, y, a] of [[11, 29, -14], [23, 21, 6], [14, 11, -14], [29, 7, 8]] as const) g.forma(posta(juntas(disco(0, -2, 4, 5.6), disco(0, 6, 3)), x, y, a + 30, 0.9), "#1f5a5a", { relevo: 2 });
+    g.faisca(33, 32, 4, "#ffffff");
+  },
+  "t-marcas"(g) {
+    g.fundo("#b07ae0", "#180c30", "raios");
+    g.forma(menos(disco(20, 20, 16), disco(20, 20, 13)), "#e0c0ff", { aceso: true, relevo: 1.8 });
+    for (const a of [0, 72, 144, 216, 288]) g.forma(posta(traco([[0, -14], [8.4, 11.6]], 0.9), 20, 20, a), "#ffb0f0", { aceso: true, contorno: null });
+    g.forma(disco(20, 20, 3.6), "#ffffff", { aceso: true });
   },
   pulo(g) {
     g.fundo("#8fe078", "#1c4038", "chao");

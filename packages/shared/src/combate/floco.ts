@@ -120,10 +120,10 @@ const MIOLO: Readonly<Record<Classe, readonly [Miolo, Miolo, Miolo]>> = {
 // ------------------------------------------------------------------ montar o floco
 
 const TRONCO = [
-  { custo: 1, nivel: 1, raio: 0.2 }, { custo: 1, nivel: 3, raio: 0.38 }, { custo: 2, nivel: 6, raio: 0.57 }, { custo: 3, nivel: 12, raio: 0.77 }, { custo: 5, nivel: 18, raio: 0.98 },
+  { custo: 1, nivel: 1, raio: 0.265 }, { custo: 1, nivel: 3, raio: 0.43 }, { custo: 2, nivel: 6, raio: 0.6 }, { custo: 3, nivel: 12, raio: 0.785 }, { custo: 5, nivel: 18, raio: 0.98 },
 ] as const;
 const GALHOS = [
-  { custo: 2, nivel: 7, raio: 0.62, desvio: -19 }, { custo: 2, nivel: 7, raio: 0.62, desvio: 19 }, { custo: 3, nivel: 14, raio: 0.86, desvio: -14 }, { custo: 3, nivel: 14, raio: 0.86, desvio: 14 },
+  { custo: 2, nivel: 7, raio: 0.65, desvio: -18 }, { custo: 2, nivel: 7, raio: 0.65, desvio: 18 }, { custo: 3, nivel: 14, raio: 0.88, desvio: -14 }, { custo: 3, nivel: 14, raio: 0.88, desvio: 14 },
 ] as const;
 const CUSTO_DO_CENTRO = 10;
 const NIVEL_DO_CENTRO = 25;

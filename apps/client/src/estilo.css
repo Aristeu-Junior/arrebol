@@ -2293,7 +2293,7 @@ button {
 }
 
 .floco-campo svg,
-.floco-campo canvas {
+.floco-campo > canvas {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -2331,7 +2331,7 @@ button {
 }
 
 .no {
-  --lado: 48px;
+  --lado: 42px;
   position: absolute;
   display: grid;
   place-items: center;
@@ -2346,16 +2346,16 @@ button {
 }
 
 .no[data-tamanho="pequeno"] {
-  --lado: 34px;
+  --lado: 30px;
   border-radius: 50%;
 }
 
 .no[data-tamanho="ponta"] {
-  --lado: 56px;
+  --lado: 50px;
 }
 
 .no[data-tamanho="suprema"] {
-  --lado: 72px;
+  --lado: 64px;
 }
 
 .no[data-tamanho="ponta"] .icone {
@@ -2369,14 +2369,14 @@ button {
 
 .no[data-estado="longe"] .icone,
 .no[data-estado="longe"] .coisa {
-  opacity: 0.32;
-  filter: grayscale(0.8);
+  opacity: 0.5;
+  filter: grayscale(0.55);
 }
 
 .no[data-estado="quase"] .icone,
 .no[data-estado="quase"] .coisa {
-  opacity: 0.6;
-  filter: grayscale(0.4);
+  opacity: 0.8;
+  filter: grayscale(0.2);
 }
 
 .no[data-estado="pode"] {

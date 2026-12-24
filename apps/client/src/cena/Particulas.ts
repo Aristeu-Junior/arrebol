@@ -73,7 +73,7 @@ function criarFolha(cena: Phaser.Scene) {
 
 const PROFUNDIDADE = { chao: -13, ar: 1_050_010, luz: 1_050_020 } as const;
 
-/** Partículas na tela. Tudo sai da mesma imagem, em três lotes: chão, ar e luz. */
+/** Partículas na tela. Tudo sai da mesma imagem, em lotes: chão, ar, faíscas e luz. */
 export class Particulas {
   private readonly lotes;
   private readonly calmo: boolean;
@@ -89,15 +89,16 @@ export class Particulas {
       if (luz) blitter.setBlendMode(Phaser.BlendModes.ADD);
       return { blitter, enxame: new Enxame(maximo), bobs: [] as Phaser.GameObjects.Bob[], quadros: [] as string[] };
     };
-    this.lotes = { chao: lote(PROFUNDIDADE.chao, 260, false), ar: lote(PROFUNDIDADE.ar, 620, false), luz: lote(PROFUNDIDADE.luz, 620, true) };
+    this.lotes = { chao: lote(PROFUNDIDADE.chao, 260, false), ar: lote(PROFUNDIDADE.ar, 620, false), faisca: lote(PROFUNDIDADE.luz + 1, 760, false), luz: lote(PROFUNDIDADE.luz, 60, true) };
   }
 
   soltar(j: Jorro) {
     const quanto = ajustes.ler().particulas;
     if (quanto === 0) return;
-    const { chao, ar, luz } = this.lotes;
+    const { chao, ar, faisca, luz } = this.lotes;
     const parte = (this.calmo ? 0.3 : 1) * (quanto === 1 ? 0.45 : 1);
-    (j.chao ? chao : j.luz ? luz : ar).enxame.soltar(parte === 1 ? j : { ...j, quantas: Math.ceil(j.quantas * parte) });
+    // Só os clarões somam luz: faísca somada ao chão claro do vale viraria branca, sem cor nenhuma.
+    (j.chao ? chao : j.figura === "luz" ? luz : j.luz ? faisca : ar).enxame.soltar(parte === 1 ? j : { ...j, quantas: Math.ceil(j.quantas * parte) });
   }
 
   /** Um clarão que cresce e some. `raio` em pixels. */

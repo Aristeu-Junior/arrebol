@@ -60,7 +60,7 @@ export class Magia {
     if (!ctx) return;
     if (carga && !this.calmo) {
       const { onde, cor, parte } = carga;
-      enxame.soltar({ ...onde, quantas: 2 + Math.round(parte * 5), cores: this.rampa(cor), raio: 110 - parte * 40, borda: true, achata: 1, vel: [0, 0], para: () => onde, vida: [260, 520], tamanho: [2, 4] });
+      enxame.soltar({ ...onde, quantas: 5 + Math.round(parte * 12), cores: [cor, cor, misturar(cor, 0.5), 0xffffff], raio: 110 - parte * 40, borda: true, achata: 1, vel: [0, 0], para: () => onde, vida: [320, 700], tamanho: [2, 5] });
     }
     enxame.avancar(ms);
     ctx.clearRect(0, 0, tela.width, tela.height);

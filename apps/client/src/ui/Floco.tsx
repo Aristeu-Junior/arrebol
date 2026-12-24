@@ -1,9 +1,9 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ARVORES, centelhasGastas, centelhasLivres, CUSTO_DO_FLOCO, type Ficha, FICHAS, floco, habilidade, impedimento, MAESTRIA_MAXIMA, NIVEL_MAXIMO, type No, type NomeDeHabilidade, nosDe, PONTAS_PARA_O_CENTRO, sabeNo,
+  ARVORES, centelhasGastas, centelhasLivres, CUSTO_DO_FLOCO, type Ficha, FICHAS, floco, habilidade, impedimento, MAESTRIA_MAXIMA, NIVEL_MAXIMO, type No, type NomeDeHabilidade, nosDe, type Passivas, PONTAS_PARA_O_CENTRO, sabeNo,
 } from "@arrebol/shared";
 import { COR_DO_ELEMENTO, emTexto } from "../arte/elementos.ts";
-import type { NomeDeIcone } from "../arte/icones.ts";
+import type { NomeDeIcone, NomeDeTalento } from "../arte/icones.ts";
 import { sons } from "../arte/som.ts";
 import { type Demonstracao, jogo } from "../jogo/estado.ts";
 import { teclaDe, teclas } from "../jogo/teclas.ts";
@@ -17,7 +17,12 @@ const OURO = 0xffd84a;
 
 const corDe = (ficha: Ficha, no: No) => (no.caminho === null ? OURO : ARVORES[ficha.classe][no.caminho].cor);
 const lugar = ({ raio, angulo }: Pick<No, "raio" | "angulo">, r: number) => ({ x: Math.cos((angulo * Math.PI) / 180) * raio * r, y: Math.sin((angulo * Math.PI) / 180) * raio * r });
-const iconeDe = ({ talento: { abre, muda, combo } }: No): NomeDeIcone => abre ?? (combo ? combo.usa : ((Object.keys(muda ?? {})[0] as NomeDeHabilidade | undefined) ?? "talento"));
+/** O ícone de um talento que só liga alguma coisa. O mais marcante vem primeiro. */
+const LIGA: readonly (readonly [keyof Passivas, NomeDeTalento])[] = [
+  ["comum", "t-comum"], ["acuado", "t-acuado"], ["finaliza", "t-finaliza"], ["aoEsquivar", "t-esquivar"], ["aoDerrubar", "t-derrubar"], ["acumula", "t-acumula"], ["devolve", "t-devolve"], ["rouba", "t-rouba"], ["costas", "t-costas"],
+  ["contra", "t-contra"], ["elemento", "t-elemento"], ["critico", "t-critico"], ["danoCritico", "t-critico"], ["dor", "t-dor"], ["cura", "t-cura"], ["passo", "t-passo"], ["ritmo", "t-passo"], ["marcas", "t-marcas"], ["vida", "t-vida"], ["dano", "t-dano"],
+];
+const iconeDe = ({ talento: { abre, muda, combo, sempre } }: No): NomeDeIcone => abre ?? (combo ? combo.usa : ((Object.keys(muda ?? {})[0] as NomeDeHabilidade | undefined) ?? (LIGA.find(([campo]) => sempre?.[campo] !== undefined)?.[1] ?? "talento")));
 
 const TIPO: Readonly<Record<No["tamanho"], string>> = { pequeno: "Reforço", talento: "Talento", combo: "Combo", habilidade: "Nova habilidade", ponta: "Ponta do floco", suprema: "Habilidade suprema" };
 
