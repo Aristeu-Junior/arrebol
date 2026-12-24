@@ -1,0 +1,255 @@
+{
+ "colunas": {
+  "andar": 9,
+  "parado": 2,
+  "corte": 6,
+  "queda": 6
+ },
+ "bichos": {
+  "javali": {
+   "celula": 64,
+   "porte": 1,
+   "alto": 42
+  },
+  "draugr": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 48
+  },
+  "espantalho": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 58
+  },
+  "goblin": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 47
+  },
+  "orc": {
+   "celula": 144,
+   "porte": 1.156,
+   "alto": 56
+  },
+  "esqueleto": {
+   "celula": 112,
+   "porte": 1,
+   "alto": 46
+  },
+  "zumbi": {
+   "celula": 64,
+   "porte": 1,
+   "alto": 46
+  },
+  "coveiro": {
+   "celula": 160,
+   "porte": 1.297,
+   "alto": 65
+  },
+  "hoplita": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 56
+  },
+  "medusa": {
+   "celula": 176,
+   "porte": 1.297,
+   "alto": 76
+  },
+  "criado": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 47
+  },
+  "gargula": {
+   "celula": 112,
+   "porte": 1.156,
+   "alto": 63
+  },
+  "vampiro": {
+   "celula": 160,
+   "porte": 1.25,
+   "alto": 61
+  },
+  "troll": {
+   "celula": 176,
+   "porte": 1.5,
+   "alto": 67
+  },
+  "jarl": {
+   "celula": 176,
+   "porte": 1.406,
+   "alto": 68
+  },
+  "bruxa": {
+   "celula": 176,
+   "porte": 1.297,
+   "alto": 73
+  },
+  "minotauro": {
+   "celula": 176,
+   "porte": 1.656,
+   "alto": 84
+  },
+  "kitsune": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 55
+  },
+  "tengu": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 53
+  },
+  "oni": {
+   "celula": 176,
+   "porte": 1.344,
+   "alto": 63
+  },
+  "shuten": {
+   "celula": 176,
+   "porte": 1.703,
+   "alto": 91
+  },
+  "mumia": {
+   "celula": 64,
+   "porte": 1,
+   "alto": 46
+  },
+  "anubita": {
+   "celula": 160,
+   "porte": 1.156,
+   "alto": 64
+  },
+  "farao": {
+   "celula": 176,
+   "porte": 1.406,
+   "alto": 76
+  },
+  "automato": {
+   "celula": 96,
+   "porte": 1.344,
+   "alto": 76
+  },
+  "urania": {
+   "celula": 176,
+   "porte": 1.344,
+   "alto": 75
+  },
+  "driade": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 62
+  },
+  "cavaleiro-verde": {
+   "celula": 176,
+   "porte": 1.453,
+   "alto": 90
+  },
+  "jaguar": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 50
+  },
+  "camazotz": {
+   "celula": 176,
+   "porte": 1.594,
+   "alto": 87
+  },
+  "yeti": {
+   "celula": 96,
+   "porte": 1.5,
+   "alto": 82
+  },
+  "valquiria": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 51
+  },
+  "gigante": {
+   "celula": 176,
+   "porte": 2,
+   "alto": 96
+  },
+  "diabrete": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 49
+  },
+  "pirata": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 46
+  },
+  "holandes": {
+   "celula": 176,
+   "porte": 1.344,
+   "alto": 73
+  },
+  "rato": {
+   "celula": 64,
+   "porte": 1,
+   "alto": 18
+  },
+  "rei-rato": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 47
+  },
+  "lobo": {
+   "celula": 96,
+   "porte": 1,
+   "alto": 34
+  },
+  "salamandra": {
+   "celula": 128,
+   "porte": 1,
+   "alto": 31
+  },
+  "fafnir": {
+   "celula": 176,
+   "porte": 1,
+   "alto": 62
+  },
+  "morcego": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 42
+  },
+  "alma": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 49
+  },
+  "limo": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 24
+  },
+  "cogumelo": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 36
+  },
+  "escaravelho": {
+   "celula": 96,
+   "porte": 1,
+   "alto": 31
+  },
+  "caranguejo": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 32
+  },
+  "estrela": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 56
+  },
+  "serpente": {
+   "celula": 96,
+   "porte": 1,
+   "alto": 55
+  }
+ }
+}
