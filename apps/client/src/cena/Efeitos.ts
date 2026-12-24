@@ -239,10 +239,8 @@ export class Efeitos {
     this.fazer(gestoDe(nome, { aqui, de, mira, segue: this.seguir(quem, aqui), vez: this.vez, ...(tom ? { tom } : {}) }), meu);
     // Os feitiços novos já trazem as suas partículas; os outros ganham as do elemento.
     if (!feiticoDe(nome) && (meu || ajustes.ler().outros !== "escondidos")) temperar(meu ? this.meu : this.deOutros, elemento, nome, aqui, de, mira);
-    if (meu && h.recarga >= 40 * 60) {
-      this.tremer(5);
-      this.cena.cameras.main.flash(180, 255, 246, 220, false);
-    } else if (meu && h.dano > 40) this.tremer(2.5);
+    if (meu && h.recarga >= 40 * 60) this.tremer(5);
+    else if (meu && h.dano > 40) this.tremer(2.5);
     // Os tiros e as quedas dos outros chegam pelo servidor, com a distância certa.
     if (!meu) return;
     if (alcance.tipo === "projetil") {

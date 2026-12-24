@@ -363,13 +363,13 @@ export const FEITICOS: Readonly<Record<Nova, Feitico>> = {
         for (let i = 0; i < 9; i++) {
           const a = (i / 9) * TAU + 0.1;
           const [de, ate] = [polar(eu, a, 8, 0.6), polar({ x: eu.x, y: eu.y - 34 * Math.sin(rapido(t) * Math.PI) }, a, 58 * rapido(t * 1.6), 0.7)];
-          serpente(Math.sin(a) < 0 ? p.chao : p.ar, de, ate, 7, t * 9 + i, [0x1f5a2a, 0x7fd050], some(t, 0.55), 7);
+          serpente(Math.sin(a) < 0 ? p.chao : p.ar, de, ate, 7, t * 9 + i, [0x174a24, 0x4fae3a], some(t, 0.55), 7);
         }
       });
     },
     tiro: (p, onde, para, agora, andado) => {
       const a = angulo(para);
-      serpente(p.ar, polar(onde, a, -Math.min(46, andado)), onde, 8, agora / 45, [0x1f5a2a, 0x7fd050], 1, 6);
+      serpente(p.ar, polar(onde, a, -Math.min(46, andado)), onde, 8, agora / 45, [0x174a24, 0x4fae3a], 1, 6);
       const boca = 0.35 + 0.25 * Math.sin(agora / 60);
       for (const lado of [-1, 1]) fio(p.ar, onde, polar(onde, a + lado * boca, 17), 5, 0x9be86a, 1);
       for (const lado of [-3, 3]) p.ar.fillStyle(0xffe45e, 1).fillRect(Math.round(onde.x - Math.sin(a) * lado) - 1, Math.round(onde.y + Math.cos(a) * lado) - 2, 3, 3);
@@ -913,14 +913,14 @@ export const FEITICOS: Readonly<Record<Nova, Feitico>> = {
         for (let k = 0; k < 13; k++) {
           const u = k / 12;
           const a = (i / 5) * TAU + agora / 520 + (1 - u) * 3.3;
-          const { x, y } = polar(c, a, (18 + (raio - 18) * u) * abre, 0.62);
-          p.luz.fillStyle([0xffffff, 0xffb13c, 0xf55ad0, 0x8a4ae0, 0x3a2a90][Math.min(4, Math.floor(u * 5))] ?? 0x3a2a90, (1 - u * 0.75) * abre).fillCircle(Math.round(x), Math.round(y), Math.round(7 - 4 * u));
+          const { x, y } = polar(c, a, (30 + (raio - 30) * u) * abre, 0.62);
+          p.ar.fillStyle([0xffe0b0, 0xffb13c, 0xf55ad0, 0x8a4ae0, 0x3a2a90][Math.min(4, Math.floor(u * 5))] ?? 0x3a2a90, (1 - u * 0.75) * abre).fillCircle(Math.round(x), Math.round(y), Math.round(4.5 - 2.5 * u));
         }
       }
-      onda(p.luz, c, 36 * abre, 9, 0xffd0a0, 0.95 * abre, 0.62);
+      onda(p.luz, c, 36 * abre, 5, 0xffd0a0, 0.95 * abre, 0.62);
       onda(p.luz, c, 44 * abre, 5, 0xf55ad0, 0.8 * abre, 0.62);
       p.ar.fillStyle(0x05020e, abre).fillEllipse(c.x, c.y, Math.round(58 * abre), Math.round(40 * abre));
-      p.p.soltar({ ...c, quantas: 4, cores: [0x3a2a90, 0x8a4ae0, 0xf55ad0, 0xffd0a0, BRANCO], raio, borda: true, achata: 0.62, giro: 3.6, vel: [-190, -120], freio: 0, vida: [500, 900], tamanho: [2, 4], luz: true });
+      p.p.soltar({ ...c, quantas: 4, cores: [0x3a2a90, 0x8a4ae0, 0xf55ad0, 0xffd0a0], raio, borda: true, achata: 0.62, giro: 3.6, vel: [-190, -120], freio: 0, vida: [360, 620], tamanho: [2, 2] });
     },
   },
 
