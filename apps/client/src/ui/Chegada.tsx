@@ -28,7 +28,7 @@ export function Chegada({ bloco, nivel }: { bloco: Ponto; nivel: number }) {
   if (!mostra?.niveis) return null;
   const [de, ate] = mostra.niveis;
   return (
-    <div className="chegada" role="status" key={mostra.nome} data-perigo={de - nivel >= 4 ? "muito" : de > nivel ? "algum" : "nenhum"}>
+    <div className="letreiro-da-regiao" role="status" key={mostra.nome} data-perigo={de - nivel >= 4 ? "muito" : de > nivel ? "algum" : "nenhum"}>
       <strong>{mostra.nome}</strong>
       <p>{mostra.chegada}</p>
       <small>

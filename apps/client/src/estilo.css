@@ -1657,7 +1657,7 @@ button {
   color: #ffd45a;
 }
 
-.chegada {
+.letreiro-da-regiao {
   position: absolute;
   top: 21%;
   left: 50%;
@@ -1671,7 +1671,11 @@ button {
   animation: chegar 4.6s ease-out both;
 }
 
-.chegada strong {
+.mundo[data-lutando="true"] .letreiro-da-regiao {
+  display: none;
+}
+
+.letreiro-da-regiao strong {
   display: block;
   color: var(--brilho);
   font-family: "Jersey 10", "Jersey 15", ui-monospace, monospace;
@@ -1681,22 +1685,22 @@ button {
   text-shadow: 0 3px 0 var(--noite);
 }
 
-.chegada p {
+.letreiro-da-regiao p {
   margin: 6px 0 4px;
   font-size: 20px;
   line-height: 1.05;
 }
 
-.chegada small {
+.letreiro-da-regiao small {
   color: var(--bom);
   font-size: 18px;
 }
 
-.chegada[data-perigo="algum"] small {
+.letreiro-da-regiao[data-perigo="algum"] small {
   color: var(--espera);
 }
 
-.chegada[data-perigo="muito"] small {
+.letreiro-da-regiao[data-perigo="muito"] small {
   color: var(--ruim);
 }
 

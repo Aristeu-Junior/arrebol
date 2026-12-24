@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  acharCaminho, andar, BLOCO, cabe, CELULA, celulaBloqueada, Construtor, criarPousoAlto, type Mapa, olhar, type Ponto,
+  acharCaminho, alcance, andar, BICHOS, covisDoPousoAlto, REGIOES, BLOCO, cabe, CELULA, celulaBloqueada, Construtor, construirPousoAlto, criarPousoAlto, type Mapa, olhar, type Ponto,
   sorteio, Terreno, terrenoEm, VELOCIDADE,
 } from "../index.ts";
 
@@ -72,7 +72,7 @@ describe("Pouso Alto", () => {
   });
 
   it("é igual toda vez que é criado", () => {
-    const outro = criarPousoAlto();
+    const outro = construirPousoAlto();
     expect(outro.objetos).toEqual(mapa.objetos);
     expect(outro.bloqueio).toEqual(mapa.bloqueio);
   });
@@ -92,11 +92,37 @@ describe("Pouso Alto", () => {
     expect(cabe(mapa, mapa.nascer.x, mapa.nascer.y)).toBe(true);
     for (const zona of mapa.zonas) {
       const alvo = { x: zona.x + zona.largura / 2, y: zona.y + zona.altura / 2 };
-      const caminho = acharCaminho(mapa, mapa.nascer, alvo);
+      const caminho = acharCaminho(mapa, mapa.nascer, alvo, 400_000);
       expect(caminho, zona.nome).not.toBeNull();
       const fim = caminho?.at(-1) ?? mapa.nascer;
       expect(Math.hypot(fim.x - alvo.x, fim.y - alvo.y), zona.nome).toBeLessThan(CELULA * 9);
     }
+  });
+
+  it("todo inimigo nasce onde se chega andando, longe da vila e no nível da região", () => {
+    const chega = alcance(mapa);
+    const covis = covisDoPousoAlto(mapa);
+    expect(covis.length).toBeGreaterThan(200);
+    for (const { tipo, x, y } of covis) expect(chega[Math.floor(y / CELULA) * mapa.largura * 2 + Math.floor(x / CELULA)], `${tipo} em ${x},${y}`).toBe(1);
+    for (const r of REGIOES) {
+      expect(r.bichos.length, r.nome).toBeGreaterThan(7);
+      for (const [tipo, x, y, nivel] of r.bichos) {
+        expect(x >= 0 && y >= 0 && x <= r.largura && y <= r.altura, `${tipo} fora de ${r.nome}`).toBe(true);
+        expect(nivel >= r.niveis[0] && nivel <= r.niveis[1] + 3, `${tipo} nível ${nivel} em ${r.nome}`).toBe(true);
+      }
+    }
+  });
+
+  it("cada região é um lugar diferente: tem inimigos e construções que não se repetem em todas", () => {
+    const usos = new Map<string, number>();
+    for (const r of REGIOES) for (const t of new Set(r.bichos.map(([tipo]) => tipo))) usos.set(t, (usos.get(t) ?? 0) + 1);
+    for (const r of REGIOES) {
+      expect(r.bichos.some(([t]) => usos.get(t) === 1), r.nome).toBe(true);
+      expect(new Set(r.coisas.map(([t]) => t)).size, r.nome).toBeGreaterThan(5);
+    }
+    // Ninguém que existe fica sem lugar no mundo.
+    const noMundo = new Set(covisDoPousoAlto(mapa).map((c) => c.tipo));
+    for (const tipo of Object.keys(BICHOS)) expect(noMundo.has(tipo as never), tipo).toBe(true);
   });
 
   it("dá para passar por baixo dos arcos e andar no trapiche", () => {

@@ -1,6 +1,6 @@
 // Inimigos que não têm forma de gente, e as cabeças, asas e caudas que se põem no corpo de quem tem.
 // Tudo desenhado para o Arrebol, com o mesmo pincel dos ícones, nas quatro direções e em todos os movimentos.
-import { arco, disco, type Forma, type Gravura, juntas, type Material, menos, poligono, type Ponto, posta, traco } from "../../apps/client/src/arte/gravura.ts";
+import { arco, disco, estrela, type Forma, type Gravura, juntas, type Material, menos, poligono, type Ponto, posta, traco } from "../../apps/client/src/arte/gravura.ts";
 
 /** Um quadro da folha. Direções: 0 de costas, 1 para a esquerda, 2 de frente. A direita é o espelho da esquerda. */
 export interface Quadro {
@@ -199,6 +199,20 @@ function caudas(p: Pintar, dir: Quadro["dir"], q: number, cor: string, ponta: st
   (dir === 1 ? [118, 88, 58] : [-78, 78, -48, 48, 0]).forEach(uma);
 }
 
+/** A caldeira acesa atrás da viseira e a engrenagem que gira no alto do elmo. */
+function engrenagem(p: Pintar, dir: Quadro["dir"], q: number) {
+  p(estrela(0, -14, 6, 4, 8, q * 14), "#e6ad3c", { relevo: 1.4, lustro: true });
+  p(disco(0, -14, 1.8), "#5a3020", SEM);
+  if (dir === 0) return;
+  for (const s of dir === 1 ? [-1.4] : [-1, 1]) p(disco(s * 3.6, -1, 2, 1.3), "#ff9a3c", ACESO);
+}
+/** Um aro de estrelas que roda em volta da cabeça. */
+function constelacao(p: Pintar, dir: Quadro["dir"], q: number) {
+  p(menos(disco(0, -11, 15, 5), disco(0, -11, 13.4, 3.8)), "#c3b6ff", { lustro: true });
+  for (let i = 0; i < 5; i++) { const a = q * 0.35 + (i / 5) * Math.PI * 2; p(estrela(Math.cos(a) * 14.4, -11 + Math.sin(a) * 4.6, 3.6, 1.5, 5, q * 9), "#ffe98a", { aceso: true, relevo: 1.2 }); }
+  if (dir !== 0) p(estrela(dir === 1 ? -4 : 0, -7, 2.6, 1, 4), "#fffbe0", ACESO);
+}
+
 export interface Enfeite { cor?: string; ponta?: string }
 export const ENFEITES: Readonly<Record<string, (p: Pintar, dir: Quadro["dir"], q: number, e: Enfeite) => void>> = {
   lobo: (p, d) => canino(p, d, { pelo: "#6e7488", claro: "#c4c8d4", olho: "#8fe0ff", dentes: true }),
@@ -208,7 +222,7 @@ export const ENFEITES: Readonly<Record<string, (p: Pintar, dir: Quadro["dir"], q
   "morcego-rei": (p, d) => canino(p, d, { pelo: "#4a2c3c", claro: "#8a5a5e", olho: "#ff3c3c", orelha: "alta", focinho: 4, dentes: true, chifres: "#e6ad3c" }),
   yeti: (p, d) => { canino(p, d, { pelo: "#eaf2fa", claro: "#8fb4d8", olho: "#ffe95e", orelha: "nada", focinho: 3, dentes: true, chifres: "#8a90a8" }); if (d !== 0) p(disco(d === 1 ? -4 : 0, 1, 1, 1), "#8fb4d8", SEM); },
   gargula: (p, d) => canino(p, d, { pelo: "#7e8294", claro: "#a2a6b4", olho: "#ff7a2c", orelha: "ponta", focinho: 5, dentes: true, chifres: "#5a5e70" }),
-  touro, tengu, abobora, nemes, mascara, cobras, galhada, coroa,
+  touro, tengu, abobora, nemes, mascara, cobras, galhada, coroa, engrenagem, constelacao,
   asas: (p, d, q, { cor = "#f4f0e6" }) => asas(p, d, q, cor),
   "asas-de-couro": (p, d, q, { cor = "#5a2a3a" }) => asas(p, d, q, cor, true),
   caudas: (p, d, q, { cor = "#f4efe6", ponta = "#ff9a4a" }) => caudas(p, d, q, cor, ponta),
@@ -471,6 +485,19 @@ export const BESTAS: Readonly<Record<string, Besta>> = {
         p(traco([[dx - 3, -7], [dx + 3, -7]], 0.8), BREU, SEM);
         for (const s of [-1, 1]) garra(s);
       }
+    },
+  },
+  estrela: {
+    celula: 80,
+    desenhar: (g, lado, m) => {
+      const { p, ataque } = corpo(g, lado, m, 6);
+      const y = m.mov === "queda" ? -22 + m.q * 3 : -25 + Math.sin(m.q * 0.9) * 2;
+      const [giro, t] = [m.q * 9 - 90, 1 + Math.max(0, ataque) * 0.25 - Math.max(0, -ataque) * 0.15];
+      // Rastro que ficou para trás na queda.
+      for (const [dx, dy, r] of m.dir === 1 ? [[13, -7, 4], [20, -12, 2.6], [26, -16, 1.6]] as const : m.dir === 0 ? [[0, 14, 4], [2, 20, 2.4]] as const : [[4, -16, 4], [8, -23, 2.6], [11, -29, 1.6]] as const) p(disco(dx, y + dy, r), "#9a8aff", ACESO);
+      p(estrela(0, y, 17 * t, 8 * t, 5, giro), "#ffd45a", { relevo: 5, lustro: true });
+      p(estrela(0, y, 9 * t, 5 * t, 5, giro + 36), "#fff4c0", ACESO);
+      if (m.dir !== 0) { olhos(p, y - 0.6, 3.4, "#3a2a6a", 1.7, m.dir); p(disco(m.dir === 1 ? -3 : 0, y + 4, 1.8, ataque > 0 ? 2.4 : 0.8), BREU, SEM); }
     },
   },
   serpente: {

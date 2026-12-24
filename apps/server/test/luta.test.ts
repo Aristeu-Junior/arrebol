@@ -350,7 +350,7 @@ describe("inimigos", () => {
   it("no mapa de verdade, todo covil tem saída e o fogo-fátuo não chega à vila", () => {
     const real = criarPousoAlto();
     const covis = covisDoPousoAlto(real);
-    expect(new Set(covis.map((c) => c.tipo)).size).toBe(4);
+    expect(new Set(covis.map((c) => c.tipo)).size).toBe(Object.keys(BICHOS).length);
     const luta = new Luta(real, covis, null);
     expect(luta.bichos.size).toBe(covis.length);
     for (let t = 0; t < 5000; t += 50) luta.avancar(t, 0.05);
@@ -360,7 +360,7 @@ describe("inimigos", () => {
 it("cinquenta pessoas lutando cabem folgadas numa batida", () => {
   const real = criarPousoAlto();
   const luta = new Luta(real, covisDoPousoAlto(real), null);
-  const corpos = covisDoPousoAlto(real).flatMap((c) => [0, 1, 2, 3].map((i) => new Andarilho(real, { x: c.x + i * 4, y: c.y }, CLASSES[i])));
+  const corpos = covisDoPousoAlto(real).slice(0, 13).flatMap((c) => [0, 1, 2, 3].map((i) => new Andarilho(real, { x: c.x + i * 4, y: c.y }, CLASSES[i])));
   corpos.forEach((c, i) => luta.entrar(`j${i}`, c));
   const inicio = performance.now();
   let seq = 1;

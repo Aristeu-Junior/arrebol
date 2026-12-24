@@ -67,11 +67,12 @@ class Ocupados {
 let pronto: Mapa | null = null;
 /** O mundo é sempre o mesmo: feito uma vez, e dividido por todos que pedem. */
 export function criarPousoAlto(): Mapa {
-  pronto ??= construir();
+  pronto ??= construirPousoAlto();
   return pronto;
 }
 
-function construir(): Mapa {
+/** Faz o mundo do zero. Só os testes precisam disto. */
+export function construirPousoAlto(): Mapa {
   const m = new Construtor(MUNDO.largura, MUNDO.altura);
   const acaso = sorteio(1987);
   m.paredao = PAREDAO;
@@ -337,23 +338,24 @@ function construir(): Mapa {
 
   for (const r of REGIOES) {
     const [area, limiar] = [r.largura * r.altura, 1.75 - r.mata * 2.7];
-    const semRasto: readonly NomeDeObjeto[] = r.arvores;
+    const noLimpo = (x: number, y: number) => r.limpo !== undefined && x > r.limpo[0] && y > r.limpo[1] && x < r.limpo[0] + r.limpo[2] && y < r.limpo[1] + r.limpo[3];
     for (let i = 0; i < area * 2.2; i++) {
       const [lx, ly] = [acaso() * r.largura, acaso() * r.altura];
       const [bx, by] = [r.x + lx, r.y + ly];
-      if (by < PE_DO_PAREDAO + 1.2 || by > MUNDO.altura - 0.4) continue;
+      if (by < PE_DO_PAREDAO + 1.2 || by > MUNDO.altura - 0.4 || noLimpo(lx, ly)) continue;
       const borda = Math.min(lx, ly, r.largura - lx, r.altura - ly);
       const noFim = Math.min(bx, MUNDO.largura - bx, MUNDO.altura - by) < 2.6;
       const mancha = Math.sin(bx * 0.36 + r.x) + Math.sin(by * 0.44 + 1.7) + Math.sin((bx + by) * 0.23);
       if (acaso() > (noFim ? 1 : borda < 1.8 ? 0.42 + r.mata * 0.5 : mancha > limiar ? 0.6 : 0.07)) continue;
       const [x, y] = [px(bx), px(by)];
       if (!vago(x, y, noFim || borda < 1.8 ? 8 : 26)) continue;
-      m.por(escolher(semRasto), x, y);
+      m.por(escolher(r.arvores), x, y);
       ocupados.push({ x, y, raio: 34 });
     }
     for (let i = 0; i < area * 0.95; i++) {
-      const [x, y] = [px(r.x + acaso() * r.largura), px(r.y + acaso() * r.altura)];
-      if (y < px(PE_DO_PAREDAO + 1.2) || !vago(x, y, 0)) continue;
+      const [lx, ly] = [acaso() * r.largura, acaso() * r.altura];
+      const [x, y] = [px(r.x + lx), px(r.y + ly)];
+      if (noLimpo(lx, ly) || y < px(PE_DO_PAREDAO + 1.2) || !vago(x, y, 0)) continue;
       m.por(escolher(r.miudezas), x, y);
       ocupados.push({ x, y, raio: 22 });
     }

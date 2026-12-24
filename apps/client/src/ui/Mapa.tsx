@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BIOMAS, type Bioma, type Bolsa, destinoDe, disponiveis, entregaveis, morador, type NomeDeObjetivo, NOMES_DE_MORADOR, BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
+import { BIOMAS, type Bioma, type Bolsa, destinoDe, disponiveis, entregaveis, morador, type NomeDeObjetivo, NOMES_DE_MORADOR, REGIOES, BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
 
 /** Pixels de mapa por bloco. */
 const ESCALA = 5;
@@ -31,6 +31,11 @@ const LUGARES_DO_MAPA: readonly Lugar[] = [NO_VALE, ...regioes].map(({ nome, che
   bichos.sort((a, b) => a.de - b.de);
   return { nome, chegada, bichos, niveis: [Math.min(...bichos.map((b) => b.de)), Math.max(...bichos.map((b) => b.ate))] };
 });
+/** Na beira da região, para se chegar vendo o lugar e não no meio dos inimigos. */
+const CHEGA_POR = (z: { nome: string; x: number; y: number }): Ponto => {
+  const [x, y] = REGIOES.find((r) => r.nome === z.nome)?.trilhas[0]?.[0] ?? [2, 2];
+  return { x: z.x + x * BLOCO, y: z.y + (y + 2) * BLOCO };
+};
 const faixa = (de: number, ate: number) => (de === ate ? `nível ${de}` : `níveis ${de} a ${ate}`);
 
 let pronto: HTMLCanvasElement | null = null;
@@ -197,6 +202,19 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
               {lugarAberto.nome} <small>{faixa(...lugarAberto.niveis)}</small>
             </h3>
             <p>{lugarAberto.chegada}</p>
+            {import.meta.env.MODE === "amostra" && (
+              <button
+                type="button"
+                className="simples"
+                onClick={() => {
+                  const z = regioes.find((r) => r.nome === lugarAberto.nome);
+                  window.dispatchEvent(new CustomEvent("arrebol:ir", { detail: z ? CHEGA_POR(z) : mapa.nascer }));
+                  aoFechar();
+                }}
+              >
+                Ir para lá (só na versão de teste)
+              </button>
+            )}
             <ul>
               {lugarAberto.bichos.map((b) => (
                 <li key={b.tipo} data-chefe={b.chefe}>

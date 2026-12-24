@@ -35,6 +35,7 @@ Ulfberht|13|draugr,jarl|gume|reta 23 7 bloco aco ouro couro runas:gelo|O nome gr
 Montante do jarl|15|jarl|gigante|larga 27 9 chifres aco cobre couro runas:gelo
 Espada do capitão afogado|17|pirata,holandes|geada|dentada 24 7 cesto mar ouro azul gotas:mar
 Lâmina do faraó|19|farao,anubita|sol|gancho 24 6 disco ouro azul azul gema:azul
+Lâmina de meteoro|21|estrela,urania|aurora|chama 25 8 lua noite lunar noite estrelas:lunar|Ainda está morna.
 Macuahuitl|21|jaguar,camazotz|sangria|obsidiana 23 9 nada madeira noite madeira|Madeira com dentes de vidro de vulcão.
 Zweihänder glacial|24|gigante,valquiria|geada|chama 29 7 cruz gelo prata azul gelo:gelo
 *Excalibur|22|cavaleiro-verde|aurora|reta 27 6 asas branco ouro azul brilho:sol|Voltou para o lago uma vez. Não promete voltar de novo.
@@ -49,7 +50,7 @@ Alfanje do moinho|7|espantalho||cutelo 21 7 disco ferro palha couro
 Khopesh de bronze|16|mumia,anubita||gancho 21 6 bloco bronze ouro azul
 Presa de serpente|10|limo,bruxa|peste|curva 22 5 serpente jade ouro verde gotas:veneno
 Sabre do capitão|18|holandes,pirata|sede|curva 25 6 cesto prata ouro sangue gema:sangue
-Lua minguante|20|driade|emboscada|curva 24 7 lua lunar prata noite estrelas:lunar
+Lua minguante|20|driade,estrela|emboscada|curva 24 7 lua lunar prata noite estrelas:lunar
 Shamshir das areias|19|escaravelho,farao|vento|curva 25 4 cruz sol ouro areia
 *Harpe de Perseu|14|medusa|carrasco|gancho 23 6 asas prata ouro branco brilho:sol|Só cortou um pescoço. Bastou.`,
   katana: `
@@ -123,7 +124,7 @@ Arco das fadas|22|driade|vento|flor rosa verde lunar estrelas:rosa
 Arco de cristal de gelo|23|yeti,valquiria|geada|cristal gelo prata gelo gelo:gelo
 Arco de brasa|26|salamandra,diabrete|brasa|chifres brasa ferro brasa chama:brasa
 *Gandiva|24|jaguar,farao|trovao|composto sol branco raio brilho:sol|A corda canta antes de cada flecha.
-*Arco de Ártemis|20|medusa,cavaleiro-verde|falcao|lua lunar prata lunar estrelas:lunar|Feito para a única caçadora que nunca errou.
+*Arco de Ártemis|20|medusa,cavaleiro-verde,urania|falcao|lua lunar prata lunar estrelas:lunar|Feito para a única caçadora que nunca errou.
 *Arco de Ulisses|16|hoplita,medusa|gume|chifres ouro couro branco brilho:sol|Só um homem conseguia armar a corda. Agora são dois.
 *Fail-not|28|fafnir,gigante|falcao|asas branco ouro sol brilho:sol|O nome já diz tudo.`,
   besta: `
@@ -149,6 +150,7 @@ Caduceu|14|medusa|sabio|caduceu ouro verde branco brilho:sol
 Vara do inverno|23|yeti,gigante|geada|cristal prata gelo azul gelo:gelo
 Cajado da tempestade|24|valquiria|trovao|tempestade azul raio noite raio:raio
 Olho do vulcão|27|salamandra,diabrete|brasa|olho ferro brasa preto chama:brasa
+Astrolábio de Urânia|22|urania,estrela|sabio|orbe ouro lunar noite estrelas:lunar|Mostra onde estão as estrelas que já se apagaram.
 *Cajado de Merlin|22|cavaleiro-verde|sabio|raiz ouro lunar noite estrelas:lunar|Nasceu árvore e nunca parou de crescer.
 *Ruyi Jingu Bang|25|gigante,shuten|gigante|bastao sangue ouro sangue brilho:sol|Pesa oito toneladas para qualquer outro.`,
   maca: `
@@ -165,6 +167,7 @@ Marreta do coveiro|8|coveiro,gargula||bloco osso noite preto
 Martelo rúnico|14|draugr,jarl|trovao|runico cobre aco couro runas:raio
 Punho de pedra|12|gargula,troll|muralha|punho ferro pedra couro
 Martelo da forja|26|salamandra,diabrete|brasa|bloco brasa ferro preto chama:brasa
+Punho do autômato|20|automato|muralha|bloco bronze cobre ferro gema:raio
 *Mjölnir|25|gigante,valquiria|trovao|runico ouro prata couro raio:raio|Volta sempre. Nem sempre pelo mesmo caminho.`,
   baculo: `
 Báculo de peregrino|1|vila||gancho couro madeira madeira

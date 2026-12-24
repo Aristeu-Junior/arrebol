@@ -3,7 +3,7 @@
  * Entra no lugar de `@colyseus/sdk`: a "sala" roda dentro da página, com as mesmas regras do servidor.
  */
 import {
-  BATIDA_MS, bolsaNova, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
+  pontoAlcancavel, type Ponto, BATIDA_MS, bolsaNova, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
   type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
@@ -84,9 +84,16 @@ class ValeLocal extends SalaBase {
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
     window.addEventListener("arrebol:subir-de-nivel", this.subir);
+    window.addEventListener("arrebol:ir", this.ir);
     window.addEventListener("arrebol:ganhar", (e) => this.convivio.dar(EU, (e as CustomEvent<readonly unknown[]>).detail));
     window.addEventListener("arrebol:mostrar", (e) => jogo.mudar({ demonstracao: { nomes: [(e as CustomEvent<NomeDeHabilidade>).detail], combo: null } }));
   }
+
+  /** Só aqui: passear por regiões distantes sem andar até elas. Chega inteiro. */
+  private readonly ir = (e: Event) => {
+    const { x, y } = (e as CustomEvent<Ponto>).detail;
+    this.corpo.posicao = pontoAlcancavel(this.mapa, x, y);
+  };
 
   /** Só aqui: experimentar as habilidades altas sem lutar por horas. No servidor de verdade isto não existe. */
   private readonly subir = () => {
@@ -132,6 +139,7 @@ class ValeLocal extends SalaBase {
   override async leave() {
     clearInterval(this.relogio);
     window.removeEventListener("arrebol:subir-de-nivel", this.subir);
+    window.removeEventListener("arrebol:ir", this.ir);
     await super.leave();
   }
 

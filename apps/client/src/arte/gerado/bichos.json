@@ -126,6 +126,16 @@
    "porte": 1.406,
    "alto": 76
   },
+  "automato": {
+   "celula": 96,
+   "porte": 1.344,
+   "alto": 76
+  },
+  "urania": {
+   "celula": 176,
+   "porte": 1.344,
+   "alto": 75
+  },
   "driade": {
    "celula": 128,
    "porte": 1,
@@ -230,6 +240,11 @@
    "celula": 80,
    "porte": 1,
    "alto": 32
+  },
+  "estrela": {
+   "celula": 80,
+   "porte": 1,
+   "alto": 56
   },
   "serpente": {
    "celula": 96,

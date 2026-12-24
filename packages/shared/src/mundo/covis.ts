@@ -31,7 +31,7 @@ export function alcance(mapa: Mapa): Uint8Array {
 }
 
 /** O livre e alcançável mais perto do ponto pedido, porque a mata é sorteada e pode ter crescido ali. */
-function perto(mapa: Mapa, x: number, y: number): Ponto {
+export function pontoAlcancavel(mapa: Mapa, x: number, y: number): Ponto {
   const chega = alcance(mapa);
   const seChega = (p: Ponto) => chega[Math.floor(p.y / CELULA) * mapa.largura * 2 + Math.floor(p.x / CELULA)] === 1;
   for (let raio = 0; raio < 14 * BLOCO; raio += 8) {
@@ -64,7 +64,7 @@ const COVIS_DO_POUSO_ALTO: readonly (readonly [TipoDeBicho, number, number, numb
 
 export const covisDoPousoAlto = (mapa: Mapa): Covil[] =>
   [...COVIS_DO_POUSO_ALTO, ...REGIOES.flatMap((r) => r.bichos.map(([tipo, x, y, nivel]) => [tipo, r.x + x, r.y + y, nivel] as const))]
-    .map(([tipo, x, y, nivel]) => ({ tipo, nivel, ...perto(mapa, x * BLOCO, y * BLOCO) }));
+    .map(([tipo, x, y, nivel]) => ({ tipo, nivel, ...pontoAlcancavel(mapa, x * BLOCO, y * BLOCO) }));
 
 /** Lugar em que nenhum inimigo entra nem ataca. */
 export const refugioDoPousoAlto = (mapa: Mapa): Zona | null => mapa.zonas.find((z) => z.nome.startsWith("Vila")) ?? null;

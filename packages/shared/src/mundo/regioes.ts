@@ -1,4 +1,5 @@
 import type { TipoDeBicho } from "../combate/bichos.ts";
+import { sorteio } from "../sorteio.ts";
 import type { Bioma } from "./biomas.ts";
 import type { NomeDeObjeto } from "./objetos.ts";
 
@@ -30,6 +31,8 @@ export interface Regiao {
   trilhas: readonly (readonly (readonly [number, number])[])[];
   coisas: readonly Posto[];
   bichos: readonly Vaga[];
+  /** Onde a mata e as pedras não entram: corredores estreitos. */
+  limpo?: readonly [x: number, y: number, largura: number, altura: number];
   /** Pedaços com nome próprio dentro da região. */
   recantos?: readonly (readonly [nome: string, x: number, y: number, largura: number, altura: number])[];
 }
@@ -41,31 +44,45 @@ const fila = (tipo: NomeDeObjeto, x: number, y: number, quantos: number, dx: num
 const roda = (tipo: NomeDeObjeto, cx: number, cy: number, rx: number, ry: number, quantos: number, desde = 0): Posto[] =>
   Array.from({ length: quantos }, (_, i) => { const a = desde + (i / quantos) * Math.PI * 2; return [tipo, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry] as const; });
 
-/** O labirinto: `#` é muro. Cada letra vale um bloco. */
-const LABIRINTO = [
-  "###############..###############",
-  "#.....#.......................##",
-  "#.###.#.#####.######.#######.###",
-  "#.#...#.#...#......#.#.....#...#",
-  "#.#.###.#.#.######.#.#.###.###.#",
-  "#.#.....#.#......#...#...#.....#",
-  "#.#######.######.#######.#####.#",
-  "#.......#......#.........#.....#",
-  "#######.######.#.#########.#####",
-  "#.....#........#.........#.....#",
-  "#.###.##########..........####.#",
-  "#...#............................",
-  "###.#.########............####.#",
-  "#...#.#......#............#....#",
-  "#.###.#.####.#............#.####",
-  "#.#...#.#....##############....#",
-  "#.#.###.#.###.........#...####.#",
-  "#.#.#...#...#.#######.#.#....#.#",
-  "#...#.#####.#.#.....#.#.####.#.#",
-  "#.###.......#...###...#......#.#",
-  "################################",
-];
+/**
+ * O labirinto: corredores de dois blocos entre muros de um. É sorteado sempre do mesmo jeito, todo canto tem
+ * caminho, e o salão do meio fica com uma porta só.
+ */
+const SALAS = { colunas: 10, linhas: 8, passo: 3 } as const;
+const SALAO = { de: [3, 3], ate: [6, 4] } as const;
+const ENTRADA = 5;
+const noSalao = (c: number, l: number) => c >= SALAO.de[0] && c <= SALAO.ate[0] && l >= SALAO.de[1] && l <= SALAO.ate[1];
+function erguerLabirinto(): string[] {
+  const { colunas, linhas, passo } = SALAS;
+  const acaso = sorteio(1300);
+  const muro = Array.from({ length: linhas * passo + 1 }, () => Array.from({ length: colunas * passo + 1 }, () => "#"));
+  const abrir = (x: number, y: number, l: number, a: number) => { for (let j = y; j < y + a; j++) for (let i = x; i < x + l; i++) { const linha = muro[j]; if (linha) linha[i] = "."; } };
+  const passar = (c: number, l: number, dc: number, dl: number) => abrir(c * passo + 1 + (dc > 0 ? 2 : dc < 0 ? -1 : 0), l * passo + 1 + (dl > 0 ? 2 : dl < 0 ? -1 : 0), dc ? 1 : 2, dl ? 1 : 2);
+  for (let l = 0; l < linhas; l++) for (let c = 0; c < colunas; c++) abrir(c * passo + 1, l * passo + 1, 2, 2);
+  abrir(SALAO.de[0] * passo + 1, SALAO.de[1] * passo + 1, (SALAO.ate[0] - SALAO.de[0] + 1) * passo - 1, (SALAO.ate[1] - SALAO.de[1] + 1) * passo - 1);
+  // Anda ao acaso, sempre para uma sala nova, e volta quando não há mais nenhuma.
+  const vistas = new Set([`${ENTRADA},0`]);
+  const pilha: [number, number][] = [[ENTRADA, 0]];
+  while (pilha.length > 0) {
+    const [c, l] = pilha.at(-1) ?? [0, 0];
+    const vizinhas = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([dc, dl]) => c + dc >= 0 && c + dc < colunas && l + dl >= 0 && l + dl < linhas && !vistas.has(`${c + dc},${l + dl}`) && !noSalao(c + dc, l + dl));
+    const qual = vizinhas[Math.floor(acaso() * vizinhas.length)];
+    if (!qual) { pilha.pop(); continue; }
+    passar(c, l, qual[0], qual[1]);
+    vistas.add(`${c + qual[0]},${l + qual[1]}`);
+    pilha.push([c + qual[0], l + qual[1]]);
+  }
+  // Uns atalhos, para quem foge ter por onde.
+  for (const [c, l, dc, dl] of [[1, 2, 1, 0], [8, 5, 0, 1], [4, 6, 1, 0], [2, 5, 0, 1], [7, 1, 1, 0]] as const) passar(c, l, dc, dl);
+  // A porta do salão fica embaixo, do lado contrário ao da entrada.
+  passar(4, 5, 0, -1);
+  passar(ENTRADA, 0, 0, -1);
+  return muro.map((linha) => linha.join(""));
+}
+const LABIRINTO = erguerLabirinto();
 const muros = (x: number, y: number): Posto[] => LABIRINTO.flatMap((linha, l) => [...linha].flatMap((c, i) => (c === "#" ? [["muro", x + i + 0.5, y + l + 1] as const] : [])));
+/** O meio de uma sala do labirinto, em blocos da região. */
+const sala = (c: number, l: number, dx = 0): readonly [number, number] => [5 + c * 3 + 2 + dx, 10 + l * 3 + 2.4];
 
 /**
  * O mundo além do vale, do mais perto ao mais longe. Cada região tem chão, mata, construções, inimigos e
@@ -165,13 +182,14 @@ export const REGIOES: readonly Regiao[] = [
     id: "labirinto", nome: "Labirinto de Creta", bioma: "areia", x: 60, y: 106, largura: 42, altura: 46, niveis: [14, 18],
     chegada: "Guarde de que lado veio. É sério.",
     arvores: ["palmeira", "cipreste", "arvore-escura"], miudezas: ["pedrinha", "pedra-pequena", "anfora", "capim", "coluna-quebrada"], mata: 0.12,
-    terra: [], agua: [], trilhas: [[[20, 0], [20, 8]], [[20, 8], [21, 10]]],
+    terra: [], agua: [], trilhas: [[[20, 0], [20, 7]], [[20, 7], [22, 7], [22, 10]]],
     coisas: [
-      ...muros(5, 11), ["altar-do-touro", 22.6, 22.4], ...em("braseiro", [18, 10.4], [24, 10.4], [19, 25], [27, 25]), ...em("arco-grego", [21.4, 9.6]), ...em("ossada", [12.6, 22.4], [31.6, 28]), ...em("bau", [6.8, 30.8], [35.4, 13.2], [15.4, 24.8]), ...em("anfora", [19.4, 21.4], [28.6, 21.6], [7, 13], [30.4, 17]), ["placa-de-caminho", 17, 7],
-      ...em("coluna-caida", [8, 38], [30, 40]), ...em("coluna", [12, 36], [16, 36], [26, 36], [30, 36]), ...em("cacto", [4, 36], [38, 36], [36, 42]),
+      ...muros(5, 10), ["altar-do-touro", 21, 22.4], ...em("braseiro", [18, 9.4], [26, 9.4], [16, 21.6], [26, 21.6]), ...em("arco-grego", [22, 9]), ...em("ossada", [19, 24.4], sala(1, 6), sala(8, 2)), ...em("bau", sala(0, 0, -0.4), sala(9, 7, 0.4), sala(0, 7, -0.4), sala(9, 0, 0.4)), ...em("anfora", sala(2, 1, 0.5), sala(7, 6, 0.5), sala(1, 4, -0.5), sala(8, 4, 0.5), [16.4, 24.6], [26, 24.6]), ["placa-de-caminho", 17, 7],
+      ...em("coluna-caida", [8, 39], [30, 41]), ...em("coluna", [12, 38], [16, 38], [26, 38], [30, 38]), ...em("cacto", [4, 38], [38, 38], [36, 43]),
     ],
-    bichos: [["hoplita", 16, 18.5, 14], ["hoplita", 28, 29.5, 15], ["esqueleto", 8, 20.5, 14], ["esqueleto", 32, 16.5, 14], ["esqueleto", 24, 12.5, 14], ["esqueleto", 10, 40, 14], ["hoplita", 24, 40, 15], ["minotauro", 24, 23.6, 19]],
-    recantos: [["Coração do Labirinto", 17, 20, 15, 7]],
+    bichos: [["hoplita", ...sala(2, 2), 14], ["hoplita", ...sala(7, 5), 15], ["hoplita", ...sala(4, 7), 16], ["esqueleto", ...sala(1, 1), 14], ["esqueleto", ...sala(8, 1), 14], ["esqueleto", ...sala(0, 5), 15], ["esqueleto", ...sala(9, 4), 15], ["esqueleto", 10, 42, 14], ["hoplita", 24, 42, 15], ["minotauro", 21, 24, 19]],
+    limpo: [4, 9, 33, 27],
+    recantos: [["Coração do Labirinto", 15, 20, 12, 5]],
   },
   {
     id: "bambuzal", nome: "Bambuzal dos Mil Portais", bioma: "primavera", x: 130, y: 60, largura: 54, altura: 46, niveis: [14, 18],
@@ -215,7 +233,7 @@ export const REGIOES: readonly Regiao[] = [
     coisas: [
       ["observatorio", 30.5, 18], ["circulo-de-estrelas", 30.6, 28], ["circulo-de-estrelas", 14, 20], ["circulo-de-estrelas", 47, 24], ...em("telescopio", [24.6, 20.4], [36.8, 20.4], [46, 17], [14, 14]), ...em("astrolabio", [30.6, 36], [9, 26], [52, 28]), ...roda("coluna", 30.6, 26.6, 7.6, 4.6, 8, 0.4), ...em("coluna-caida", [22, 34], [40, 33]), ...em("cristal-roxo", [20, 24], [42, 27], [24, 40], [38, 41], [8, 38], [53, 40], [50, 12]), ...em("estatua-raposa", [27, 21], [34.4, 21]),
     ],
-    bichos: [["alma", 24, 24, 18], ["alma", 37, 25, 18], ["alma", 14, 24, 19], ["alma", 46, 27, 20], ["alma", 32, 41, 20], ["fogo-fatuo", 18, 28, 19], ["fogo-fatuo", 42, 31, 19], ["fogo-fatuo", 52, 20, 20], ["fogo-fatuo", 8, 16, 20], ["gargula", 26, 32, 20], ["gargula", 35, 33, 20], ["gargula", 48, 41, 21], ["gargula", 12, 42, 21], ["morcego", 40, 12, 20], ["morcego", 20, 12, 20]],
+    bichos: [["estrela", 24, 24, 18], ["estrela", 37, 25, 18], ["estrela", 14, 24, 19], ["estrela", 46, 27, 20], ["estrela", 32, 41, 20], ["alma", 18, 28, 19], ["alma", 42, 31, 19], ["estrela", 52, 20, 20], ["alma", 8, 16, 20], ["automato", 26, 32, 20], ["automato", 35, 33, 20], ["automato", 48, 41, 21], ["automato", 12, 42, 21], ["automato", 40, 12, 20], ["estrela", 20, 12, 20], ["urania", 30.6, 26, 23]],
   },
   {
     id: "avalon", nome: "Bosque de Avalon", bioma: "verao", x: 150, y: 106, largura: 44, altura: 46, niveis: [20, 23],

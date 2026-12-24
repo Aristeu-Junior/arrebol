@@ -47,6 +47,7 @@ Tricórnio do capitão|18|holandes,pirata|sede|couro|tricornio gold navy
 Bandana de corsário|16|pirata,caranguejo||tecido|bandana steel maroon
 Turbante das areias|18|mumia,escaravelho||tecido|turbante gold white
 Diadema do faraó|20|farao|sol|tecido|turbante-real gold blue
+Elmo do autômato|20|automato||metal|fechado bronze maroon
 Elmo de jade|22|jaguar,camazotz|falcao|metal|crista copper green
 Elmo de geada|23|yeti,valquiria|geada|metal|pontudo silver sky
 Elmo da valquíria|25|valquiria|vento|metal|elmo-alado silver white
@@ -68,6 +69,7 @@ Peles do urso|14|jarl,lobo|gigante|couro|manto steel walnut
 Ombreiras do sol|19|farao,anubita|sol|metal|legiao gold blue
 Asas de pedra-jade|22|camazotz,serpente|vento|metal|bauldron copper teal
 Ombreiras de gelo|24|gigante,yeti|geada|metal|placas silver sky
+Ombreiras do autômato|20|automato|muralha|metal|bauldron bronze navy
 Manto de folhas|21|driade|espinhos|tecido|manto steel forest
 Espaldeiras de escama|28|fafnir,salamandra|brasa|metal|bauldron gold red
 *Pele do leão de Nemeia|15|minotauro,medusa|muralha|couro|manto gold yellow|Nenhuma lâmina a corta. Foi tirada com as mãos.`,
@@ -87,6 +89,7 @@ Dō do oni|17|oni,shuten|furia|metal|placas+saia copper maroon
 Casaca do náufrago|17|pirata,holandes||couro|fraque+calca gold navy
 Faixas da múmia|18|mumia|espinhos|tecido|camisa+calca steel white
 Peitoral do sol|20|farao,anubita|sol|metal|legiao+saiote gold blue
+Couraça do autômato|21|automato,urania|muralha|metal|placas+saiote bronze navy
 Traje do jaguar|21|jaguar|falcao|couro|couro+calca gold orange
 Couraça de penas|22|serpente,camazotz|vento|couro|legiao+saiote copper teal
 Vestes das fadas|21|driade|bencao|tecido|quimono+saia gold green
@@ -124,6 +127,7 @@ Capa do inverno longo|14|jarl,draugr|geada|tecido|debruada silver navy
 Capa do tengu|16|tengu|vento|tecido|rasgada steel maroon
 Bandeira negra|18|holandes,pirata|emboscada|tecido|rasgada steel black
 Manto do rio|19|farao,anubita|sol|tecido|debruada gold blue
+Manto do céu noturno|22|urania,estrela|sabio|tecido|debruada silver navy|Se olhar de perto, uma delas pisca.
 Capa da floresta velha|21|driade,cavaleiro-verde|bencao|tecido|debruada gold green
 Penas de Quetzal|22|serpente,camazotz|falcao|couro|asas-de-dragao steel teal
 Capa da aurora boreal|25|valquiria,yeti|aurora|tecido|debruada silver teal
@@ -146,6 +150,7 @@ Netsuke de raposa|15|kitsune|vento|tecido|raposa rosa vinho
 Bússola sem norte|17|holandes,pirata|vento|metal|bussola mar ouro
 Escaravelho de lápis|19|escaravelho,farao|sol|metal|escaravelho azul ouro
 Coração de obsidiana|22|camazotz,jaguar|sangria|metal|coracao noite sangue
+Estrela no fio|20|estrela,urania|aurora|metal|lua prata lunar
 Semente do mundo|21|driade|bencao|tecido|semente jade madeira
 Lágrima de gelo|24|yeti,gigante|geada|metal|gota gelo prata
 Brasa presa|27|salamandra,diabrete|brasa|metal|frasco brasa ferro
