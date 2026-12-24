@@ -99,6 +99,25 @@ describe("Pouso Alto", () => {
     }
   });
 
+  it("dá para passar por baixo dos arcos e andar no trapiche", () => {
+    for (const { tipo, x, y } of mapa.objetos) {
+      if (tipo === "arco-da-vila") for (const dy of [-20, 0, 20]) expect(cabe(mapa, x, y + dy), `arco em ${x},${y}`).toBe(true);
+      if (tipo === "trapiche") {
+        const caminho = acharCaminho(mapa, mapa.nascer, { x, y: y - 28 });
+        expect(caminho?.at(-1)?.x ?? 0).toBeCloseTo(x, -1.2);
+      }
+    }
+  });
+
+  it("dá para chegar na frente de cada barraca, do quadro de avisos e da ferraria", () => {
+    const visitados = mapa.objetos.filter(({ tipo }) => /^barraca|^quadro|^forja|^poco|^tenda/.test(tipo));
+    expect(visitados.length).toBeGreaterThan(7);
+    for (const { tipo, x, y } of visitados) {
+      const fim = acharCaminho(mapa, mapa.nascer, { x, y: y + 20 })?.at(-1);
+      expect(fim && Math.hypot(fim.x - x, fim.y - y - 20), tipo).toBeLessThan(CELULA * 2);
+    }
+  });
+
   it("o rio só se atravessa pela ponte", () => {
     const leste = { x: 62 * BLOCO, y: 32.5 * BLOCO };
     const caminho = acharCaminho(mapa, mapa.nascer, leste);

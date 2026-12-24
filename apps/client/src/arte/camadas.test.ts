@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, type Aparencia, CORES_DE_CABELO, CORES_DE_TECIDO, limparAparencia, OPCOES, PARTES, RACAS } from "@arrebol/shared";
-import { pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
+import { APARENCIA_PADRAO, type Aparencia, ARMAS_DA_CLASSE, CLASSES, FICHAS, habilidade, CORES_DE_CABELO, CORES_DE_TECIDO, limparAparencia, OPCOES, PARTES, RACAS } from "@arrebol/shared";
+import { movimentoDaArma, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
 import fichas from "./gerado/gente.json";
 import paletas from "./gerado/paletas.json";
 
@@ -11,6 +11,18 @@ describe("peças do personagem", () => {
         for (const opcao of Object.keys(OPCOES[parte])) {
           const aparencia = limparAparencia({ ...APARENCIA_PADRAO, raca, [parte]: opcao });
           for (const peca of pecasDe(aparencia)) expect(fichas, `${raca}, ${parte}: ${opcao}`).toHaveProperty([peca]);
+        }
+      }
+    }
+  });
+
+  it("toda arma sabe fazer o movimento das habilidades da classe", () => {
+    const folhas = fichas as unknown as Record<string, { m: { golpes: object }[] }>;
+    for (const classe of CLASSES) {
+      for (const arma of ARMAS_DA_CLASSE[classe]) {
+        for (const nome of FICHAS[classe].kit) {
+          const golpe = movimentoDaArma(arma, habilidade(nome).animacao);
+          expect(folhas[`arma-${arma}`]?.m.some((camada) => golpe in camada.golpes), `${arma} em ${nome}`).toBe(true);
         }
       }
     }

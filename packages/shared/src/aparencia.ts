@@ -27,14 +27,20 @@ export const OPCOES = {
   barba: { nada: "Sem barba", aparada: "Aparada", media: "Média", longa: "Longa", bigode: "Bigode" },
   cabeca: {
     nada: "Nada", capuz: "Capuz", elmo: "Elmo", "elmo-fechado": "Elmo fechado", "elmo-de-chifres": "Elmo de chifres",
-    "chapeu-de-mago": "Chapéu de mago",
+    "elmo-alado": "Elmo alado", "chapeu-de-mago": "Chapéu de estrelas", "chapeu-da-lua": "Chapéu da lua",
+    "chapeu-emplumado": "Chapéu de pena", bandana: "Bandana",
   },
   tronco: { camisa: "Camisa", couro: "Couro", malha: "Cota de malha", placas: "Placas" },
   pernas: { calca: "Calça", saia: "Saia longa", grevas: "Grevas" },
   pes: { nada: "Descalço", botas: "Botas", placas: "Botas de placas" },
-  capa: { nada: "Sem capa", lisa: "Capa", rasgada: "Capa rasgada" },
-  arma: { nada: "Mãos livres", espada: "Espada", cimitarra: "Cimitarra", arco: "Arco", cajado: "Cajado", maca: "Maça" },
+  capa: { nada: "Nada", lisa: "Capa", rasgada: "Capa rasgada", aljava: "Aljava" },
+  arma: {
+    nada: "Mãos livres", espada: "Espada", machado: "Machado duplo", lanca: "Lança", cimitarra: "Cimitarra", katana: "Katana", foice: "Foice",
+    arco: "Arco", besta: "Besta", estilingue: "Estilingue", cajado: "Cajado de brasa", cristal: "Cajado de cristal", lua: "Cajado da lua",
+    maca: "Maça", martelo: "Martelo", baculo: "Báculo do sol", alaude: "Alaúde", harpa: "Harpa", rapieira: "Rapieira",
+  },
   escudo: { nada: "Sem escudo", escudo: "Escudo" },
+  ombros: { nada: "Nada", placas: "Ombreiras", manto: "Manto curto" },
 } as const;
 
 type Chave<T> = Extract<keyof T, string>;
@@ -52,36 +58,46 @@ export type Aparencia = {
 
 export const PARTES = Object.keys(OPCOES) as Parte[];
 
-type Traje = Pick<Aparencia, "cabeca" | "tronco" | "pernas" | "pes" | "capa" | "arma" | "escudo" | "corDoTecido">;
+type Traje = Pick<Aparencia, "cabeca" | "tronco" | "pernas" | "pes" | "capa" | "arma" | "escudo" | "ombros" | "corDoTecido">;
 
 export const CLASSES = ["guardiao", "lamina", "cacador", "mago", "sacerdote", "bardo"] as const;
 export type Classe = (typeof CLASSES)[number];
+
+/** As armas que cada classe sabe usar. Por enquanto muda só o desenho; a primeira é a inicial. */
+export const ARMAS_DA_CLASSE: Readonly<Record<Classe, readonly Aparencia["arma"][]>> = {
+  guardiao: ["espada", "machado", "lanca"],
+  lamina: ["cimitarra", "katana", "foice"],
+  cacador: ["arco", "besta", "estilingue"],
+  mago: ["cajado", "cristal", "lua"],
+  sacerdote: ["maca", "martelo", "baculo"],
+  bardo: ["alaude", "harpa", "rapieira"],
+};
 
 /** Traje inicial de cada classe. */
 export const TRAJES: Readonly<Record<Classe, { nome: string; traje: Traje }>> = {
   guardiao: {
     nome: "Guardião",
-    traje: { cabeca: "elmo", tronco: "placas", pernas: "grevas", pes: "placas", capa: "lisa", arma: "espada", escudo: "escudo", corDoTecido: "maroon" },
+    traje: { cabeca: "elmo-alado", tronco: "placas", pernas: "grevas", pes: "placas", capa: "lisa", arma: "espada", escudo: "escudo", ombros: "placas", corDoTecido: "maroon" },
   },
   lamina: {
     nome: "Lâmina",
-    traje: { cabeca: "capuz", tronco: "couro", pernas: "calca", pes: "botas", capa: "rasgada", arma: "cimitarra", escudo: "nada", corDoTecido: "black" },
+    traje: { cabeca: "capuz", tronco: "couro", pernas: "calca", pes: "botas", capa: "rasgada", arma: "cimitarra", escudo: "nada", ombros: "nada", corDoTecido: "black" },
   },
   cacador: {
     nome: "Caçador",
-    traje: { cabeca: "capuz", tronco: "couro", pernas: "calca", pes: "botas", capa: "nada", arma: "arco", escudo: "nada", corDoTecido: "forest" },
+    traje: { cabeca: "capuz", tronco: "couro", pernas: "calca", pes: "botas", capa: "aljava", arma: "arco", escudo: "nada", ombros: "nada", corDoTecido: "forest" },
   },
   mago: {
     nome: "Mago",
-    traje: { cabeca: "chapeu-de-mago", tronco: "camisa", pernas: "saia", pes: "botas", capa: "lisa", arma: "cajado", escudo: "nada", corDoTecido: "blue" },
+    traje: { cabeca: "chapeu-de-mago", tronco: "camisa", pernas: "saia", pes: "botas", capa: "lisa", arma: "cajado", escudo: "nada", ombros: "nada", corDoTecido: "blue" },
   },
   sacerdote: {
     nome: "Sacerdote",
-    traje: { cabeca: "nada", tronco: "malha", pernas: "saia", pes: "botas", capa: "lisa", arma: "maca", escudo: "nada", corDoTecido: "white" },
+    traje: { cabeca: "nada", tronco: "malha", pernas: "saia", pes: "botas", capa: "lisa", arma: "maca", escudo: "nada", ombros: "manto", corDoTecido: "white" },
   },
   bardo: {
     nome: "Bardo",
-    traje: { cabeca: "nada", tronco: "couro", pernas: "calca", pes: "botas", capa: "lisa", arma: "nada", escudo: "nada", corDoTecido: "purple" },
+    traje: { cabeca: "chapeu-emplumado", tronco: "couro", pernas: "calca", pes: "botas", capa: "lisa", arma: "alaude", escudo: "nada", ombros: "nada", corDoTecido: "purple" },
   },
 };
 
@@ -99,6 +115,7 @@ export const APARENCIA_PADRAO: Aparencia = {
   capa: "lisa",
   arma: "espada",
   escudo: "nada",
+  ombros: "nada",
   corDoTecido: "maroon",
 };
 
@@ -132,10 +149,10 @@ export function limparAparencia(bruto: unknown): Aparencia {
   return limpa as Aparencia;
 }
 
-/** A arma e o escudo vêm da classe; o resto da roupa é gosto de cada um. */
+/** O escudo vem da classe e a arma precisa ser dela; o resto da roupa é gosto de cada um. */
 export function vestirClasse(aparencia: Aparencia, classe: Classe): Aparencia {
   const { arma, escudo } = TRAJES[classe].traje;
-  return { ...aparencia, arma, escudo };
+  return { ...aparencia, arma: ARMAS_DA_CLASSE[classe].includes(aparencia.arma) ? aparencia.arma : arma, escudo };
 }
 
 const ORDEM = ["raca", "corpo", "pele", "corDoCabelo", "corDoTecido", ...PARTES] as const;
@@ -156,8 +173,10 @@ export function decodificarAparencia(texto: unknown): Aparencia {
 export function sortearAparencia(acaso: () => number = Math.random, classe?: Classe): Aparencia {
   const um = <T>(lista: readonly T[]): T => lista[Math.floor(acaso() * lista.length)] as T;
   const raca = um(Object.keys(RACAS)) as Raca;
+  const daClasse = classe ?? um(CLASSES);
   return limparAparencia({
-    ...TRAJES[classe ?? um(CLASSES)].traje,
+    ...TRAJES[daClasse].traje,
+    arma: um(ARMAS_DA_CLASSE[daClasse]),
     raca,
     corpo: um(Object.keys(CORPOS)),
     pele: um<string>(RACAS[raca].peles),

@@ -1434,6 +1434,40 @@ button {
   color: var(--brilho);
 }
 
+.armas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.armas legend {
+  padding: 0 0 6px;
+  color: var(--quieto);
+}
+
+.armas button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 4px solid var(--noite);
+  background: #35264f;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.armas button[aria-pressed="true"] {
+  border-color: var(--texto);
+}
+
+.armas .icone {
+  width: 80px;
+  height: 80px;
+}
+
 .cores {
   display: flex;
   flex-wrap: wrap;

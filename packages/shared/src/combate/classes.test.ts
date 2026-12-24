@@ -23,7 +23,7 @@ describe("classes", () => {
   it("todas começam com a mesma soma de atributos e se movem do jeito da arma que levam", () => {
     const somas = CLASSES.map((c) => ATRIBUTOS.reduce((t, a) => t + FICHAS[c].base[a], 0));
     expect(new Set(somas).size).toBe(1);
-    const jeito = { arco: "disparo", cajado: "estocada", nada: "estocada" } as Record<string, string>;
+    const jeito = { arco: "disparo", cajado: "estocada", alaude: "estocada" } as Record<string, string>;
     for (const classe of CLASSES) {
       for (const nome of FICHAS[classe].kit) expect(habilidade(nome).animacao, `${classe} ${nome}`).toBe(jeito[TRAJES[classe].traje.arma] ?? "corte");
     }

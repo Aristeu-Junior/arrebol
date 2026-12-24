@@ -1,6 +1,7 @@
-import { type Aparencia, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, OPCOES, type Parte, RACAS } from "@arrebol/shared";
+import { type Aparencia, ARMAS_DA_CLASSE, CORES_DE_CABELO, CORES_DE_TECIDO, CORPOS, OPCOES, type Parte, RACAS } from "@arrebol/shared";
 import paletas from "../arte/gerado/paletas.json";
 import { DaRaca } from "./DaRaca.tsx";
+import { IconeDeArma } from "./Icone.tsx";
 import { NOME_DA_COR } from "./nomes.ts";
 
 const PECAS: readonly (readonly [Parte, string])[] = [
@@ -8,7 +9,8 @@ const PECAS: readonly (readonly [Parte, string])[] = [
   ["tronco", "Tronco"],
   ["pernas", "Pernas"],
   ["pes", "Pés"],
-  ["capa", "Capa"],
+  ["ombros", "Ombros"],
+  ["capa", "Costas"],
 ];
 
 function Escolha({ rotulo, valor, opcoes, aoMudar }: {
@@ -65,7 +67,23 @@ function Cores({ rotulo, valor, cores, paleta, aoMudar }: {
   );
 }
 
-/** Todas as escolhas de aparência. `comPecas` mostra também cada peça de roupa em separado. A arma vem da classe. */
+/** As três armas de quem já usa uma delas. */
+function Armas({ arma, aoMudar }: { arma: Aparencia["arma"]; aoMudar: (arma: string) => void }) {
+  const armas = Object.values(ARMAS_DA_CLASSE).find((lista) => lista.includes(arma)) ?? [];
+  return (
+    <fieldset className="armas">
+      <legend>Arma</legend>
+      {armas.map((uma) => (
+        <button key={uma} type="button" aria-pressed={uma === arma} onClick={() => aoMudar(uma)}>
+          <IconeDeArma arma={uma} />
+          <span>{OPCOES.arma[uma]}</span>
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Todas as escolhas de aparência. `comPecas` mostra também cada peça de roupa em separado. As armas são as três da classe. */
 export function EditorDeAparencia({ aparencia, comPecas, comRaca = true, aoMudar }: {
   aparencia: Aparencia;
   comPecas: boolean;
@@ -78,6 +96,7 @@ export function EditorDeAparencia({ aparencia, comPecas, comRaca = true, aoMudar
   const nomesDasRacas = Object.fromEntries(Object.entries(RACAS).map(([id, { nome }]) => [id, nome]));
   return (
     <>
+      <Armas arma={aparencia.arma} aoMudar={mudar("arma")} />
       {comRaca && (
         <>
           <Escolha rotulo="Raça" valor={aparencia.raca} opcoes={nomesDasRacas} aoMudar={mudar("raca")} />

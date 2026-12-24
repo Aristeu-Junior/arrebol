@@ -1,10 +1,10 @@
-import type { Aparencia } from "@arrebol/shared";
+import type { Animacao, Aparencia } from "@arrebol/shared";
 
 export type Material = "pele" | "tecido" | "cabelo" | "metal" | "couro" | "tecido-escuro";
 
 /** Capacetes e capuzes que cobrem a cabeça toda: o cabelo não pode vazar por cima. */
-const COBRE_O_CABELO: ReadonlySet<string> = new Set(["capuz", "elmo", "elmo-fechado", "elmo-de-chifres"]);
-const COBRE_A_ORELHA: ReadonlySet<string> = new Set(["capuz", "elmo", "elmo-fechado"]);
+const COBRE_O_CABELO: ReadonlySet<string> = new Set(["capuz", "elmo", "elmo-fechado", "elmo-de-chifres", "elmo-alado"]);
+const COBRE_A_ORELHA: ReadonlySet<string> = new Set(["capuz", "elmo", "elmo-fechado", "elmo-alado"]);
 
 /** Lista as peças que formam o personagem. A ordem de desenho vem da altura de cada camada. */
 export function pecasDe(a: Aparencia): string[] {
@@ -20,10 +20,15 @@ export function pecasDe(a: Aparencia): string[] {
   pecas.push(`tronco-${a.tronco}`, `pernas-${a.pernas}`);
   if (a.pes !== "nada") pecas.push(`pes-${a.pes}`);
   if (a.capa !== "nada") pecas.push(`capa-${a.capa}`);
+  if (a.ombros !== "nada") pecas.push(`ombros-${a.ombros}`);
   if (a.arma !== "nada") pecas.push(`arma-${a.arma}`);
   if (a.escudo !== "nada") pecas.push("escudo");
   return pecas;
 }
+
+/** Armas que se movem de um jeito só, qualquer que seja a habilidade: lança espeta, rapieira corta. */
+const JEITO_DA_ARMA: Partial<Record<Aparencia["arma"], Animacao>> = { lanca: "estocada", baculo: "estocada", besta: "estocada", estilingue: "estocada", rapieira: "corte" };
+export const movimentoDaArma = (arma: Aparencia["arma"], animacao: Animacao): Animacao => JEITO_DA_ARMA[arma] ?? animacao;
 
 /** Cor de cada material nesta aparência: nome da paleta e nome da cor dentro dela. */
 export function corDoMaterial(material: Material, a: Aparencia): readonly [paleta: "pele" | "tecido" | "cabelo" | "metal", cor: string] {

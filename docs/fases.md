@@ -13,7 +13,9 @@ Plano completo: https://claude.ai/artifact/ULrA2e5MKWL4qMQy48RMcC
 | 6.1 | Combate que se entende só de olhar | Pronta para experimentar |
 | 6.2 | Árvore de habilidades: cada pessoa escolhe sua direção | Pronta para experimentar |
 | 6.3 | Raças com personalidade, com o Goblin | Pronta para experimentar |
-| 6.4 | Minimapa, tela limpa e controles | A seguir |
+| 6.4 | Visual novo: ícones, armas, trajes, vila e paisagem | Pronta para experimentar |
+| 6.5 | Gente do vale: mercadores, moradores e objetivos ligados ao mundo | A seguir |
+| 6.6 | Minimapa, tela limpa e controles | |
 | 7 a 11 | Primeira região completa (**marco 2: alfa fechado**) | |
 | 12 a 17 | Vida de MMO (**marco 3: alfa aberto**) | |
 | 18 a 20 | O mundo cresce (**marco 4: beta**) | |
@@ -140,7 +142,22 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - Corrigido um defeito que vinha da 6.1: quem subia de nível ou aprendia um talento acelerado por uma bênção perdia a rapidez por um instante, e o navegador discordava do servidor.
 - O protocolo subiu para 8: a ação 6 agora é a da raça, a esquiva é a 7 e o pulo, a 8.
 
+## Fase 6.4: o que foi feito
+
+- Os ícones foram todos redesenhados, com 40 pixels de lado, volume, luz do alto e um fundo que diz o tipo do golpe. O pincel é `apps/client/src/arte/gravura.ts`: trabalha só com números, por isso é testado fora do navegador. Um teste garante que nenhum se parece com outro.
+- Cada classe tem três armas à escolha, 18 ao todo, em `ARMAS_DA_CLASSE`. Por enquanto muda só o desenho e, em algumas, o jeito de bater: lança espeta, rapieira corta (`movimentoDaArma`).
+- O mesmo desenho de arma serve para o ícone e para a mão (`apps/client/src/arte/armas.ts`). `ferramentas/arte/armas.mjs` mede no acervo o ângulo e o lugar da mão em cada quadro e desenha a arma ali. Só o arco ainda vem pronto do acervo, porque a corda puxada muda de forma.
+- Trajes novos: elmo alado e ombreiras no Guardião, aljava no Caçador, manto curto no Sacerdote, chapéu de pena no Bardo; bandana e chapéu da lua para quem quiser. A aparência ganhou a parte `ombros`.
+- A vila ganhou praça de pedra, feira com três barracas, ferraria, poço, quadro de avisos, arcos nas entradas, bancos, bandeirolas e mais duas casas. O vale ganhou platôs, túmulos na boca da gruta, tendas dos Pactários, horta, trapiche no açude e canteiros de flores.
+- O que o acervo não tinha foi desenhado em `ferramentas/arte/proprias.ts`.
+- `apps/client/src/cena/Ambiente.ts` cuida de sombras compridas, manchas no gramado, sombra de nuvens, fumaça, fagulhas, borboletas, vaga-lumes e pássaros. Não muda regra nenhuma. Quem pede menos movimento ao sistema fica só com sombras e cores.
+- Objetos fora da tela não são mais desenhados.
+- O protocolo subiu para 9, porque a aparência viaja com uma parte a mais.
+
 ## O que as próximas fases precisam saber
+
+- Arma nova: entra em `OPCOES.arma` e `ARMAS_DA_CLASSE`, ganha desenho em `arte/armas.ts`, fundo em `arte/icones.ts` e pose em `ferramentas/arte/armas.mjs`; depois `npm run arte`.
+- As barracas têm espaço para alguém atrás do balcão, embaixo do toldo.
 
 - Habilidade de uma pessoa se lê com `habilidadeDe(classe, caminhos, nome)`; `habilidade(nome)` é a versão sem talentos. O corpo leva a barra e os caminhos, porque a recarga é prevista no navegador.
 - A especialização (fase 18) parte de `caminhoPrincipal(caminhos)`.

@@ -1551,6 +1551,574 @@
    }
   ]
  },
+ "cabeca-elmo-alado": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-elmo-alado-130.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-elmo-alado-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-elmo-alado-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-elmo-alado-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-elmo-alado-130.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 136,
+    "arquivo": "cabeca-elmo-alado-136.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-elmo-alado-136.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-elmo-alado-136.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-elmo-alado-136.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-elmo-alado-136.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 4,
+    "arquivo": "cabeca-elmo-alado-4.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-elmo-alado-4.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-elmo-alado-4.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-elmo-alado-4.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-elmo-alado-4.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-elmo-alado-130.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-elmo-alado-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-elmo-alado-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-elmo-alado-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-elmo-alado-130.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 136,
+    "arquivo": "cabeca-elmo-alado-136.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-elmo-alado-136.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-elmo-alado-136.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-elmo-alado-136.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-elmo-alado-136.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 4,
+    "arquivo": "cabeca-elmo-alado-4.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-elmo-alado-4.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-elmo-alado-4.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-elmo-alado-4.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-elmo-alado-4.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "cabeca-chapeu-emplumado": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-chapeu-emplumado-130.png",
+    "celula": 64,
+    "material": "tecido",
+    "base": "brown",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-emplumado-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-emplumado-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-emplumado-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-emplumado-130.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 131,
+    "arquivo": "cabeca-chapeu-emplumado-131.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-emplumado-131.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-emplumado-131.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-emplumado-131.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-emplumado-131.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-chapeu-emplumado-130.png",
+    "celula": 64,
+    "material": "tecido",
+    "base": "brown",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-emplumado-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-emplumado-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-emplumado-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-emplumado-130.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 131,
+    "arquivo": "cabeca-chapeu-emplumado-131.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-emplumado-131.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-emplumado-131.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-emplumado-131.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-emplumado-131.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "cabeca-bandana": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-bandana-130.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-bandana-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-bandana-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-bandana-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-bandana-130.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-bandana-130.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-bandana-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-bandana-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-bandana-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-bandana-130.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "cabeca-chapeu-da-lua": {
+  "m": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-chapeu-da-lua-130.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-da-lua-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-da-lua-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-da-lua-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-da-lua-130.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 131,
+    "arquivo": "cabeca-chapeu-da-lua-131.png",
+    "celula": 64,
+    "material": "couro",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-da-lua-131.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-da-lua-131.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-da-lua-131.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-da-lua-131.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 130,
+    "arquivo": "cabeca-chapeu-da-lua-130.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-da-lua-130.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-da-lua-130.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-da-lua-130.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-da-lua-130.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 131,
+    "arquivo": "cabeca-chapeu-da-lua-131.png",
+    "celula": 64,
+    "material": "couro",
+    "golpes": {
+     "corte": {
+      "arquivo": "cabeca-chapeu-da-lua-131.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "cabeca-chapeu-da-lua-131.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "cabeca-chapeu-da-lua-131.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "cabeca-chapeu-da-lua-131.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "ombros-placas": {
+  "m": [
+   {
+    "z": 66,
+    "arquivo": "ombros-placas-66-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "ombros-placas-66-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "ombros-placas-66-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "ombros-placas-66-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "ombros-placas-66-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 66,
+    "arquivo": "ombros-placas-66-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "ombros-placas-66-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "ombros-placas-66-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "ombros-placas-66-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "ombros-placas-66-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "ombros-manto": {
+  "m": [
+   {
+    "z": 75,
+    "arquivo": "ombros-manto-75-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "ombros-manto-75-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "ombros-manto-75-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "ombros-manto-75-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "ombros-manto-75-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 75,
+    "arquivo": "ombros-manto-75-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "ombros-manto-75-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "ombros-manto-75-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "ombros-manto-75-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "ombros-manto-75-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "capa-aljava": {
+  "m": [
+   {
+    "z": 84,
+    "arquivo": "capa-aljava-84.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "capa-aljava-84.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "capa-aljava-84.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "capa-aljava-84.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "capa-aljava-84.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 84,
+    "arquivo": "capa-aljava-84.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "capa-aljava-84.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "capa-aljava-84.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "capa-aljava-84.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "capa-aljava-84.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
  "tronco-camisa": {
   "m": [
    {
@@ -2385,172 +2953,6 @@
    }
   ]
  },
- "arma-espada": {
-  "m": [
-   {
-    "z": 140,
-    "arquivo": "arma-espada-140.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-espada-140.corte.png",
-      "celula": 128
-     },
-     "queda": {
-      "arquivo": "arma-espada-140.queda.png",
-      "celula": 64
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-espada-9.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-espada-9.corte.png",
-      "celula": 128
-     }
-    }
-   }
-  ],
-  "f": [
-   {
-    "z": 140,
-    "arquivo": "arma-espada-140.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-espada-140.corte.png",
-      "celula": 128
-     },
-     "queda": {
-      "arquivo": "arma-espada-140.queda.png",
-      "celula": 64
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-espada-9.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-espada-9.corte.png",
-      "celula": 128
-     }
-    }
-   }
-  ]
- },
- "arma-cimitarra": {
-  "m": [
-   {
-    "z": 140,
-    "arquivo": "arma-cimitarra-140.png",
-    "celula": 128,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-cimitarra-140.corte.png",
-      "celula": 128
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-cimitarra-9.png",
-    "celula": 128,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-cimitarra-9.corte.png",
-      "celula": 128
-     }
-    }
-   }
-  ],
-  "f": [
-   {
-    "z": 140,
-    "arquivo": "arma-cimitarra-140.png",
-    "celula": 128,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-cimitarra-140.corte.png",
-      "celula": 128
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-cimitarra-9.png",
-    "celula": 128,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-cimitarra-9.corte.png",
-      "celula": 128
-     }
-    }
-   }
-  ]
- },
- "arma-cajado": {
-  "m": [
-   {
-    "z": 140,
-    "arquivo": "arma-cajado-140.png",
-    "celula": 64,
-    "golpes": {
-     "estocada": {
-      "arquivo": "arma-cajado-140.estocada.png",
-      "celula": 192
-     },
-     "queda": {
-      "arquivo": "arma-cajado-140.queda.png",
-      "celula": 64
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-cajado-9.png",
-    "celula": 64,
-    "golpes": {
-     "estocada": {
-      "arquivo": "arma-cajado-9.estocada.png",
-      "celula": 192
-     }
-    }
-   }
-  ],
-  "f": [
-   {
-    "z": 140,
-    "arquivo": "arma-cajado-140.png",
-    "celula": 64,
-    "golpes": {
-     "estocada": {
-      "arquivo": "arma-cajado-140.estocada.png",
-      "celula": 192
-     },
-     "queda": {
-      "arquivo": "arma-cajado-140.queda.png",
-      "celula": 64
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-cajado-9.png",
-    "celula": 64,
-    "golpes": {
-     "estocada": {
-      "arquivo": "arma-cajado-9.estocada.png",
-      "celula": 192
-     }
-    }
-   }
-  ]
- },
  "arma-arco": {
   "m": [
    {
@@ -2604,64 +3006,6 @@
      "disparo": {
       "arquivo": "arma-arco-4.disparo.png",
       "celula": 64
-     }
-    }
-   }
-  ]
- },
- "arma-maca": {
-  "m": [
-   {
-    "z": 140,
-    "arquivo": "arma-maca-140.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-maca-140.corte.png",
-      "celula": 192
-     },
-     "queda": {
-      "arquivo": "arma-maca-140.queda.png",
-      "celula": 64
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-maca-9.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-maca-9.corte.png",
-      "celula": 192
-     }
-    }
-   }
-  ],
-  "f": [
-   {
-    "z": 140,
-    "arquivo": "arma-maca-140.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-maca-140.corte.png",
-      "celula": 192
-     },
-     "queda": {
-      "arquivo": "arma-maca-140.queda.png",
-      "celula": 64
-     }
-    }
-   },
-   {
-    "z": 9,
-    "arquivo": "arma-maca-9.png",
-    "celula": 64,
-    "golpes": {
-     "corte": {
-      "arquivo": "arma-maca-9.corte.png",
-      "celula": 192
      }
     }
    }
@@ -2802,6 +3146,856 @@
      "disparo": {
       "arquivo": "escudo-6.disparo.png",
       "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "arma-espada": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-espada-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-espada-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-espada-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-espada-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-espada-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-espada-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-espada-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-espada-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-machado": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-machado-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-machado-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-machado-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-machado-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-machado-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-machado-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-machado-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-machado-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-lanca": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-lanca-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lanca-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-lanca-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lanca-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-lanca-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lanca-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-lanca-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lanca-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-cimitarra": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-cimitarra-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-cimitarra-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cimitarra-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-cimitarra-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-cimitarra-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-cimitarra-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cimitarra-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-cimitarra-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-katana": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-katana-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-katana-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-katana-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-katana-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-katana-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-katana-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-katana-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-katana-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-foice": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-foice-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-foice-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-foice-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-foice-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-foice-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-foice-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-foice-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-foice-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-besta": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-besta-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-besta-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-besta-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-besta-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-besta-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-besta-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-besta-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-besta-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-estilingue": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-estilingue-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-estilingue-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-estilingue-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-estilingue-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-estilingue-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-estilingue-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-estilingue-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-estilingue-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-cajado": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-cajado-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cajado-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cajado-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cajado-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-cajado-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cajado-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cajado-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cajado-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-cristal": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-cristal-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cristal-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cristal-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cristal-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-cristal-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cristal-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-cristal-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-cristal-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-lua": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-lua-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lua-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-lua-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lua-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-lua-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lua-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-lua-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-lua-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-maca": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-maca-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-maca-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-maca-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-maca-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-maca-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-maca-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-maca-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-maca-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-martelo": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-martelo-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-martelo-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-martelo-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-martelo-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-martelo-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-martelo-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-martelo-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-martelo-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-baculo": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-baculo-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-baculo-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-baculo-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-baculo-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-baculo-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-baculo-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-baculo-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-baculo-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-alaude": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-alaude-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-alaude-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-alaude-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-alaude-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-alaude-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-alaude-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-alaude-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-alaude-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-harpa": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-harpa-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-harpa-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-harpa-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-harpa-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-harpa-140.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-harpa-140.estocada.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-harpa-9.png",
+    "celula": 128,
+    "golpes": {
+     "estocada": {
+      "arquivo": "arma-harpa-9.estocada.png",
+      "celula": 128
+     }
+    }
+   }
+  ]
+ },
+ "arma-rapieira": {
+  "m": [
+   {
+    "z": 140,
+    "arquivo": "arma-rapieira-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-rapieira-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-rapieira-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-rapieira-9.corte.png",
+      "celula": 128
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 140,
+    "arquivo": "arma-rapieira-140.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-rapieira-140.corte.png",
+      "celula": 128
+     }
+    }
+   },
+   {
+    "z": 9,
+    "arquivo": "arma-rapieira-9.png",
+    "celula": 128,
+    "golpes": {
+     "corte": {
+      "arquivo": "arma-rapieira-9.corte.png",
+      "celula": 128
      }
     }
    }

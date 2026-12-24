@@ -44,6 +44,31 @@ export const PECAS = {
   "cabeca-elmo-de-chifres": [camada(130, "hat/helmet/barbarian_viking/adult", "metal")],
   "cabeca-chapeu-de-mago": [camada(130, "hat/magic/celestial/adult", "tecido")],
 
+  "cabeca-elmo-alado": [
+    camada(130, "hat/helmet/armet/adult", "metal"),
+    camada(136, "hat/accessory/wings/fg/adult", "metal"),
+    camada(4, "hat/accessory/wings/bg/adult", "metal"),
+  ],
+  "cabeca-chapeu-emplumado": [
+    camada(130, "hat/pirate/cavalier/adult", "tecido", { base: "brown" }),
+    camada(131, "hat/pirate/cavalier/feather/adult", undefined),
+  ],
+  "cabeca-bandana": [camada(130, "hat/cloth/bandana/adult", "tecido")],
+  "cabeca-chapeu-da-lua": [
+    camada(130, "hat/magic/celestial_moon/adult", "tecido"),
+    camada(131, "hat/magic/celestial_moon/trim/adult", "couro"),
+  ],
+
+  "ombros-placas": [camada(66, "shoulders/pauldrons/{t}", "tecido")],
+  "ombros-manto": [camada(75, "shoulders/mantal/{t}", "tecido")],
+
+  "capa-aljava": [
+    arma(84, { andar: "quiver/walk/quiver.png", credito: "quiver/walk.png", golpes: {
+      corte: ["quiver/slash/quiver.png", "quiver/slash.png"], estocada: ["quiver/thrust/quiver.png", "quiver/thrust.png"],
+      disparo: ["quiver/shoot/quiver.png", "quiver/shoot.png"], queda: ["quiver/hurt/quiver.png", "quiver/hurt.png"],
+    } }),
+  ],
+
   "tronco-camisa": [camada(35, "torso/clothes/longsleeve/longsleeve2/{c}", "tecido")],
   "tronco-couro": [
     camada(35, "torso/clothes/longsleeve/longsleeve2/{c}", "tecido"),
@@ -66,25 +91,9 @@ export const PECAS = {
   "capa-lisa": [camada(85, "cape/solid/fg", "tecido"), camada(5, "cape/solid/bg", "tecido")],
   "capa-rasgada": [camada(85, "cape/tattered/fg", "tecido"), camada(5, "cape/tattered/bg", "tecido")],
 
-  "arma-espada": [
-    arma(140, { andar: "weapon/sword/arming/universal/walk/fg.png", credito: "weapon/sword/arming/universal/fg/walk.png", golpes: { corte: ["weapon/sword/arming/attack_slash/fg.png", "weapon/sword/arming/attack_slash/fg/walk.png"], queda: ["weapon/sword/arming/universal/hurt/fg.png", "weapon/sword/arming/universal/fg/hurt.png"] } }),
-    arma(9, { andar: "weapon/sword/arming/universal/walk/bg.png", credito: "weapon/sword/arming/universal/bg/walk.png", golpes: { corte: ["weapon/sword/arming/attack_slash/bg.png", "weapon/sword/arming/attack_slash/bg/walk.png"] } }),
-  ],
-  "arma-cimitarra": [
-    arma(140, { andar: "weapon/sword/scimitar/walk/scimitar.png", credito: "weapon/sword/scimitar/walk/walk.png", golpes: { corte: ["weapon/sword/scimitar/slash/scimitar.png", "weapon/sword/scimitar/slash/walk.png"] } }),
-    arma(9, { andar: "weapon/sword/scimitar/walk/behind/scimitar.png", credito: "weapon/sword/scimitar/walk/behind/walk.png", golpes: { corte: ["weapon/sword/scimitar/slash/behind/scimitar.png", "weapon/sword/scimitar/slash/behind/walk.png"] } }),
-  ],
-  "arma-cajado": [
-    arma(140, { andar: "weapon/magic/gnarled/universal/walk/foreground.png", credito: "weapon/magic/gnarled/universal/foreground/walk.png", golpes: { estocada: ["weapon/magic/gnarled/thrust/foreground.png", "weapon/magic/gnarled/thrust/foreground/walk.png"], queda: ["weapon/magic/gnarled/universal/hurt/foreground.png", "weapon/magic/gnarled/universal/foreground/hurt.png"] } }),
-    arma(9, { andar: "weapon/magic/gnarled/universal/walk/background.png", credito: "weapon/magic/gnarled/universal/background/walk.png", golpes: { estocada: ["weapon/magic/gnarled/thrust/background.png", "weapon/magic/gnarled/thrust/background/walk.png"] } }),
-  ],
   "arma-arco": [
     arma(140, { andar: "weapon/ranged/bow/normal/walk/foreground.png", credito: "weapon/ranged/bow/normal/walk/foreground/walk.png", golpes: { disparo: ["weapon/ranged/bow/normal/universal/shoot/foreground.png", "weapon/ranged/bow/normal/universal/foreground/shoot.png"], queda: ["weapon/ranged/bow/normal/universal/hurt/foreground.png", "weapon/ranged/bow/normal/universal/foreground/hurt.png"] } }),
     arma(4, { andar: "weapon/ranged/bow/normal/walk/background.png", credito: "weapon/ranged/bow/normal/walk/background/walk.png", golpes: { disparo: ["weapon/ranged/bow/normal/universal/shoot/background.png", "weapon/ranged/bow/normal/universal/background/shoot.png"] } }),
-  ],
-  "arma-maca": [
-    arma(140, { andar: "weapon/blunt/mace/walk/mace.png", credito: "weapon/blunt/mace/walk.png", golpes: { corte: ["weapon/blunt/mace/attack_slash/mace.png", "weapon/blunt/mace/attack_slash/walk.png"], queda: ["weapon/blunt/mace/hurt/mace.png", "weapon/blunt/mace/hurt.png"] } }),
-    arma(9, { andar: "weapon/blunt/mace/universal_behind/walk/mace.png", credito: "weapon/blunt/mace/universal_behind/walk.png", golpes: { corte: ["weapon/blunt/mace/attack_slash/behind/mace.png", "weapon/blunt/mace/attack_slash/behind/walk.png"] } }),
   ],
   escudo: [
     camada(111, "shield/heater/revised/paint/fg", "tecido"),

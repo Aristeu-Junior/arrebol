@@ -13,12 +13,13 @@ import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Bichos, elementosDe } from "./Bichos.ts";
 import { Controles } from "./Controles.ts";
 import { type Abencoado, Efeitos } from "./Efeitos.ts";
+import { Ambiente } from "./Ambiente.ts";
 import { ajustes } from "../jogo/ajustes.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
 import { Personagem } from "./Personagem.ts";
 
-const PROFUNDIDADE = { chao: -40, agua: -39, grama: -38, penhasco: -37, rasteiro: -30, marca: -20 } as const;
+const PROFUNDIDADE = { chao: -40, grama: -39.8, agua: -39, penhasco: -37, rasteiro: -30, marca: -20 } as const;
 /** Sem bater nem apanhar por este tempo, a luta acabou e os menus voltam. */
 const FIM_DA_LUTA_MS = 4500;
 const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 };
@@ -42,6 +43,10 @@ export class Mundo extends Phaser.Scene {
   /** Onde o próprio personagem aparece na tela agora. */
   private posicao: Ponto = { x: 0, y: 0 };
   private luzes: Luz[] = [];
+  private ambiente!: Ambiente;
+  /** Tudo que fica parado no cenário, para esconder o que está fora da tela. */
+  private cenario: Phaser.GameObjects.Image[] = [];
+  private recorte = { x: Infinity, y: Infinity };
   private copas: Phaser.GameObjects.Sprite[] = [];
   private quadrosDaAgua: Phaser.Tilemaps.TilemapLayer[] = [];
   private pararDeOuvir: (() => void) | null = null;
@@ -60,6 +65,8 @@ export class Mundo extends Phaser.Scene {
     this.ultimoAlvo = null;
     this.luzes = [];
     this.copas = [];
+    this.cenario = [];
+    this.recorte = { x: Infinity, y: Infinity };
     this.quadrosDaAgua = [];
   }
 
@@ -77,6 +84,7 @@ export class Mundo extends Phaser.Scene {
     this.criarRecortes();
     this.criarChao();
     this.criarObjetos();
+    this.ambiente = new Ambiente(this, this.mapa);
     this.criarFolhas();
     this.marca = this.add.image(0, 0, this.desenharMarca()).setDepth(PROFUNDIDADE.marca).setVisible(false);
     this.bichos = new Bichos(this, this.vale);
@@ -163,6 +171,8 @@ export class Mundo extends Phaser.Scene {
     if (!eu?.andando) this.marca.setVisible(false);
 
     this.enquadrarHeroi();
+    this.esconderDeLonge();
+    this.ambiente.atualizar(tempo);
     const alvo = this.alvoDaTela(agora);
     this.efeitos.heroi = this.posicao;
     const luzesDaLuta = this.efeitos.atualizar(delta);
@@ -311,17 +321,15 @@ export class Mundo extends Phaser.Scene {
     this.mapa.objetos.forEach(({ tipo, x, y }, i) => {
       const ficha = tipoDe(tipo);
       const animado = tipo in ANIMADOS;
-      const desenho = this.add.sprite(x, y, "cenario", animado ? `${tipo}-0` : tipo).setOrigin(0.5, 1);
+      const desenho = this.add.sprite(x, y - (ficha.suspenso ?? 0), "cenario", animado ? `${tipo}-0` : tipo).setOrigin(0.5, 1);
       // O meio de um desenho de largura ímpar cairia em meio pixel.
       desenho.x = Math.round(x - desenho.width / 2) + desenho.width / 2;
       desenho.setDepth(ficha.rasteiro ? PROFUNDIDADE.rasteiro + i / 10_000 : y);
+      this.cenario.push(desenho);
       if (animado) desenho.play({ key: tipo, startFrame: i % 4 });
       if (ficha.copa) {
         this.copas.push(desenho);
-        this.add
-          .image(x, y + 10, "cenario", "sombra-de-arvore")
-          .setOrigin(0.5, 1)
-          .setDepth(PROFUNDIDADE.rasteiro);
+        this.cenario.push(this.add.image(x, y + 10, "cenario", "sombra-de-arvore").setOrigin(0.5, 1).setDepth(PROFUNDIDADE.rasteiro));
       }
       if (ficha.luz) {
         const { raio, altura, cor } = ficha.luz;
@@ -336,6 +344,18 @@ export class Mundo extends Phaser.Scene {
       const cobre = quem.some(({ x, y }) => y < copa.y && y > copa.y - copa.height + 8 && Math.abs(x - copa.x) < copa.width / 2 + 2);
       const alvo = cobre ? 0.42 : 1;
       if (copa.alpha !== alvo) copa.setAlpha(Phaser.Math.Clamp(copa.alpha + Math.sign(alvo - copa.alpha) * (delta / 260), 0.42, 1));
+    }
+  }
+
+  /** São mais de mil objetos no vale; só os que cabem na tela precisam ser desenhados. */
+  private esconderDeLonge() {
+    const { scrollX, scrollY, width, height } = this.cameras.main;
+    if (Math.abs(scrollX - this.recorte.x) < 32 && Math.abs(scrollY - this.recorte.y) < 32) return;
+    this.recorte = { x: scrollX, y: scrollY };
+    const folga = 48;
+    for (const o of this.cenario) {
+      const meia = o.width / 2 + folga;
+      o.setVisible(o.x + meia > scrollX && o.x - meia < scrollX + width && o.y + folga > scrollY && o.y - o.height - folga < scrollY + height);
     }
   }
 

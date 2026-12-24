@@ -2,7 +2,10 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { ANIMADOS, BLOCOS, OBJETOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
+import { ARMAS, folhasDaArma, POSES } from "./armas.mjs";
+import { ANIMADOS, BLOCOS, BLOCOS_DO_PLATO, OBJETOS, PLATOS, TITULOS_DE_CREDITO } from "./cenario.mjs";
+import { Gravura } from "../../apps/client/src/arte/gravura.ts";
+import { PROPRIAS } from "./proprias.ts";
 import { existe, FONTES, lerImagem, lerTexto, preparar } from "./fontes.mjs";
 import { BICHOS, GOLPES, PECAS } from "./pecas.mjs";
 
@@ -151,6 +154,25 @@ for (const [id, camadas] of Object.entries(PECAS)) {
     }
   }
 }
+
+// As armas desenhadas para o jogo, já na mão de quem as leva.
+const vazia = (png) => png.data.every((valor) => valor === 0);
+for (const nome of Object.keys(ARMAS)) {
+  const { celula, golpe, andar, bater } = folhasDaArma(nome);
+  const camadas = [["frente", 140], ["tras", 9]].flatMap(([lado, z]) => {
+    if (vazia(andar[lado]) && vazia(bater[lado])) return [];
+    gravar(`gente/arma-${nome}-${z}.png`, andar[lado]);
+    gravar(`gente/arma-${nome}-${z}.${golpe}.png`, bater[lado]);
+    return [{ z, arquivo: `arma-${nome}-${z}.png`, celula, golpes: { [golpe]: { arquivo: `arma-${nome}-${z}.${golpe}.png`, celula } } }];
+  });
+  gente[`arma-${nome}`] = { m: camadas, f: camadas };
+}
+for (const { creditos } of Object.values(POSES)) {
+  for (const arquivo of creditos) {
+    const c = creditosDaGente.get(arquivo);
+    creditar("Personagens", arquivo, partir(c?.autores), partir(c?.licencas), partir(c?.links));
+  }
+}
 gravarJson("gente.json", gente);
 
 // ---------------------------------------------------------------- paletas
@@ -258,15 +280,78 @@ function acenderJanela(png, [x0, y0, largura, altura]) {
   }
 }
 
+/** Muda a cor de uma faixa de matizes, como a telha de uma casa, sem mexer no resto. */
+function mudarMatiz(png, { faixa: [de, ate], ateBrilho = 1, giro, forca }) {
+  for (let i = 0; i < png.data.length; i += 4) {
+    if (png.data[i + 3] === 0) continue;
+    const [r, g, b] = [png.data[i] / 255, png.data[i + 1] / 255, png.data[i + 2] / 255];
+    const [maior, menor] = [Math.max(r, g, b), Math.min(r, g, b)];
+    const d = maior - menor;
+    const matiz = d === 0 ? 0 : (60 * (maior === r ? (g - b) / d : maior === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360;
+    const dentro = de < ate ? matiz >= de && matiz <= ate : matiz >= de || matiz <= ate;
+    if (d / (maior || 1) < 0.3 || maior > ateBrilho || !dentro) continue;
+    const s = (d / maior) * forca;
+    const canal = (n) => {
+      const k = (n + (matiz + giro) / 60) % 6;
+      return Math.round((maior - maior * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255);
+    };
+    png.data.set([canal(5), canal(3), canal(1)], i);
+  }
+}
+
 const recortes = [];
-for (const [nome, { arquivo, area, acender = [], inteiro = false }] of Object.entries(OBJETOS)) {
+for (const [nome, { arquivo, area, acender = [], inteiro = false, matiz }] of Object.entries(OBJETOS)) {
   const original = abrir(arquivo);
   const [x, y, l, a] = inteiro ? area : aparar(original, area);
   const pedaco = nova(l, a);
   copiar(original, pedaco, x, y, l, a, 0, 0);
+  if (matiz) mudarMatiz(pedaco, matiz);
   for (const [jx, jy, jl, ja] of acender) acenderJanela(pedaco, [jx - x + area[0], jy - y + area[1], jl, ja]);
   recortes.push({ nome, png: pedaco });
 }
+/** Monta um retângulo de qualquer tamanho com um bloco 2x2 de cantos: o miolo sai das metades de dentro. */
+function platoDe([largura, altura, pedras]) {
+  const { arquivo, topo, pedra, pe, recheio } = BLOCOS_DO_PLATO;
+  const png = nova(largura * 32, (altura + pedras) * 32);
+  const M = 16;
+  const fatia = (n, i) => (i === 0 ? 0 : i === n * 2 - 1 ? 3 : i % 2 ? 1 : 2);
+  for (let l = 0; l < (altura + pedras) * 2; l++) {
+    for (let c = 0; c < largura * 2; c++) {
+      const [fc, fl] = [fatia(largura, c), fatia(altura, l)];
+      if (l >= altura * 2) {
+        const linha = Math.floor(l / 2) - altura;
+        const [bc, bl] = linha === pedras - 1 ? pe : pedra;
+        copiar(abrir(arquivo), png, bc * 32 + fc * M, bl * 32 + (l % 2) * M, M, M, c * M, l * M);
+      } else if (fc % 3 && fl % 3) copiar(abrir(recheio.arquivo), png, recheio.x + (c % 2) * M, recheio.y + (l % 2) * M, M, M, c * M, l * M);
+      else copiar(abrir(arquivo), png, topo[0] * 32 + fc * M, topo[1] * 32 + fl * M, M, M, c * M, l * M);
+    }
+  }
+  return png;
+}
+for (const [nome, medida] of Object.entries(PLATOS)) recortes.push({ nome, png: platoDe(medida) });
+
+/** Passa para a imagem o que o pincel pintou, sem meio-transparência. */
+function carimbar(png, g) {
+  for (let i = 0; i < g.pixels.length; i += 4) if (g.pixels[i + 3] >= 128) png.data.set([g.pixels[i], g.pixels[i + 1], g.pixels[i + 2], 255], i);
+}
+for (const [nome, { lado, desenhar, colar: colagens = [], porCima }] of Object.entries(PROPRIAS)) {
+  const png = nova(lado, lado);
+  const [baixo, cima] = [new Gravura(lado), new Gravura(lado)];
+  desenhar(baixo);
+  carimbar(png, baixo);
+  for (const [arquivo, [bx, by, bl, ba], x, y] of colagens) {
+    const pedaco = nova(bl * 32, ba * 32);
+    copiar(abrir(arquivo), pedaco, bx * 32, by * 32, bl * 32, ba * 32, 0, 0);
+    for (let l = 0; l < ba * 2; l++) for (let c = 0; c < bl * 2; c++) colar(pedaco, png, c * 16, l * 16, 16, x + c * 16, y + l * 16);
+  }
+  porCima?.(cima);
+  carimbar(png, cima);
+  const [x, y, l, a] = aparar(png, [0, 0, lado, lado]);
+  const aparado = nova(l, a);
+  copiar(png, aparado, x, y, l, a, 0, 0);
+  recortes.push({ nome, png: aparado });
+}
+
 /** Desce a faixa de cima de um recorte, por cima do que já está lá. */
 function descer(png, { altura, desvio }) {
   for (let y = altura - 1; y >= 0; y--) {
@@ -359,7 +444,7 @@ Os personagens e o cenário vêm do projeto Liberated Pixel Cup (LPC), reunidos 
 
 As peças foram recortadas, juntadas em folhas e recoloridas para o Arrebol. Usamos só o que tem licença CC0, OGA-BY ou CC-BY.
 
-A tela inicial (paisagem, letreiro, dragão e grupo) foi desenhada por código para este jogo. As letras são a [Jersey 10](https://fonts.google.com/specimen/Jersey+10) e a [Jersey 15](https://fonts.google.com/specimen/Jersey+15), com licença OFL.
+A tela inicial (paisagem, letreiro, dragão e grupo), os ícones e quase todas as armas foram desenhados por código para este jogo. Os movimentos das armas seguem os da katana e do cajado do acervo. As letras são a [Jersey 10](https://fonts.google.com/specimen/Jersey+10) e a [Jersey 15](https://fonts.google.com/specimen/Jersey+15), com licença OFL.
 
 | Parte | Arquivo de origem | Licença | Autores | Links |
 | --- | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APARENCIA_PADRAO, codificarAparencia, decodificarAparencia, limparAparencia, sortearAparencia, RACAS, TRAJES } from "./index.ts";
+import { APARENCIA_PADRAO, codificarAparencia, decodificarAparencia, ARMAS_DA_CLASSE, CLASSES, limparAparencia, OPCOES, sortearAparencia, RACAS, TRAJES, vestirClasse } from "./index.ts";
 
 describe("limparAparencia", () => {
   it("devolve o padrão para lixo", () => {
@@ -46,4 +46,28 @@ it("o sorteio usa todas as raças e nunca sai algo inválido", () => {
   const sorteadas = Array.from({ length: 200 }, () => sortearAparencia());
   expect(new Set(sorteadas.map((a) => a.raca)).size).toBe(Object.keys(RACAS).length);
   for (const a of sorteadas) expect(limparAparencia(a)).toEqual(a);
+});
+
+describe("armas de cada classe", () => {
+  it("cada classe tem três, e nenhuma arma é de duas classes", () => {
+    const todas = CLASSES.flatMap((classe) => ARMAS_DA_CLASSE[classe]);
+    for (const classe of CLASSES) expect(ARMAS_DA_CLASSE[classe], classe).toHaveLength(3);
+    expect(new Set(todas).size).toBe(todas.length);
+    for (const arma of todas) expect(OPCOES.arma).toHaveProperty([arma]);
+  });
+
+  it("o traje inicial usa a primeira arma da classe", () => {
+    for (const classe of CLASSES) expect(TRAJES[classe].traje.arma).toBe(ARMAS_DA_CLASSE[classe][0]);
+  });
+
+  it("vestir a classe respeita a arma escolhida, se for dela", () => {
+    expect(vestirClasse({ ...APARENCIA_PADRAO, arma: "machado" }, "guardiao")).toMatchObject({ arma: "machado", escudo: "escudo" });
+    expect(vestirClasse({ ...APARENCIA_PADRAO, arma: "machado" }, "mago")).toMatchObject({ arma: "cajado", escudo: "nada" });
+    expect(vestirClasse({ ...APARENCIA_PADRAO, arma: "nada" }, "bardo").arma).toBe("alaude");
+  });
+
+  it("o sorteio de uma classe só dá arma dela", () => {
+    const armas = new Set(Array.from({ length: 200 }, () => sortearAparencia(Math.random, "lamina").arma));
+    expect([...armas].sort()).toEqual([...ARMAS_DA_CLASSE.lamina].sort());
+  });
 });

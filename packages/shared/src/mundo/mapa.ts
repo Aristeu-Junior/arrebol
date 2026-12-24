@@ -152,11 +152,13 @@ export class Construtor {
       marcar(0, 0, this.largura * BLOCO, (this.paredao + ALTURA_DO_PAREDAO) * BLOCO, 1);
     }
     for (const { tipo, x, y } of this.objetos) {
-      const base = tipoDe(tipo).base;
-      if (!base) continue;
-      const largura = Math.max(CELULA, base.largura);
-      const altura = Math.max(CELULA, base.altura);
-      marcar(x + (base.dx ?? 0) - largura / 2, y + (base.dy ?? 0) - altura, largura, altura, 1);
+      const ficha = tipoDe(tipo);
+      for (const base of [ficha.base, ficha.outraBase]) {
+        if (!base) continue;
+        const largura = Math.max(CELULA, base.largura);
+        const altura = Math.max(CELULA, base.altura);
+        marcar(x + (base.dx ?? 0) - largura / 2, y + (base.dy ?? 0) - altura, largura, altura, 1);
+      }
     }
     for (const l of this.livres) marcar(l.x, l.y, l.largura, l.altura, 0);
 

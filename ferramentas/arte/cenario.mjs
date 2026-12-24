@@ -3,6 +3,9 @@
 const ARVORES = "Terrain/trees_autumn.png";
 const PEDRAS = "Terrain/Rocks, Grasslands.png";
 const PLANTAS = "Terrain/plants_autumn.png";
+const FLORES = "Terrain/flowers.png";
+const FORJA = "Objects/Furniture/Smithing";
+const PENHASCO = "Terrain/cliff_autumn.png";
 const PONTE = "Structure/Bridges/Wood Bridge A - No Rails.png";
 const CORRIMAO = "Structure/Bridges/Wood Bridge A - Rails.png";
 const b = (arquivo, x, y, l = 1, a = 1, extra = {}) => ({ arquivo, area: [x * 32, y * 32, l * 32, a * 32], ...extra });
@@ -34,8 +37,27 @@ export const OBJETOS = {
   capim: b(PLANTAS, 8, 0, 1, 2),
   "vitoria-regia": b(PLANTAS, 13, 2),
   junco: b(PLANTAS, 15, 2),
-  "flores-vermelhas": b("Terrain/flowers.png", 2, 1),
-  "flores-roxas": b("Terrain/flowers.png", 4, 1),
+  "flores-brancas": b(FLORES, 0, 1),
+  "florzinha-brancas": b(FLORES, 0, 3),
+  "flores-rosadas": b(FLORES, 1, 1),
+  "florzinha-rosadas": b(FLORES, 1, 3),
+  "flores-vermelhas": b(FLORES, 2, 1),
+  "florzinha-vermelhas": b(FLORES, 2, 3),
+  "flores-azuis": b(FLORES, 3, 1),
+  "florzinha-azuis": b(FLORES, 3, 3),
+  "flores-roxas": b(FLORES, 4, 1),
+  "florzinha-roxas": b(FLORES, 4, 3),
+  "flores-amarelas": b(FLORES, 5, 1),
+  "florzinha-amarelas": b(FLORES, 5, 3),
+  "flores-alaranjadas": b(FLORES, 6, 1),
+  "florzinha-alaranjadas": b(FLORES, 6, 3),
+  samambaia: b(PLANTAS, 3, 2, 2, 2),
+  "samambaia-grande": b(PLANTAS, 5, 2, 3, 2),
+  "arbusto-laranja": b(PLANTAS, 3, 0),
+  "arbusto-pardo": b(PLANTAS, 3, 1),
+  "capim-baixo": b(PLANTAS, 9, 2, 1, 2),
+  "rocha-quente": b("Terrain/Rocks, Cliffs.png", 0, 0, 2, 3),
+  "rocha-quente-baixa": b("Terrain/Rocks, Cliffs.png", 2, 2, 2, 1),
   "cogumelo-vermelho": b("Terrain/mushrooms.png", 3, 0),
   "cogumelos-dourados": b("Terrain/mushrooms.png", 0, 3),
 
@@ -47,6 +69,30 @@ export const OBJETOS = {
   "casa-de-tijolo": b("Structure/Structures/Brick House B.png", 0, 0, 6, 6, {
     acender: [[84, 80, 24, 16], [50, 131, 28, 36]],
   }),
+  "casa-de-madeira-azul": b("Structure/Structures/Paneled House A.png", 0, 0, 5, 5, { acender: [[34, 78, 36, 24]], matiz: { faixa: [340, 40], giro: 205, forca: 0.75 } }),
+  "casa-de-tijolo-musgo": b("Structure/Structures/Brick House B.png", 0, 0, 6, 6, {
+    acender: [[84, 80, 24, 16], [50, 131, 28, 36]], matiz: { faixa: [0, 60], ateBrilho: 0.4, giro: 85, forca: 0.8 },
+  }),
+  forja: b(`${FORJA}/Forge A.png`, 12, 4, 4, 4),
+  bigorna: b(`${FORJA}/Anvils.png`, 2, 0, 2, 1),
+  rebolo: b(`${FORJA}/Grindstone.png`, 1, 1),
+  "bancada-de-ferreiro": b(`${FORJA}/Workbench, Smith.png`, 2, 0, 2, 2),
+  "suporte-de-ferramentas": b(`${FORJA}/Workbench, Smith.png`, 0, 2, 2, 2),
+  caldeirao: b("Objects/Furniture/Cauldron.png", 0, 3),
+  "vaso-de-flores": b("Objects/Furniture/Planter.png", 1, 1.4, 1, 1.6),
+  "vaso-de-arvore": b("Objects/Furniture/Planter.png", 2, 0, 1, 3),
+  "pedra-do-lobo": b("Objects/Furniture/Wolf Stone.png", 2, 0, 2, 2),
+  bebedouro: b("Objects/Furniture/Trough.png", 2, 2, 2, 1),
+  balde: b("Objects/Small Items/Buckets.png", 0, 0),
+  cesto: b("Objects/Small Items/Baskets A.png", 2, 0),
+  "cesto-baixo": b("Objects/Small Items/Baskets A.png", 0, 1),
+  caixinha: b("Objects/Small Items/Boxes.png", 1, 0),
+  "caixa-de-uvas": b("Objects/Small Items/Food/Fruit B.png", 9, 13.5, 1, 1.5),
+  "caixa-de-mangas": b("Objects/Small Items/Food/Fruit B.png", 11, 8.5, 1, 1.5),
+  "caixa-de-verdura": b("Objects/Small Items/Food/Vegetables B.png", 1, 3.5, 1, 1.5),
+  "pe-de-alface": b("Objects/Small Items/Food/Vegetables B.png", 1, 0),
+  "pe-de-couve": b("Objects/Small Items/Food/Vegetables B.png", 1, 1),
+  "pilar-de-pedra": b("Structure/Pillars/Stone Pillar A.png", 1, 6, 1, 3),
   fonte: b("Structure/Misc/Fountain A.png", 0, 0, 2, 3),
   poste: b("Objects/Furniture/Lighting, Outdoors.png", 0, 0, 1, 3),
   barril: b("Objects/Furniture/Barrel.png", 0, 0, 1, 2),
@@ -62,6 +108,10 @@ export const OBJETOS = {
   "ponte-corrimao-fundo": b(CORRIMAO, 7, 3, 3, 2),
   "ponte-corrimao-frente": b(CORRIMAO, 7, 5, 3, 1),
 };
+
+/** Platôs montados com as bordas do penhasco: largura e altura do topo, em blocos, e quantos blocos de pedra na frente. */
+export const PLATOS = { "plato-pequeno": [3, 2, 1], "plato-medio": [5, 3, 2], "plato-grande": [8, 4, 2] };
+export const BLOCOS_DO_PLATO = { arquivo: PENHASCO, topo: [5, 6], pedra: [5, 4], pe: [5, 8], recheio: { arquivo: "Terrain/terrain_autumn.png", x: 32, y: 32 } };
 
 /** Quadros de animação: cada recorte vira nome-0, nome-1... todos com o mesmo tamanho. */
 export const ANIMADOS = {
@@ -83,6 +133,20 @@ export const TITULOS_DE_CREDITO = {
   "Terrain/flowers.png": "Flowers",
   "Terrain/mushrooms.png": "Mushrooms",
   "Terrain/Waterfall.png": "Waterfall",
+  "Terrain/Rocks, Cliffs.png": "Rocks",
+  "Objects/Furniture/Smithing/Forge A.png": "Forge",
+  "Objects/Furniture/Smithing/Anvils.png": "Anvil",
+  "Objects/Furniture/Smithing/Grindstone.png": "Grindstone",
+  "Objects/Furniture/Smithing/Workbench, Smith.png": "Workbench, Smith",
+  "Objects/Furniture/Cauldron.png": "Cauldron",
+  "Objects/Furniture/Planter.png": "Planter",
+  "Objects/Furniture/Wolf Stone.png": "Wolf Stone",
+  "Objects/Furniture/Trough.png": "Trough",
+  "Objects/Small Items/Buckets.png": "Buckets",
+  "Objects/Small Items/Baskets A.png": "Baskets",
+  "Objects/Small Items/Boxes.png": "Boxes",
+  "Objects/Small Items/Food/Vegetables B.png": "Vegetables B",
+  "Structure/Pillars/Stone Pillar A.png": "Stone Pillar A",
   "Structure/Structures/Brick House A.png": "Brick House A",
   "Structure/Structures/Brick House B.png": "Brick House B",
   "Structure/Structures/Paneled House A.png": "Paneled House A",
@@ -96,4 +160,7 @@ export const TITULOS_DE_CREDITO = {
   "Objects/Furniture/Lighting, Outdoors.png": "Lighting, Outdoors",
   "Objects/Furniture/Barrel.png": "Barrel",
   "Objects/Furniture/Crate.png": "Crate",
+  "Objects/Small Items/Food/Fruit B.png": "Fruit B",
+  "Objects/Small Items/Food/Bread A.png": "Bread A",
+  "Objects/Small Items/Fabric/Fabric Rolls, Groups.png": "Fabric Rolls, Groups",
 };

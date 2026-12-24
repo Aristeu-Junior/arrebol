@@ -1,8 +1,9 @@
 import * as Phaser from "phaser";
 import {
-  type Aparencia, type Classe, type Direcao, DURACAO_DO_PULO, ESQUIVA, habilidade, kitDaClasse, PASSO, type NomeDeHabilidade, type Ponto, PULO,
+  type Animacao, type Aparencia, type Classe, type Direcao, DURACAO_DO_PULO, ESQUIVA, habilidade, kitDaClasse, PASSO, type NomeDeHabilidade, type Ponto, PULO,
 } from "@arrebol/shared";
 import { chaveDe, COLUNAS, type Golpe, montarBoneco, type Movimento } from "../arte/boneco.ts";
+import { movimentoDaArma } from "../arte/camadas.ts";
 import { type Roupa, Vestiario } from "./Vestiario.ts";
 
 const LINHA: Record<Direcao, number> = { cima: 0, esquerda: 1, baixo: 2, direita: 3 };
@@ -99,7 +100,11 @@ export class Personagem {
 
   /** Deixa o golpe da arma pronto, para o primeiro ataque já sair desenhado. */
   aquecer(classe: Classe) {
-    for (const nome of kitDaClasse(classe)) this.folha(habilidade(nome).animacao);
+    for (const nome of kitDaClasse(classe)) this.folha(this.movimentoDe(habilidade(nome).animacao));
+  }
+
+  private movimentoDe(animacao: Animacao): Animacao {
+    return this.vestida ? movimentoDaArma(this.vestida.arma, animacao) : animacao;
   }
 
   /** `ritmo` acelera o golpe comum. */
@@ -117,8 +122,9 @@ export class Personagem {
     const { animacao, duracao, acerto, avanco } = habilidade(nome);
     const umPasso = (PASSO * 1000) / (qual === 0 ? ritmo : 1);
     if (avanco?.protege) this.esquivandoAte = agora + avanco.passos * umPasso;
-    this.folha(animacao);
-    this.golpe = { movimento: animacao, inicio: agora, acerto: acerto * umPasso, dura: duracao * umPasso, gira: nome === "redemoinho" || nome === "corte-rubro" };
+    const movimento = this.movimentoDe(animacao);
+    this.folha(movimento);
+    this.golpe = { movimento, inicio: agora, acerto: acerto * umPasso, dura: duracao * umPasso, gira: nome === "redemoinho" || nome === "corte-rubro" };
   }
 
   /** Prende o gesto no lugar por um instante: é o que faz um golpe forte parecer pesado. */
