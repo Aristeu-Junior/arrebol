@@ -12,6 +12,8 @@ type Rgb = readonly [number, number, number];
 
 const LUZ = { x: -0.62, y: -0.78 };
 const TONS = 7;
+const PEDACO = 8;
+const LONGE = PEDACO * 1.4 + 2;
 
 const lerCor = (cor: Cor): Rgb => [1, 3, 5].map((i) => Number.parseInt(cor.slice(i, i + 2), 16)) as unknown as Rgb;
 const misturar = (a: Rgb, b: Rgb, t: number): Rgb => [0, 1, 2].map((i) => (a[i] ?? 0) + ((b[i] ?? 0) - (a[i] ?? 0)) * t) as unknown as Rgb;
@@ -169,16 +171,32 @@ export class Gravura {
     return this;
   }
 
+  /**
+   * Como toda forma diz a distância até a borda, um olhar no meio de cada quadradinho basta para pular
+   * os que estão longe dela. A folga cobre as formas esticadas, em que a distância não é exata.
+   */
+  private perto(forma: Forma, fazer: (x: number, y: number, mx: number, my: number) => void) {
+    const [x0, y0, x1, y1] = this.janela;
+    const [fimX, fimY] = [Math.min(this.lado, x1), Math.min(this.lado, y1)];
+    for (let by = Math.max(0, y0); by < fimY; by += PEDACO) {
+      for (let bx = Math.max(0, x0); bx < fimX; bx += PEDACO) {
+        if (forma(bx + PEDACO / 2, by + PEDACO / 2) < -LONGE) continue;
+        const [ateX, ateY] = [Math.min(fimX, bx + PEDACO), Math.min(fimY, by + PEDACO)];
+        for (let y = by; y < ateY; y++) for (let x = bx; x < ateX; x++) fazer(x, y, x + 0.5, y + 0.5);
+      }
+    }
+  }
+
   forma(forma: Forma, cor: Cor, { relevo = 2.4, tom = 0, lustro = false, aceso = false, contorno = "#150d24" }: Material = {}): this {
     const tons = rampa(cor);
     if (contorno) {
       const borda = lerCor(contorno);
-      this.cada((x, y, mx, my) => {
+      this.perto(forma, (x, y, mx, my) => {
         const d = forma(mx, my);
         if (d <= 0 && d > -1.15) this.por(x, y, borda, aceso ? 0.55 : 1);
       });
     }
-    this.cada((x, y, mx, my) => {
+    this.perto(forma, (x, y, mx, my) => {
       const d = forma(mx, my);
       if (d <= 0) return;
       let nivel = (TONS - 1) / 2 + tom;
