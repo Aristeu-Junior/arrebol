@@ -60,6 +60,10 @@ export interface Habilidade {
   rouba?: number;
   /** Quanto o dano cresce, no máximo, conforme quem usa perde vida. */
   desespero?: number;
+  /** Enche o fôlego de quem usa. */
+  folego?: true;
+  /** Segundos em que os inimigos atingidos fogem de quem usou. */
+  assusta?: number;
   efeito?: Efeito;
   /** Chama para si os inimigos até esta distância. */
   provoca?: number;
@@ -298,6 +302,31 @@ export const HABILIDADES = {
   lamento: {
     nome: "Lamento", descricao: "Assusta quem está em volta, que se afasta lento e fraco.", elemento: "sombra", dano: 34, animacao: "estocada", duracao: 28, acerto: 13,
     recarga: 10 * 60, andando: 0.3, empurrao: 56, tambem: "gelo", alcance: { tipo: "area", forma: { tipo: "circulo", raio: 100 } },
+  },
+  // ---- Das raças (ver `racas.ts`).
+  "segundo-folego": {
+    nome: "Segundo fôlego", descricao: "Enche o fôlego na hora e cura um pouco.", elemento: "natureza", dano: 0, animacao: "corte", duracao: 14, acerto: 5,
+    recarga: 24 * 60, andando: 0.9, empurrao: 0, folego: true, alcance: { tipo: "mim" }, efeito: { em: "mim", cura: 22 },
+  },
+  "passo-leve": {
+    nome: "Passo leve", descricao: "Você some por 2 segundos e meio e corre mais. Usar outra habilidade desfaz.", elemento: "sombra", dano: 0, animacao: "corte",
+    duracao: 8, acerto: 3, recarga: 22 * 60, andando: 1, empurrao: 0, alcance: { tipo: "mim" }, efeito: { em: "mim", bencao: "sumido" },
+  },
+  "pele-de-pedra": {
+    nome: "Pele de pedra", descricao: "O próximo golpe que acertar você não faz nada. Espera até 6 segundos.", elemento: "fisico", dano: 0, animacao: "corte",
+    duracao: 8, acerto: 3, recarga: 20 * 60, andando: 1, empurrao: 0, alcance: { tipo: "mim" }, efeito: { em: "mim", bencao: "pedra" },
+  },
+  urro: {
+    nome: "Urro", descricao: "Quem está em volta foge assustado por um instante, enfraquecido.", elemento: "fisico", dano: 12, animacao: "corte", duracao: 24, acerto: 9,
+    recarga: 20 * 60, andando: 0.4, empurrao: 0, marca: "sombra", assusta: 1.6, alcance: { tipo: "area", forma: { tipo: "circulo", raio: 104 } },
+  },
+  "sopro-de-fogo": {
+    nome: "Sopro de fogo", descricao: "Um leque de chamas à frente, que deixa queimando.", elemento: "fogo", dano: 18, animacao: "corte", duracao: 34, acerto: 14,
+    recarga: 18 * 60, andando: 0.3, empurrao: 8, alcance: { tipo: "area", forma: { tipo: "cone", alcance: 120, abertura: 64 } },
+  },
+  bomba: {
+    nome: "Bomba", descricao: "Voa até onde você mira, explode e joga todo mundo para longe.", elemento: "fisico", dano: 40, animacao: "corte", duracao: 24, acerto: 9,
+    recarga: 16 * 60, andando: 0.5, empurrao: 54, alcance: { tipo: "alvo", raio: 52, distancia: 200, demora: 0.55 },
   },
 } as const satisfies Record<string, Habilidade>;
 

@@ -5,13 +5,15 @@ import { rumo } from "./formas.ts";
 import { CLASSES, type Classe } from "../aparencia.ts";
 import { type Caminhos, habilidadeDe, SEM_CAMINHO } from "./arvore.ts";
 import { espacosAbertos, type Ficha, kitDaClasse, type Numeros } from "./classes.ts";
+import { NIVEL_DA_RACA, RACA } from "./racas.ts";
 import { type Habilidade, type NomeDeHabilidade, NOMES_DE_HABILIDADE } from "./habilidades.ts";
 
-/** De 0 a 5 são os golpes da classe; depois vêm a esquiva e o pulo. */
-export const ESPACOS = 6;
-export const ESQUIVA = 6;
-export const PULO = 7;
-export const TOTAL_DE_ACOES = 8;
+/** De 0 a 5 são o golpe comum e as habilidades escolhidas; depois vêm a da raça, a esquiva e o pulo. */
+export const RACIAL = 6;
+export const ESPACOS = 7;
+export const ESQUIVA = 7;
+export const PULO = 8;
+export const TOTAL_DE_ACOES = 9;
 /** Passos no ar. */
 export const DURACAO_DO_PULO = 28;
 export const FOLEGO_MAXIMO = 100;
@@ -51,7 +53,7 @@ export interface Corpo {
   y: number;
   direcao: Direcao;
   classe: Classe;
-  /** O golpe comum e as cinco habilidades escolhidas. */
+  /** O golpe comum, as cinco habilidades escolhidas e, depois que se abre, a da raça. */
   barra: readonly NomeDeHabilidade[];
   caminhos: Caminhos;
   /** Quantos espaços da barra o nível já abriu. */
@@ -94,8 +96,9 @@ export const corpoNovo = ({ x, y }: Ponto, classe: Classe, abertos = ESPACOS): C
 });
 
 /** Aplica no corpo o que a ficha diz. Habilidade que mudou de botão leva junto o tempo que faltava. */
-export function afinar(corpo: Corpo, { classe, nivel, barra, caminhos }: Ficha, { ritmo, alento, recarga }: Numeros): Corpo {
-  const recargas = corpo.barra === barra ? corpo.recargas : barra.map((nome) => corpo.recargas[corpo.barra.indexOf(nome)] ?? 0);
+export function afinar(corpo: Corpo, { classe, raca, nivel, barra: escolhidas, caminhos }: Ficha, { ritmo, alento, recarga }: Numeros): Corpo {
+  const barra = nivel >= NIVEL_DA_RACA ? [...escolhidas, RACA[raca].ativa] : escolhidas;
+  const recargas = corpo.recargas.map((r, i) => (i === RACIAL ? r : (corpo.recargas[corpo.barra.indexOf(barra[i] ?? "soco")] ?? 0)));
   // Quem trocou o botão no meio do golpe não termina o golpe com outra habilidade.
   const golpe = corpo.golpe && barra[corpo.golpe.qual] === corpo.barra[corpo.golpe.qual] ? corpo.golpe : null;
   return { ...corpo, classe, barra, caminhos, recargas, golpe, abertos: espacosAbertos(nivel), ritmo, alento, presteza: recarga };
@@ -120,7 +123,7 @@ export function podeAgir(c: Corpo, qual: number): boolean {
   if (!c.vivo || c.preso > 0) return false;
   if (qual === ESQUIVA) return c.folego >= FOLEGO_DA_ESQUIVA && !c.impulso?.protege;
   if (qual === PULO) return c.pulo === 0 && !c.golpe && !c.impulso;
-  return qual < c.abertos && !c.golpe && !c.impulso && c.recargas[qual] === 0;
+  return (qual === RACIAL ? c.barra.length > RACIAL : qual < c.abertos) && !c.golpe && !c.impulso && c.recargas[qual] === 0;
 }
 
 function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto | null {
@@ -145,6 +148,10 @@ function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto 
   const h = habilidadeDoCorpo(c, qual);
   if (!h) return null;
   const { recarga, avanco } = h;
+  if (h.folego) {
+    c.folego = FOLEGO_MAXIMO;
+    c.esperaDoFolego = 0;
+  }
   c.golpe = { qual, passo: 0, tempo: 0, mx, my, visto, dx: c.x, dy: c.y };
   // O golpe comum depende do ritmo; as habilidades, da presteza.
   const espera = Math.round(qual === 0 ? recarga / c.ritmo : recarga * c.presteza);

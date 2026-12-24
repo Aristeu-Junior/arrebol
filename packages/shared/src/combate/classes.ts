@@ -1,7 +1,7 @@
 import { CLASSES, type Classe, type Raca } from "../aparencia.ts";
-import type { Elemento } from "./elementos.ts";
 import { aprendidos, type Caminhos, habilidadeDe, passivasDe, SEM_CAMINHO, TALENTOS_POR_CAMINHO } from "./arvore.ts";
 import type { NomeDeHabilidade } from "./habilidades.ts";
+import { RACA } from "./racas.ts";
 
 export const ATRIBUTOS = ["forca", "destreza", "vigor", "saber", "fe", "instinto"] as const;
 export type Atributo = (typeof ATRIBUTOS)[number];
@@ -76,22 +76,6 @@ export function alcanceDaClasse(classe: Classe): number {
   if (alcance.tipo === "projetil") return alcance.distancia * 0.8;
   return alcance.tipo === "area" && alcance.forma.tipo === "cone" ? alcance.forma.alcance : 40;
 }
-
-// ------------------------------------------------------------------ raças
-
-export interface Dom {
-  nome: string;
-  descricao: string;
-}
-export const DONS: Readonly<Record<Raca, Dom>> = {
-  humano: { nome: "Versátil", descricao: "Ganha 10% mais experiência e tem 1 ponto a mais em cada atributo." },
-  elfo: { nome: "Olhar aguçado", descricao: "7% mais chance de crítico e anda 5% mais rápido." },
-  anao: { nome: "Pedra viva", descricao: "15% mais vida, sofre 8% menos dano e nunca fica atordoado." },
-  orc: { nome: "Fúria de sangue", descricao: "Com menos de 40% da vida, causa 25% mais dano e recupera 10% dele." },
-  draconico: { nome: "Sangue de brasa", descricao: "25% mais dano de fogo, resiste a fogo, e o quarto golpe comum seguido incendeia." },
-};
-export const FURIA_ABAIXO_DE = 0.4;
-export const GOLPES_ATE_A_BRASA = 4;
 
 // ------------------------------------------------------------------ níveis
 
@@ -214,7 +198,7 @@ export function distribuir(ficha: Ficha, pedido: unknown): Ficha | null {
 
 /** Os atributos já somados: classe, raça e pontos. */
 export function atributosDe({ classe, raca, pontos }: Ficha): Atributos {
-  const extra = raca === "humano" ? 1 : 0;
+  const extra = RACA[raca].atributos ?? 0;
   return Object.fromEntries(ATRIBUTOS.map((a) => [a, FICHAS[classe].base[a] + pontos[a] + extra])) as Atributos;
 }
 
@@ -247,30 +231,25 @@ export function numerosDe(ficha: Ficha): Numeros {
   const { classe, raca, nivel } = ficha;
   const a = atributosDe(ficha);
   const { principal, vida } = FICHAS[classe];
-  const anao = raca === "anao";
-  const elfo = raca === "elfo";
   const t = passivasDe(classe, ficha.caminhos);
-  const couro = (anao ? 0.92 : 1) * t.sofre;
+  const r = RACA[raca];
+  const couro = (r.sofre ?? 1) * t.sofre;
   return {
-    vida: Math.round((vida + a.vigor * 7 + (nivel - 1) * 7) * (anao ? 1.15 : 1) * t.vida),
-    dano: (0.79 + a[principal] * 0.035) * t.dano,
+    vida: Math.round((vida + a.vigor * 7 + (nivel - 1) * 7) * (r.vida ?? 1) * t.vida),
+    dano: (0.79 + a[principal] * 0.035) * (r.dano ?? 1) * t.dano,
     cura: (0.85 + a.fe * 0.03) * t.cura,
-    critico: 0.05 + a.destreza * 0.006 + (elfo ? 0.07 : 0) + t.critico,
+    critico: 0.05 + a.destreza * 0.006 + (r.critico ?? 0) + t.critico,
     danoCritico: 1.5 + a.instinto * 0.02 + t.danoCritico,
     ritmo: (0.96 + a.destreza * 0.01) * t.ritmo,
     alento: 0.94 + a.destreza * 0.02,
     recarga: 1 / (0.985 + a.saber * 0.012),
-    passo: (elfo ? 1.05 : 1) * t.passo,
+    passo: (r.passo ?? 1) * t.passo,
     sofreFisico: couro / (0.98 + a.forca * 0.012),
     sofreElemento: couro / (0.98 + a.fe * 0.012),
     marcas: (0.96 + a.instinto * 0.015) * t.marcas,
     poder: nivel * 20 + (soma(FICHAS[classe].base) + soma(ficha.pontos)) * 5 + ficha.caminhos.reduce((x, y) => x + y, 0) * 10,
   };
 }
-
-/** Raça muda o dano de um elemento. */
-export const danoDaRaca = (raca: Raca, elemento: Elemento): number => (raca === "draconico" && elemento === "fogo" ? 1.25 : 1);
-export const resisteDaRaca = (raca: Raca, elemento: Elemento): number => (raca === "draconico" && elemento === "fogo" ? 0.6 : 1);
 
 /** Experiência, pontos e árvore num texto curto, só para o dono. Classe, raça e nível já viajam à vista de todos. */
 export const codificarFicha = ({ experiencia, pontos, caminhos, barra }: Ficha): string => JSON.stringify([experiencia, ATRIBUTOS.map((a) => pontos[a]), caminhos, barra]);

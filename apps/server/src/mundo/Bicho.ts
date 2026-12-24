@@ -7,6 +7,8 @@ import { Marcas } from "./Marcas.ts";
 /** O que o bicho consegue perceber de alguém. */
 export interface Alvo extends Ponto {
   id: string;
+  /** Está ali, mas ninguém vê. */
+  sumido?: boolean;
 }
 
 export interface Preparo {
@@ -57,6 +59,7 @@ export class Bicho {
   private buscaEm = 0;
   private passeio: { ate: Ponto; em: number };
   private giro = 1;
+  private susto: { de: Ponto; ate: number } | null = null;
 
   constructor(
     readonly id: string,
@@ -146,7 +149,15 @@ export class Bicho {
     this.livreEm = Math.max(this.livreEm, agora + 300);
   }
 
+  /** Larga tudo e foge de um ponto. Bonecos não têm para onde ir. */
+  assustar(de: Ponto, ate: number) {
+    if (this.ficha.velocidade === 0) return;
+    this.preparo = null;
+    this.susto = { de, ate };
+  }
+
   morrer(agora: number) {
+    this.susto = null;
     this.vivo = false;
     this.vida = 0;
     this.alvo = null;
@@ -176,6 +187,12 @@ export class Bicho {
       if (!this.preparo) return null;
     }
     if (this.ficha.velocidade === 0 || this.estados.preso) return null;
+    if (this.susto) {
+      const { de, ate } = this.susto;
+      this.mover({ x: this.posicao.x - de.x, y: this.posicao.y - de.y }, this.ficha.velocidade * 1.25, segundos);
+      if (agora >= ate) this.susto = null;
+      return null;
+    }
     if (this.preparo) return agora >= this.preparo.fim ? { fazer: "golpear", preparo: this.preparo } : null;
     if (agora < this.livreEm) return null;
     if (this.voltando) {
@@ -184,7 +201,9 @@ export class Bicho {
     }
 
     const alvo = this.escolher(alvos);
-    this.alvo = alvo?.id ?? null;
+    this.alvo = alvo?.sumido ? null : (alvo?.id ?? null);
+    // Sabe que a pessoa está por ali, mas não a acha: para e espera.
+    if (alvo?.sumido) return null;
     if (!alvo) {
       if (this.odio.size > 0 || distancia(this.posicao, this.casa) > PERTO_DE_CASA) {
         this.odio.clear();
@@ -214,8 +233,8 @@ export class Bicho {
     for (const a of validos) {
       const odio = this.odio.get(a.id);
       const longe = distancia(a, this.posicao);
-      if (odio === undefined && longe > this.ficha.visao) continue;
-      const nota = (odio ?? 0) * 10 - longe + (a.id === this.alvo ? 40 : 0);
+      if (odio === undefined && (longe > this.ficha.visao || a.sumido)) continue;
+      const nota = (a.sumido ? -1e9 : 0) + (odio ?? 0) * 10 - longe + (a.id === this.alvo ? 40 : 0);
       if (nota > maior) [melhor, maior] = [a, nota];
     }
     if (melhor && !this.odio.has(melhor.id)) this.odio.set(melhor.id, 1);

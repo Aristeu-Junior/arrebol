@@ -1,5 +1,5 @@
 import {
-  type Acerto, afinar, aprender, arrumarBarra, esquecer, habilidadeDe, montarBarra, type Passivas, passivasDe, RUMO_DA_DIRECAO, SEM_CAMINHO, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, experienciaDoBicho, type Evento, type Ficha,
+  type Acerto, afinar, aprender, arrumarBarra, esquecer, habilidadeDe, montarBarra, type Passivas, RACA, passivasDe, RUMO_DA_DIRECAO, SEM_CAMINHO, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, experienciaDoBicho, type Evento, type Ficha,
   fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, invulneravel, jeitoDoAtaque, type Mapa, MARCAS, medirDano, type NomeDeBencao, type NomeDeHabilidade,
   type Numeros, numerosDe, type Ponto, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
@@ -241,7 +241,7 @@ export class Luta {
 
   private ensinar(heroi: Heroi, bicho: Bicho) {
     const { ficha } = heroi;
-    const quanto = Math.round(experienciaDoBicho(bicho.tipo, bicho.nivel, ficha.nivel) * (ficha.raca === "humano" ? 1.1 : 1));
+    const quanto = Math.round(experienciaDoBicho(bicho.tipo, bicho.nivel, ficha.nivel) * (RACA[ficha.raca].experiencia ?? 1));
     this.premiar(heroi, quanto, bicho.posicao);
   }
 
@@ -376,7 +376,7 @@ export class Luta {
   }
 
   private curar(heroi: Heroi, quanto: number) {
-    const cabe = Math.min(Math.round(quanto), Math.ceil(heroi.numeros.vida - heroi.vida));
+    const cabe = Math.min(Math.round(quanto * (RACA[heroi.ficha.raca].curado ?? 1)), Math.ceil(heroi.numeros.vida - heroi.vida));
     if (cabe <= 0 || !heroi.corpo.corpo.vivo) return;
     heroi.vida = Math.min(heroi.numeros.vida, heroi.vida + cabe);
     this.eventos.push({ t: "cura", em: heroi.id, quanto: cabe, ...heroi.corpo.posicao });
@@ -386,6 +386,10 @@ export class Luta {
     if (!heroi.corpo.corpo.vivo) return;
     const bicho = this.bichos.get(de);
     const { numeros, ficha, marcas, bencaos } = heroi;
+    if (bencaos.tirar("pedra")) {
+      this.eventos.push({ t: "segurou", em: heroi.id, quanto: Math.round(dano * forcaDoBicho(bicho?.nivel ?? 1)), ...heroi.corpo.posicao });
+      return;
+    }
     const sofre = marcas.sofre * bencaos.vezes("sofre") * (elemento === "fisico" ? numeros.sofreFisico : numeros.sofreElemento) * resisteDaRaca(ficha.raca, elemento) * this.acuado(heroi).sofre;
     const cheio = dano * forcaDoBicho(bicho?.nivel ?? 1) * (bicho?.estados.causa ?? 1);
     const { quanto } = medirDano({
@@ -447,7 +451,8 @@ export class Luta {
       marcas: [...new Set([marca, h.tambem, extra])].filter((m) => m !== null && m !== undefined),
       reforco: { duracao: numeros.marcas, dor: passivas.dor, acumula: passivas.acumula },
       causa: numeros.dano * bencaos.vezes("causa") * feridas.causa * danoDaRaca(ficha.raca, h.elemento) * (passivas.elemento[h.elemento] ?? 1) * this.acuado(heroi).causa * desespero,
-      critico: numeros.critico + bencaos.soma("critico"),
+      // Quem ataca enquanto está sumido aparece, e pega o inimigo de surpresa.
+      critico: h.dano > 0 && bencaos.tirar("sumido") ? 1 : numeros.critico + bencaos.soma("critico"),
     };
   }
 
@@ -663,7 +668,7 @@ export class Luta {
   }
 
   private viverBichos(segundos: number) {
-    const alvos = [...this.herois.values()].filter((h) => h.corpo.corpo.vivo).map((h) => ({ id: h.id, ...h.corpo.posicao }));
+    const alvos = [...this.herois.values()].filter((h) => h.corpo.corpo.vivo).map((h) => ({ id: h.id, ...h.corpo.posicao, sumido: h.bencaos.tem("sumido") }));
     for (const bicho of this.bichos.values()) {
       if (!bicho.vivo) {
         if (bicho.ficha.renasce > 0 && this.agora >= bicho.renasceEm) bicho.renascer();
@@ -742,6 +747,10 @@ export class Luta {
     const rouba = heroi ? heroi.bencaos.soma("rouba") + passivas.rouba + (h.rouba ?? 0) : 0;
     if (heroi && rouba > 0) this.curar(heroi, Math.min(quanto, bicho.ficha.velocidade === 0 ? quanto : bicho.vida) * rouba);
     this.tirarVida(bicho, de, { quanto, elemento: h.elemento, critico, relacao, continuo: false });
+    if (h.assusta && bicho.vivo) {
+      this.cancelar(bicho, true);
+      bicho.assustar(origem, this.agora + h.assusta * 1000);
+    }
     for (const marca of marcas) {
       if (!resistencias.includes(marca)) this.marcar(bicho.id, marca, quanto, de, reforco);
       // Quem resiste não escapa de todo da dor, senão um caminho inteiro não serviria contra ele.

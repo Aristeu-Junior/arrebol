@@ -52,6 +52,10 @@ export class Bencaos {
     return this.ativas.has(nome);
   }
 
+  tirar(nome: NomeDeBencao): boolean {
+    return this.ativas.delete(nome);
+  }
+
   /** Um bit por bênção, para viajar num número só. */
   get bits(): number {
     return [...this.ativas.keys()].reduce((soma, nome) => soma | (1 << NOMES_DE_BENCAO.indexOf(nome)), 0);

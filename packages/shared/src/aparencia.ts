@@ -6,6 +6,7 @@ export const RACAS = {
   anao: { nome: "Anão", peles: ["light", "amber", "olive", "bronze", "brown"], cabelo: true },
   orc: { nome: "Orc", peles: ["green", "pale_green", "dark_green", "fur_grey", "taupe"], cabelo: true },
   draconico: { nome: "Dracônico", peles: ["fur_copper", "green", "blue", "fur_gold", "fur_black", "lavender"], cabelo: false },
+  goblin: { nome: "Goblin", peles: ["green", "bright_green", "pale_green", "dark_green", "zombie_green", "olive"], cabelo: true },
 } as const;
 
 export const CORPOS = { m: "Masculino", f: "Feminino" } as const;

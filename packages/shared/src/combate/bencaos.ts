@@ -34,6 +34,8 @@ export const BENCAOS = {
   juramento: { nome: "Juramento", descricao: "Sofre menos da metade e devolve 80% do golpe", segundos: 3.5, sofre: 0.4, devolve: 0.8 },
   oculto: { nome: "Oculto", descricao: "50% mais crítico e passo leve", segundos: 3, critico: 0.5, passo: 1.2 },
   aurora: { nome: "Aurora", descricao: "Recupera vida e causa 12% mais dano", segundos: 8, causa: 1.12, regenera: 6 },
+  sumido: { nome: "Sumido", descricao: "Os inimigos não veem você, que anda 30% mais rápido", segundos: 2.5, passo: 1.3 },
+  pedra: { nome: "Pele de pedra", descricao: "O próximo golpe não faz nada", segundos: 6 },
 } as const satisfies Record<string, Bencao>;
 
 export type NomeDeBencao = keyof typeof BENCAOS;

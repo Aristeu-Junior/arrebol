@@ -128,7 +128,7 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Sangue", resumo: "Rouba vida a cada golpe.", cor: 0xff5a6e,
       talentos: [
-        { nome: "Gosto de sangue", descricao: "Recupera 6% do dano que causa. 5% mais dano.", sempre: { rouba: 0.06, dano: 1.05 } },
+        { nome: "Gosto de sangue", descricao: "Recupera 6% do dano que causa. 8% mais dano.", sempre: { rouba: 0.06, dano: 1.08 } },
         { nome: "Sede funda", descricao: "Sede de sangue volta 30% mais cedo.", muda: { "sede-de-sangue": { recarga: 0.7 } } },
         { nome: "Corte rubro", descricao: "Abre Corte rubro: gira a lâmina e cura metade do dano.", abre: "corte-rubro" },
         { nome: "Frenesi", descricao: "Derrubar um inimigo ativa a Sede de sangue. 10% mais dano.", sempre: { dano: 1.1, aoDerrubar: { bencao: "sede", cura: 0.05 } } },
@@ -170,10 +170,10 @@ export const ARVORES: Readonly<Record<Classe, readonly [Caminho, Caminho, Caminh
     {
       nome: "Armadilheiro", resumo: "Prende, deixa lento e escolhe onde lutar.", cor: 0x7fd4ff,
       talentos: [
-        { nome: "Mola nova", descricao: "Armadilha volta 30% mais cedo.", muda: { armadilha: { recarga: 0.7 } } },
-        { nome: "Três pontas", descricao: "Flecha de gelo vira três, em leque.", muda: { "flecha-de-gelo": { quantos: 3, leque: 26, dano: 0.75 } } },
+        { nome: "Mola nova", descricao: "Armadilha volta 30% mais cedo e fere 30% mais.", muda: { armadilha: { recarga: 0.7, dano: 1.3 } } },
+        { nome: "Três pontas", descricao: "Flecha de gelo vira três, em leque.", muda: { "flecha-de-gelo": { quantos: 3, leque: 26, dano: 0.85 } } },
         { nome: "Rede", descricao: "Abre Rede: prende o primeiro que pegar e o deixa lento.", abre: "rede" },
-        { nome: "Presa fácil", descricao: "18% mais dano em quem está lento. Suas marcas duram 25% mais.", sempre: { contra: { gelo: 1.18 }, marcas: 1.25 } },
+        { nome: "Presa fácil", descricao: "25% mais dano em quem está lento. Suas marcas duram 25% mais.", sempre: { contra: { gelo: 1.25 }, marcas: 1.25 } },
         { nome: "Estouro", descricao: "Armadilha pega uma área maior, fere mais e deixa exposto.", muda: { armadilha: { raio: 1.6, dano: 1.5, tambem: "luz" } } },
       ],
     },
