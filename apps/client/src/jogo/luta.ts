@@ -29,10 +29,12 @@ export interface EstadoDaLuta {
   levantaEm: number | null;
   /** Por que a pessoa caiu, numa frase. */
   derrubadoPor: string;
+  /** Qual fileira de habilidades responde às teclas de 1 a 5 e fica maior na tela. */
+  pagina: 0 | 1;
   /** No meio de uma luta, os menus se apagam. */
   lutando: boolean;
 }
 
 export const luta = criarLoja<EstadoDaLuta>({
-  vida: 100, vidaMaxima: 100, escudo: 0, folego: 100, classe: "guardiao", nivel: 1, abertos: 3, presteza: 1, recargas: [0, 0, 0, 0, 0, 0], marcas: [], bencaos: [], alvo: null, levantaEm: null, derrubadoPor: "", lutando: false,
+  vida: 100, vidaMaxima: 100, escudo: 0, folego: 100, classe: "guardiao", nivel: 1, abertos: 3, presteza: 1, recargas: [0, 0, 0, 0, 0, 0], marcas: [], bencaos: [], alvo: null, levantaEm: null, derrubadoPor: "", pagina: 0, lutando: false,
 });

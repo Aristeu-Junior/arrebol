@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { sons } from "../arte/som.ts";
-import { type Atributos, type Classe, type NomeDeHabilidade, type NomeDeItem, type Pedido, pontosLivres, talentosLivres, TRAJES } from "@arrebol/shared";
+import { type Atributos, type Barra, centelhasLivres, type Classe, type NomeDeItem, type Pedido, pontosLivres, TRAJES } from "@arrebol/shared";
 import { comidaDe, comoAparece, type EstadoDoJogo, guardarVisitante, jogo, seguindo, vestir, type Painel } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
@@ -10,6 +10,7 @@ import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
 import { Espelho } from "./Espelho.tsx";
 import { Ficha } from "./Ficha.tsx";
+import { Floco } from "./Floco.tsx";
 import { Habilidades } from "./Habilidades.tsx";
 import { Luta } from "./Luta.tsx";
 import { Mapa } from "./Mapa.tsx";
@@ -53,9 +54,8 @@ export interface AcoesNoVale {
   agir: (qual: number) => void;
   distribuir: (pontos: Partial<Atributos>) => void;
   redistribuir: () => void;
-  aprender: (caminho: number) => void;
-  esquecer: () => void;
-  montarBarra: (barra: readonly NomeDeHabilidade[]) => void;
+  aprender: (no: number) => void;
+  montarBarra: (barra: Barra) => void;
   trocarClasse: (classe: Classe) => void;
   tratar: (pedido: Pedido) => void;
   usar: (qual: NomeDeItem) => void;
@@ -77,7 +77,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   const comida = comidaDe(bolsa);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const { lutando } = useSyncExternalStore(luta.ouvir, luta.ler);
-  const novidades: Partial<Record<Painel, number>> = { ficha: pontosLivres(ficha), habilidades: talentosLivres(ficha) };
+  const novidades: Partial<Record<Painel, number>> = { ficha: pontosLivres(ficha), habilidades: centelhasLivres(ficha) };
   const [falando, setFalando] = useState(false);
   const [comSom, setComSom] = useState(sons.ligado);
   const alternar = (qual: Painel) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
@@ -113,7 +113,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   }, [usar]);
 
   return (
-    <div className="mundo" data-lutando={lutando && painel === "nenhum" && !falando && !prosa}>
+    <div className="mundo" data-floco={painel === "habilidades"} data-lutando={lutando && painel === "nenhum" && !falando && !prosa}>
       <div className="canto">
         <p className="onde">
           <strong>{lugar ?? "Vale do Arrebol"}</strong>
@@ -199,7 +199,8 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         <Prosa com={prosa} bolsa={bolsa} nivel={ficha.nivel} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
       )}
       {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoFechar={fechar} />}
-      {painel === "habilidades" && <Habilidades ficha={ficha} aoAprender={acoes.aprender} aoEsquecer={acoes.esquecer} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
+      {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}
+      {painel === "botoes" && <Habilidades ficha={ficha} aoVerArvore={() => jogo.mudar({ painel: "habilidades" })} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
       {painel === "ficha" && (
         <Ficha
           ficha={ficha}

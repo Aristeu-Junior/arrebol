@@ -6,7 +6,7 @@ const ENDERECO = servidorAlto(2594);
 test("o Goblin joga a bomba, e o Elfo some", async ({ browser }, { project }) => {
   test.setTimeout(90_000);
   const usar = (page: import("@playwright/test").Page) =>
-    project.name === "celular" ? page.locator('.casa[data-qual="6"]').tap() : page.keyboard.press("KeyF");
+    project.name === "celular" ? page.locator('.casa[data-qual="11"]').tap() : page.keyboard.press("KeyF");
 
   const goblin = await comPersonagem(browser, "Zurk", ENDERECO, "cacador", "goblin");
   await chegar(goblin.page);
@@ -32,7 +32,7 @@ test("o Goblin joga a bomba, e o Elfo some", async ({ browser }, { project }) =>
   await goblin.page.keyboard.up("KeyJ");
   await goblin.page.waitForTimeout(700);
   await usar(goblin.page);
-  await expect(goblin.page.locator('.casa[data-qual="6"]')).toHaveAttribute("data-pronta", "false", { timeout: 2500 });
+  await expect(goblin.page.locator('.casa[data-qual="11"]')).toHaveAttribute("data-pronta", "false", { timeout: 2500 });
   await goblin.page.waitForTimeout(650);
   await foto(goblin.page, "raca-bomba");
   expect(goblin.erros).toEqual([]);

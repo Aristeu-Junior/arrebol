@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ATRIBUTOS, atributosDe, CLASSES, codificarFicha, danoDaRaca, distribuir, experienciaDoBicho, experienciaPara, type Ficha, fichaNova, FICHAS, ganharExperiencia, habilidade,
-  HABILIDADES, lerFicha, limparFicha, NIVEL_DO_ESPACO, NIVEL_MAXIMO, numerosDe, pontosLivres, SEM_PONTOS, TRAJES, vestirClasse, APARENCIA_PADRAO,
+  HABILIDADES, lerFicha, limparFicha, NIVEL_MAXIMO, numerosDe, pontosLivres, SEM_PONTOS, TRAJES, vestirClasse, APARENCIA_PADRAO,
 } from "../index.ts";
 
 const noNivel = (nivel: number, ficha = fichaNova("guardiao", "elfo")): Ficha => ({ ...ficha, nivel });

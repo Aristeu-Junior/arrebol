@@ -16,6 +16,12 @@ export const ACOES = {
   h3: { nome: "Habilidade 3", padrao: ["Digit3", "KeyR"] },
   h4: { nome: "Habilidade 4", padrao: ["Digit4", "KeyT"] },
   h5: { nome: "Habilidade 5", padrao: ["Digit5", "KeyG"] },
+  h6: { nome: "Habilidade 6", padrao: ["Digit6", ""] },
+  h7: { nome: "Habilidade 7", padrao: ["Digit7", ""] },
+  h8: { nome: "Habilidade 8", padrao: ["Digit8", ""] },
+  h9: { nome: "Habilidade 9", padrao: ["Digit9", ""] },
+  h10: { nome: "Habilidade 10", padrao: ["Digit0", ""] },
+  pagina: { nome: "Trocar as duas fileiras", padrao: ["KeyZ", ""] },
   raca: { nome: "Habilidade da raça", padrao: ["KeyF", ""] },
   esquiva: { nome: "Esquivar", padrao: ["ShiftLeft", "KeyV"] },
   pulo: { nome: "Pular", padrao: ["Space", ""] },
@@ -33,7 +39,7 @@ export type Teclas = Record<AcaoDeTecla, readonly [string, string]>;
 export const LISTA_DE_ACOES = Object.keys(ACOES) as AcaoDeTecla[];
 
 /** Número da ação de luta ligada a cada tecla. */
-export const LUTA_DA_ACAO: Partial<Record<AcaoDeTecla, number>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, raca: RACIAL, esquiva: ESQUIVA, pulo: PULO };
+export const LUTA_DA_ACAO: Partial<Record<AcaoDeTecla, number>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6, h7: 7, h8: 8, h9: 9, h10: 10, raca: RACIAL, esquiva: ESQUIVA, pulo: PULO };
 
 const CHAVE = "arrebol.teclas";
 export const PADRAO = Object.fromEntries(LISTA_DE_ACOES.map((a) => [a, ACOES[a].padrao])) as Teclas;

@@ -1,4 +1,4 @@
-import { type Aparencia, type Bolsa, bolsaNova, type Classe, emAndamento, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
+import { type Aparencia, type Bolsa, bolsaNova, type Classe, emAndamento, type NomeDeHabilidade, type NomeDeItem, type NomeDeMorador, type NomeDeObjetivo, ehClasse, type Fala, type Ficha, fichaNova, limparAparencia, type RespostaDaConta, vestirClasse } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 const CHAVE = "arrebol.aparencia";
@@ -22,7 +22,13 @@ export interface LinhaDaConversa {
   minha: boolean;
 }
 
-export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "mapa" | "teclas" | "ajustes" | "mochila";
+export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "botoes" | "mapa" | "teclas" | "ajustes" | "mochila";
+
+/** Uma habilidade, ou as duas de um combo, para o personagem mostrar sem lutar de verdade. */
+export interface Demonstracao {
+  nomes: readonly NomeDeHabilidade[];
+  combo: string | null;
+}
 
 export interface EstadoDoJogo {
   tela: "titulo" | "carregando" | "mundo";
@@ -49,6 +55,8 @@ export interface EstadoDoJogo {
   /** Morador com quem se conversa agora. */
   prosa: NomeDeMorador | null;
   painel: Painel;
+  /** O que o personagem está mostrando, depois de aprender na árvore. */
+  demonstracao: Demonstracao | null;
   /** Nome do lugar em que o personagem está, ou null fora de qualquer lugar com nome. */
   lugar: string | null;
   bloco: { x: number; y: number };
@@ -72,6 +80,7 @@ export const jogo = criarLoja<EstadoDoJogo>({
   perto: null,
   prosa: null,
   painel: "nenhum",
+  demonstracao: null,
   lugar: null,
   bloco: { x: 0, y: 0 },
   jaAndou: false,

@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import {
   type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, item, MARCAS, type NomeDeHabilidade,
-  type Ponto, PULO, rumo, rumosDoTiro, voo,
+  type Ponto, pontosDaChuva, PULO, rumo, rumosDoTiro, voo,
 } from "@arrebol/shared";
 import { carimbar } from "../arte/carimbos.ts";
 import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto } from "../arte/elementos.ts";
@@ -11,8 +11,11 @@ import { ajustes } from "../jogo/ajustes.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
 import type { Ameaca } from "./Bichos.ts";
 import {
-  abencoado, almas, anel, BRILHAM, type Camadas, derrota, desenharCampo, desenharQueda, desenharTiro, escapou, espinhos, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
+  abencoado, almas, anel, BRILHAM, type Palco, derrota, desenharCampo, desenharQueda, desenharTiro, escapou, espinhos, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
 } from "./golpes.ts";
+import { feiticoDe, temperar, temperarDano, temperarImpacto } from "./feiticos.ts";
+import { RAMPA } from "./enxame.ts";
+import { Particulas } from "./Particulas.ts";
 import type { Luz } from "./Penumbra.ts";
 
 /** Os avisos ficam no chão, embaixo de todo mundo; os números, por cima de tudo. */
@@ -111,7 +114,10 @@ interface Numero {
 export class Efeitos {
   private readonly chao: Phaser.GameObjects.Graphics;
   /** Golpes dos outros, em camadas próprias, para se apagarem sem sumir. */
-  private readonly deOutros: Camadas & { ar: Phaser.GameObjects.Graphics; chao: Phaser.GameObjects.Graphics };
+  private readonly deOutros: Palco;
+  private readonly meu: Palco;
+  private readonly luz: Phaser.GameObjects.Graphics;
+  private readonly particulas: Particulas;
   private readonly brilho: Phaser.GameObjects.Graphics;
   /** Repete o contorno do perigo por cima de árvores e casas, para nenhum golpe ficar escondido. */
   private readonly porCima: Phaser.GameObjects.Graphics;
@@ -135,9 +141,17 @@ export class Efeitos {
     private readonly vale: ConexaoDoVale,
   ) {
     this.chao = cena.add.graphics().setDepth(PROFUNDIDADE.chao);
-    this.deOutros = { chao: cena.add.graphics().setDepth(PROFUNDIDADE.chaoDosOutros), ar: cena.add.graphics().setDepth(PROFUNDIDADE.brilhoDosOutros) };
     this.porCima = cena.add.graphics().setDepth(PROFUNDIDADE.porCima);
     this.brilho = cena.add.graphics().setDepth(PROFUNDIDADE.brilho);
+    this.luz = cena.add.graphics().setDepth(PROFUNDIDADE.brilho + 5).setBlendMode(Phaser.BlendModes.ADD);
+    this.particulas = new Particulas(cena, this.calmo);
+    this.meu = { chao: this.chao, ar: this.brilho, luz: this.luz, p: this.particulas };
+    // Dos outros, menos faíscas: o que importa na tela é a luta de quem joga.
+    const poucas = { soltar: (j: Parameters<Particulas["soltar"]>[0]) => this.particulas.soltar({ ...j, quantas: Math.ceil(j.quantas * 0.4), alfa: (j.alfa ?? 1) * 0.6 }), clarao: () => undefined };
+    this.deOutros = {
+      chao: cena.add.graphics().setDepth(PROFUNDIDADE.chaoDosOutros), ar: cena.add.graphics().setDepth(PROFUNDIDADE.brilhoDosOutros),
+      luz: cena.add.graphics().setDepth(PROFUNDIDADE.brilhoDosOutros + 1).setBlendMode(Phaser.BlendModes.ADD), p: poucas,
+    };
     if (!cena.textures.exists("fagulha")) {
       const g = cena.make.graphics({}, false);
       g.fillStyle(0xffffff, 1).fillRect(0, 0, 2, 2);
@@ -179,6 +193,22 @@ export class Efeitos {
     if (fase === "acerto") this.mostrarGolpe(nome, h, aqui, mira, de, this.vale.id ?? "");
   }
 
+  /** Mostra uma habilidade sem usá-la de verdade: é o personagem se exibindo depois de aprender. */
+  demonstrar(nome: NomeDeHabilidade, mira: Ponto, alvo: Ponto) {
+    const { classe, caminhos } = this.vale.ficha;
+    const h = habilidadeDe(classe, caminhos, nome);
+    const aqui = { ...this.heroi };
+    const eu = this.vale.id ?? "";
+    this.mostrarGolpe(nome, h, aqui, mira, h.alcance.tipo === "rastro" ? { x: aqui.x - mira.x, y: aqui.y - mira.y } : aqui, eu);
+    const la = this.vale.agoraLa();
+    if (h.alcance.tipo === "campo" || h.alcance.tipo === "armadilha") {
+      const longe = h.alcance.tipo === "campo" && h.alcance.distancia;
+      this.campos.push({ id: `mostra${la}`, onde: longe ? alvo : aqui, habilidade: nome, raio: h.alcance.raio, inicio: la, fim: la + 2600 });
+    }
+    if (h.alcance.tipo === "corrente") this.receber({ t: "corrente", de: eu, habilidade: nome, pontos: [aqui, alvo, { x: alvo.x + 40, y: alvo.y - 70 }, { x: alvo.x + 80, y: alvo.y + 10 }], ...aqui });
+    if (h.dano > 0) this.cena.time.delayedCall(h.alcance.tipo === "alvo" ? h.alcance.demora * 1000 : h.alcance.tipo === "projetil" ? 260 : 60, () => temperarDano(this.meu, h.elemento, alvo, true, mira));
+  }
+
   private fazer(gesto: Gesto | null, meu: boolean, espera = 0) {
     if (!gesto || (!meu && ajustes.ler().outros === "escondidos")) return;
     this.gestos.push({ gesto, inicio: performance.now() + espera, meu });
@@ -207,6 +237,12 @@ export class Efeitos {
     this.vez += 1;
     const tom = this.tomDe(quem);
     this.fazer(gestoDe(nome, { aqui, de, mira, segue: this.seguir(quem, aqui), vez: this.vez, ...(tom ? { tom } : {}) }), meu);
+    // Os feitiços novos já trazem as suas partículas; os outros ganham as do elemento.
+    if (!feiticoDe(nome) && (meu || ajustes.ler().outros !== "escondidos")) temperar(meu ? this.meu : this.deOutros, elemento, nome, aqui, de, mira);
+    if (meu && h.recarga >= 40 * 60) {
+      this.tremer(5);
+      this.cena.cameras.main.flash(180, 255, 246, 220, false);
+    } else if (meu && h.dano > 40) this.tremer(2.5);
     // Os tiros e as quedas dos outros chegam pelo servidor, com a distância certa.
     if (!meu) return;
     if (alcance.tipo === "projetil") {
@@ -219,9 +255,10 @@ export class Efeitos {
     } else if (alcance.tipo === "alvo") {
       const parte = Math.min(1, alcance.distancia / (Math.hypot(mira.x, mira.y) || 1));
       const la = this.vale.agoraLa();
-      this.avisos.push({
-        id: `meu${agora}`, onde: { x: aqui.x + mira.x * parte, y: aqui.y + mira.y * parte }, forma: { tipo: "circulo", raio: alcance.raio }, mira,
-        inicio: la, fim: la + alcance.demora * 1000, elemento, amigo: true, de: quem, habilidade: nome,
+      const { quantas, espalha, cada } = alcance.chuva ?? { quantas: 1, espalha: 0, cada: 0 };
+      pontosDaChuva({ x: aqui.x + mira.x * parte, y: aqui.y + mira.y * parte }, quantas, espalha).forEach((onde, i) => {
+        const inicio = la + i * cada * 1000;
+        this.avisos.push({ id: `meu${agora}:${i}`, onde, forma: { tipo: "circulo", raio: alcance.raio }, mira, inicio, fim: inicio + alcance.demora * 1000, elemento, amigo: true, de: quem, habilidade: nome });
       });
     }
   }
@@ -294,7 +331,7 @@ export class Efeitos {
           this.campos = this.campos.filter((c) => c.id !== e.id);
           this.som("pesado", onde);
         }
-        this.estourar({ x: e.x, y: e.y - ALTURA_DO_TIRO }, 0xffeccf, 6);
+        this.particulas.soltar({ x: e.x, y: e.y - ALTURA_DO_TIRO, quantas: 10, cores: RAMPA.fisico, vel: [40, 200], vida: [140, 380], tamanho: [3, 1], luz: true });
         return;
       case "cura":
         if (e.em === vale.id) {
@@ -320,8 +357,18 @@ export class Efeitos {
         return;
       }
       case "corrente":
-        this.raios.push({ pontos: e.pontos, inicio: performance.now(), cor: e.habilidade === "praga" ? 0xb98aff : 0xffe45e });
-        if (e.habilidade !== "praga") this.som("raio", onde);
+        this.raios.push({ pontos: e.pontos, inicio: performance.now(), cor: { praga: 0xb98aff, enxame: 0xffc83a, "teia-eletrica": 0xc79aff }[e.habilidade as string] ?? 0xffe45e });
+        for (const p of e.pontos.slice(1)) this.particulas.soltar({ x: p.x, y: p.y - 20, quantas: 12, cores: RAMPA[habilidade(e.habilidade).elemento], vel: [40, 220], vida: [160, 460], tamanho: [4, 1], luz: true });
+        if (habilidade(e.habilidade).elemento === "raio") this.som("raio", onde);
+        return;
+      case "combo":
+        this.fazer(novoNivel(this.seguir(e.de, onde)), e.de === vale.id);
+        this.particulas.soltar({ x: e.x, y: e.y - 24, quantas: 40, figura: "brilho", cores: RAMPA.luz, vel: [80, 320], freio: 3.6, vida: [300, 800], tamanho: [4, 1], luz: true });
+        if (e.de === vale.id) {
+          this.escrever(`Combo! ${e.nome}`, "#ffd84a", { x: this.heroi.x, y: this.heroi.y - 12 }, "palavra", 2);
+          this.som("critico", onde);
+          this.tremer(2);
+        }
         return;
       case "campo":
         this.campos.push({ id: e.id, onde, habilidade: e.habilidade, raio: e.raio, inicio: e.inicio, fim: e.fim });
@@ -333,6 +380,7 @@ export class Efeitos {
       case "explodiu": {
         const meu = e.de === vale.id;
         this.fazer(impactoDaQueda(e.habilidade, onde, e.raio), meu);
+        if (!feiticoDe(e.habilidade)) temperarImpacto(meu ? this.meu : this.deOutros, habilidade(e.habilidade).elemento, onde, e.raio);
         this.som("explosao", onde, meu ? 0.8 : 0.3);
         if (meu) this.tremer(2);
         return;
@@ -353,6 +401,8 @@ export class Efeitos {
       case "nivel":
         this.cena.time.delayedCall(900, () => {
           this.fazer(novoNivel(this.seguir(e.em, onde)), true);
+          this.particulas.soltar({ ...this.heroi, quantas: 90, figura: "brilho", cores: RAMPA.luz, raio: 34, rumo: -Math.PI / 2, abre: 1, vel: [80, 360], freio: 1.6, vida: [600, 1500], tamanho: [4, 1], luz: true });
+          this.particulas.clarao(this.heroi, 110, 0xffd84a, 700);
           this.escrever(`Nível ${e.nivel}!`, "#ffd84a", { x: this.heroi.x, y: this.heroi.y - 14 }, "palavra", 2);
           this.som("nivel", onde);
         });
@@ -377,6 +427,7 @@ export class Efeitos {
   /** Alguém caiu. */
   derrubado(onde: Ponto) {
     this.fazer(derrota(onde), true);
+    this.particulas.soltar({ x: onde.x, y: onde.y - 16, quantas: 26, cores: [0xffffff, 0xffe0b0, 0xc79aff, 0x6a3ab0, 0x2a1448], raio: 12, rumo: -Math.PI / 2, abre: 2.6, vel: [30, 180], gravidade: -40, vida: [400, 1100], tamanho: [5, 1], luz: true });
   }
 
   /** Halos de bênção e bolhas de escudo. Chamado a cada quadro, depois de `atualizar`. */
@@ -424,6 +475,8 @@ export class Efeitos {
     const { numeros } = ajustes.ler();
     const para = { x: onde.x - origem.x, y: onde.y - origem.y || 1 };
     if (!e.continuo) this.fazer(impacto(onde, e.elemento, e.critico || (emMim && e.quanto > vidaMaxima * 0.12), para), meu || emMim);
+    if (!e.continuo) temperarDano(meu || emMim ? this.meu : this.deOutros, e.elemento, onde, e.critico, para);
+    else if (Math.random() < 0.6) this.particulas.soltar({ x: onde.x, y: onde.y - 18, quantas: 4, cores: RAMPA[e.elemento], raio: 10, rumo: -Math.PI / 2, abre: 0.8, vel: [20, 70], vida: [300, 700], tamanho: [3, 1], luz: true });
     if (emMim) {
       const grande = e.quanto >= vidaMaxima * 0.12;
       if (numeros !== "nenhum" && (numeros === "todos" || !e.continuo)) {
@@ -448,13 +501,15 @@ export class Efeitos {
     this.forcaDoTremor = Math.max(0, this.forcaDoTremor - delta / 28);
     const agora = performance.now();
     const alfa = ajustes.ler().outros === "inteiros" ? 1 : 0.35;
-    for (const g of [this.deOutros.chao, this.deOutros.ar]) g.clear().setAlpha(alfa);
+    for (const g of [this.deOutros.chao, this.deOutros.ar, this.deOutros.luz]) g.clear().setAlpha(alfa);
     this.brilho.clear();
+    this.luz.clear();
     this.desenharAvisos();
     this.desenharCampos();
     this.desenharGestos(agora);
     this.desenharRaios(agora);
     const luzes = this.desenharTiros(agora);
+    this.particulas.atualizar(delta);
     this.moverTextos(agora);
     return luzes;
   }
@@ -484,11 +539,10 @@ export class Efeitos {
   }
 
   private desenharGestos(agora: number) {
-    const minhas = { chao: this.chao, ar: this.brilho };
     this.gestos = this.gestos.filter(({ gesto, inicio, meu }) => {
       const t = (agora - inicio) / gesto.dura;
       if (t >= 1) return false;
-      if (t >= 0) gesto.desenhar(meu ? minhas : this.deOutros, t);
+      if (t >= 0) gesto.desenhar(meu ? this.meu : this.deOutros, t);
       return true;
     });
   }
@@ -571,7 +625,8 @@ export class Efeitos {
   private desenharQuedaAmiga(a: Aviso, parte: number) {
     const meu = a.de === this.vale.id;
     if (!meu && ajustes.ler().outros === "escondidos") return;
-    const camadas = meu ? { chao: this.chao, ar: this.brilho } : this.deOutros;
+    if (this.vale.agoraLa() < a.inicio - 60) return;
+    const camadas = meu ? this.meu : this.deOutros;
     const cor = a.habilidade === "acalanto" ? 0xd9c6ff : COR_DO_ELEMENTO[a.elemento];
     camadas.chao.fillStyle(cor, 0.16);
     this.tracar(camadas.chao, a.forma, a.onde, a.mira, 1, false);
@@ -618,9 +673,8 @@ export class Efeitos {
   private desenharCampos() {
     const la = this.vale.agoraLa();
     this.campos = this.campos.filter((c) => la < c.fim);
-    const camadas = { chao: this.chao, ar: this.brilho };
     for (const { onde, habilidade: nome, raio, inicio, fim } of this.campos) {
-      desenharCampo(camadas, nome, onde, raio, Math.min(1, (fim - la) / (fim - inicio)), this.calmo ? 300 : la);
+      desenharCampo(this.meu, nome, onde, raio, Math.min(1, (fim - la) / (fim - inicio)), this.calmo ? 300 : la);
     }
   }
 
@@ -651,8 +705,9 @@ export class Efeitos {
     if (nome && forma.tipo === "circulo") {
       const meu = de === this.vale.id;
       this.fazer(impactoDaQueda(nome, onde, forma.raio), meu);
+      if (!feiticoDe(nome)) temperarImpacto(meu ? this.meu : this.deOutros, elemento, onde, forma.raio);
       this.som(temSom(nome) ? nome : "explosao", onde, meu ? 1 : 0.35);
-      if (meu) this.tremer(nome === "acalanto" ? 0 : 3);
+      if (meu) this.tremer(nome === "acalanto" ? 0 : Math.min(7, 1.5 + habilidade(nome).dano / 14));
       return;
     }
     if (amigo) return;
@@ -706,7 +761,8 @@ export class Efeitos {
       const y = Math.round(tiro.origem.y + tiro.vy * segundos) - ALTURA_DO_TIRO;
       const [dx, dy] = [tiro.vx / velocidade, tiro.vy / velocidade];
       const cor = COR_DO_ELEMENTO[tiro.elemento];
-      const g = tiro.meu || !tiro.amigo ? this.brilho : this.deOutros.ar;
+      const palco = tiro.meu || !tiro.amigo ? this.meu : this.deOutros;
+      const g = palco.ar;
       const nome = tiro.habilidade;
       if (!nome) {
         // Tiro de inimigo: bola de fogo com um anel cor de perigo, e a sombra no chão para medir onde passa.
@@ -716,10 +772,12 @@ export class Efeitos {
         g.fillStyle(cor, 1).fillCircle(x, y, 6);
         g.fillStyle(0xfffbe0, 1).fillCircle(x, y, 3);
         this.chao.fillStyle(PERIGO, 0.5).fillEllipse(x, y + ALTURA_DO_TIRO, 16, 8);
+        this.particulas.soltar({ x, y, quantas: 1, cores: RAMPA[tiro.elemento], raio: 5, vel: [5, 40], vida: [200, 460], tamanho: [5, 1], luz: true });
         luzes.push({ x, y, raio: 46, cor: "fogo", fase: 0 });
         return true;
       }
-      desenharTiro(g, nome, { x, y }, { x: dx, y: dy }, agora, segundos * velocidade, tiro.tom);
+      desenharTiro(palco, nome, { x, y }, { x: dx, y: dy }, agora, segundos * velocidade, tiro.tom);
+      if (!feiticoDe(nome)) palco.p.soltar({ x, y, quantas: 1, cores: RAMPA[tiro.elemento], raio: 4, vel: [4, 30], vida: [160, 420], tamanho: [habilidade(nome).dano > 18 ? 5 : 3, 1], luz: true });
       if (BRILHAM.includes(nome)) luzes.push({ x, y, raio: 48, cor: "fogo", fase: 0 });
       return true;
     });

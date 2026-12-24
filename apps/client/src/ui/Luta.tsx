@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidadeDe, MARCAS, NIVEL_DA_RACA, NIVEL_DO_ESPACO, PULO, RACA, RACIAL, vidaDoBicho,
+  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidadeDe, MARCAS, NIVEL_DA_RACA, NIVEL_DO_ESPACO, POR_PAGINA, PULO, RACA, RACIAL, TAMANHO_DA_BARRA, vidaDoBicho,
 } from "@arrebol/shared";
 import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import type { NomeDeIcone } from "../arte/icones.ts";
@@ -8,13 +8,16 @@ import { type AlvoNaTela, luta } from "../jogo/luta.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
 import { Icone } from "./Icone.tsx";
 
-const ACAO_DO_ESPACO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "raca", "esquiva", "pulo"];
+const ACAO_DO_ESPACO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "raca", "esquiva", "pulo"];
 const REPETE_MS = 90;
 
 const nomes = (elementos: readonly Elemento[]) => elementos.map((e) => NOME_DO_ELEMENTO[e].toLowerCase()).join(" e ");
 
-function Casa({ qual, nome, titulo, tecla, falta, segundos, abreNo = 0, aoAgir }: {
+function Casa({ qual, posicao = qual, vazia = false, nome, titulo, tecla, falta, segundos, abreNo = 0, aoAgir }: {
   qual: number;
+  /** Lugar na tela: muda quando as fileiras trocam. */
+  posicao?: number;
+  vazia?: boolean;
   nome: NomeDeIcone;
   titulo: string;
   tecla: string;
@@ -42,7 +45,9 @@ function Casa({ qual, nome, titulo, tecla, falta, segundos, abreNo = 0, aoAgir }
       type="button"
       className="casa"
       data-qual={qual}
-      data-pronta={falta === 0 && abreNo === 0}
+      data-lugar={posicao}
+      data-vazia={vazia}
+      data-pronta={falta === 0 && abreNo === 0 && !vazia}
       data-fechada={abreNo > 0}
       style={{ "--falta": `${falta * 100}%` } as CSSProperties}
       aria-label={titulo.split(".")[0]}
@@ -122,10 +127,25 @@ function Efeito({ nome, segundos, cor, ruim, descricao }: { nome: string; segund
 
 /** Vida, fôlego, habilidades e alvo. */
 export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) => void }) {
-  const { vida, vidaMaxima, escudo, folego, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm, derrubadoPor } = useSyncExternalStore(luta.ouvir, luta.ler);
+  const { vida, vidaMaxima, escudo, folego, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm, derrubadoPor, pagina } = useSyncExternalStore(luta.ouvir, luta.ler);
   const falta = experienciaPara(ficha.nivel);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const tecla = (qual: number) => (qual === 0 ? "Clique" : teclaDe(ACAO_DO_ESPACO[qual] ?? "golpe", atuais));
+  // Com as fileiras trocadas, as teclas de uma valem pela outra.
+  const daTecla = (qual: number) => (pagina === 0 || qual === 0 || qual >= TAMANHO_DA_BARRA ? qual : qual <= POR_PAGINA ? qual + POR_PAGINA : qual - POR_PAGINA);
+  const naFrente = (qual: number) => qual === 0 || qual > POR_PAGINA === (pagina === 1);
+  const duas = abertos > POR_PAGINA + 1;
+  const casa = (qual: number, posicao: number) => {
+    const nome = qual === RACIAL ? RACA[ficha.raca].ativa : (ficha.barra[qual] ?? null);
+    if (!nome) return <Casa key={`vazia${qual}`} qual={qual} posicao={posicao} nome="vazio" titulo="Botão vazio." tecla={tecla(daTecla(qual))} falta={0} segundos={0} vazia aoAgir={aoAgir} />;
+    const h = habilidadeDe(ficha.classe, ficha.caminhos, nome);
+    const falta = recargas[qual] ?? 0;
+    return (
+      <Casa key={nome} qual={qual} posicao={posicao} nome={nome} titulo={`${h.nome}. ${h.descricao}`} tecla={tecla(daTecla(qual))} falta={falta} segundos={Math.ceil((falta * h.recarga * presteza) / 60)}
+        abreNo={qual === RACIAL ? (nivel < NIVEL_DA_RACA ? NIVEL_DA_RACA : 0) : qual < abertos ? 0 : (NIVEL_DO_ESPACO[qual] ?? 1)} aoAgir={aoAgir} />
+    );
+  };
+  const espacos = Array.from({ length: TAMANHO_DA_BARRA }, (_, i) => i);
   return (
     <>
       <Ferida vida={vida} />
@@ -181,14 +201,8 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
         )}
       </div>
       <div className="casas" role="toolbar" aria-label="Golpes" data-caido={levantaEm !== null}>
-        {[...ficha.barra, RACA[ficha.raca].ativa].map((nome, qual) => {
-          const h = habilidadeDe(ficha.classe, ficha.caminhos, nome);
-          const falta = recargas[qual] ?? 0;
-          return (
-            <Casa key={nome} qual={qual} nome={nome} titulo={`${h.nome}. ${h.descricao}`} tecla={tecla(qual)} falta={falta}
-              segundos={Math.ceil((falta * h.recarga * presteza) / 60)} abreNo={qual === RACIAL ? (nivel < NIVEL_DA_RACA ? NIVEL_DA_RACA : 0) : qual < abertos ? 0 : (NIVEL_DO_ESPACO[qual] ?? 1)} aoAgir={aoAgir} />
-          );
-        })}
+        {espacos.filter(naFrente).map((qual, i) => casa(qual, i))}
+        {casa(RACIAL, RACIAL)}
         <Casa
           qual={ESQUIVA}
           nome="esquiva"
@@ -199,7 +213,17 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
           aoAgir={aoAgir}
         />
         <Casa qual={PULO} nome="pulo" titulo="Pulo." tecla={tecla(PULO)} falta={0} segundos={0} aoAgir={aoAgir} />
+        {duas && (
+          <button type="button" className="trocar-fileira so-com-toque" aria-label="Trocar as duas fileiras" onPointerDown={(e) => { e.preventDefault(); luta.mudar({ pagina: pagina === 0 ? 1 : 0 }); }}>
+            {pagina === 0 ? "2" : "1"}
+          </button>
+        )}
       </div>
+      {duas && (
+        <div className="casas segunda-fileira so-largo" role="toolbar" aria-label="Segunda fileira" data-caido={levantaEm !== null}>
+          {espacos.filter((qual) => qual > 0 && !naFrente(qual)).map((qual, i) => casa(qual, i + 1))}
+        </div>
+      )}
       {levantaEm !== null && <Caido levantaEm={levantaEm} porque={derrubadoPor} />}
     </>
   );

@@ -1,7 +1,7 @@
 import {
   type Acerto, afinar, aprender, arrumarBarra, type Combo, combosDe, habilidadeDe, JANELA_DO_COMBO_MS, montarBarra, type Passivas, RACA, passivasDe, RUMO_DA_DIRECAO, SEM_CAMINHO, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, experienciaDoBicho, type Evento, type Ficha,
   fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, invulneravel, jeitoDoAtaque, type Mapa, MARCAS, medirDano, type NomeDeBencao, type NomeDeHabilidade,
-  type Numeros, numerosDe, type Ponto, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
+  type Numeros, numerosDe, type Ponto, pontosDaChuva, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
 import type { Andarilho } from "./Andarilho.ts";
 import { Bencaos } from "./Bencaos.ts";
@@ -539,10 +539,7 @@ export class Luta {
       const meio = this.naMira(aqui, mira, alcance.distancia);
       const { quantas, espalha, cada } = alcance.chuva ?? { quantas: 1, espalha: 0, cada: 0 };
       const forma: Forma = { tipo: "circulo", raio: alcance.raio };
-      for (let i = 0; i < quantas; i++) {
-        // A primeira cai na mira; as outras, em volta, de um jeito que cobre a área toda.
-        const [longe, volta] = [i === 0 ? 0 : espalha * Math.sqrt((i + 0.3) / quantas), i * 2.4 + this.acaso() * 0.5];
-        const centro = { x: Math.round(meio.x + Math.cos(volta) * longe), y: Math.round(meio.y + Math.sin(volta) * longe * 0.8) };
+      for (const [i, centro] of pontosDaChuva(meio, quantas, espalha).entries()) {
         const inicio = this.agora + i * cada * 1000;
         const fim = inicio + alcance.demora * 1000;
         this.quedas.push({ fim, centro, forma, mira: { x: 0, y: 1 }, forca });

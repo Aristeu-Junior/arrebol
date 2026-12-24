@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
+import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, BLOCO, codificarAparencia, ESPACOS, type Evento, habilidade, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, PASSO, type Ponto, SEGUNDOS_CAIDO, sorteio, tipoDe, zonaEm } from "@arrebol/shared";
 import { montarChao } from "../arte/chao.ts";
 import enderecoDosBlocos from "../arte/gerado/blocos.png?url";
 import recortes from "../arte/gerado/cenario.json";
@@ -7,7 +7,7 @@ import enderecoDoCenario from "../arte/gerado/cenario.png?url";
 import { carregarLetras } from "../arte/letras.ts";
 import { Pincel } from "../arte/pincel.ts";
 import { sons } from "../arte/som.ts";
-import { comoAparece, jogo, seguindo } from "../jogo/estado.ts";
+import { type Demonstracao, comoAparece, jogo, seguindo } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
 import { Bichos, elementosDe } from "./Bichos.ts";
@@ -75,6 +75,8 @@ export class Mundo extends Phaser.Scene {
     this.cenario = [];
     this.recorte = { x: Infinity, y: Infinity };
     this.quadrosDaAgua = [];
+    this.ensaio = [];
+    this.fantasma = null;
   }
 
   preload() {
@@ -147,7 +149,13 @@ export class Mundo extends Phaser.Scene {
       this.gente = new Gente(this, this.vale);
       this.moradores = new Moradores(this);
     });
+    let mostrando: Demonstracao | null = null;
     this.pararDeOuvir = jogo.ouvir(() => {
+      const { demonstracao } = jogo.ler();
+      if (demonstracao !== mostrando) {
+        mostrando = demonstracao;
+        this.demonstrar(demonstracao);
+      }
       const nova = comoAparece(jogo.ler());
       if (codificarAparencia(nova) === codificarAparencia(vestida)) return;
       vestida = nova;
@@ -181,7 +189,7 @@ export class Mundo extends Phaser.Scene {
     const agora = performance.now();
     const minhas = bencaosDe(this.vale.minha.bencaos);
     this.heroi.petrificado = minhas.includes("pedra");
-    this.heroi.atualizar(this.posicao, eu?.direcao ?? "baixo", andou, agora, eu?.corpo.vivo ?? true);
+    this.heroi.atualizar(this.posicao, this.fantasma ? "direita" : (eu?.direcao ?? "baixo"), andou, agora, eu?.corpo.vivo ?? true);
     this.heroi.desenho.setAlpha(minhas.includes("sumido") ? 0.4 : eu && invulneravel(eu.corpo) ? 0.7 : 1);
     if (!eu?.andando) this.marca.setVisible(false);
 
@@ -226,6 +234,32 @@ export class Mundo extends Phaser.Scene {
     const atual = jogo.ler().bloco;
     if (bloco.x !== atual.x || bloco.y !== atual.y) jogo.mudar({ bloco });
   }
+
+  /** O personagem mostra o que aprendeu contra um boneco que só ele vê, duas vezes, e para. */
+  private demonstrar(mostra: Demonstracao | null) {
+    for (const relogio of this.ensaio) relogio.remove();
+    this.ensaio = [];
+    this.fantasma?.destroy();
+    this.fantasma = null;
+    if (!mostra) return;
+    const mira = { x: 84, y: 0 };
+    const alvo = { x: this.posicao.x + mira.x, y: this.posicao.y };
+    this.fantasma = this.add.image(alvo.x, alvo.y + 2, "bicho-boneco").setOrigin(0.5, 1).setDepth(alvo.y).setAlpha(0.8).setTint(0xbfd4ff);
+    const depois = (ms: number, fazer: () => void) => this.ensaio.push(this.time.delayedCall(ms, fazer));
+    const volta = mostra.nomes.length * 800 + 2400;
+    for (const vez of [0, 1]) {
+      mostra.nomes.forEach((nome, i) => {
+        const quando = 350 + vez * volta + i * 800;
+        depois(quando, () => this.heroi.golpear(1, nome, performance.now()));
+        depois(quando + (habilidade(nome).acerto / 60) * 1000, () => {
+          this.efeitos.demonstrar(nome, mira, alvo);
+          if (mostra.combo && i === mostra.nomes.length - 1) this.efeitos.receber({ t: "combo", de: this.vale.id ?? "", nome: mostra.combo, ...this.posicao });
+        });
+      });
+    }
+  }
+  private ensaio: Phaser.Time.TimerEvent[] = [];
+  private fantasma: Phaser.GameObjects.Image | null = null;
 
   /** Moradores: quem está perto, quem a pessoa procurava e o fim da prosa quando ela se afasta. */
   private conversar(lutando: boolean, agora: number) {

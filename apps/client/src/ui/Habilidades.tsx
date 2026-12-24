@@ -1,13 +1,13 @@
 import { useState, useSyncExternalStore } from "react";
 import {
-  bencao, conhecidas, espacosAbertos, type Ficha, FICHAS, type Habilidade, habilidade, habilidadeDe, kitDaClasse, NIVEL_DA_RACA, NIVEL_DO_ESPACO, RACA, type NomeDeHabilidade, numerosDe, talentosLivres,
+  bencao, conhecidas, espacosAbertos, type Ficha, type Habilidade, habilidade, habilidadeDe, kitDaClasse, NIVEL_DA_RACA, NIVEL_DO_ESPACO, RACA, type NomeDeHabilidade, numerosDe, type Barra, centelhasLivres, POR_PAGINA,
 } from "@arrebol/shared";
 import { COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
-import { Arvore } from "./Arvore.tsx";
 import { Icone } from "./Icone.tsx";
 
-const ACAO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5"];
+/** A tecla de cada espaço da barra. */
+export const ESPACO_NA_BARRA: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10"];
 const numero = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 /** Os números da habilidade para esta pessoa, com os atributos e os talentos já contados. */
@@ -26,33 +26,35 @@ function resumo(h: Habilidade, ficha: Ficha, comum: boolean): string[] {
 }
 
 /** Põe a habilidade num botão. Se ela já estava em outro, os dois trocam de lugar. */
-function trocar(barra: readonly NomeDeHabilidade[], qual: number, nome: NomeDeHabilidade): NomeDeHabilidade[] {
-  const antes = barra[qual];
-  return barra.map((atual, i) => (i === qual ? nome : atual === nome && antes ? antes : atual));
+function trocar(barra: Barra, qual: number, nome: NomeDeHabilidade): Barra {
+  const antes = barra[qual] ?? null;
+  return barra.map((atual, i) => (i === qual ? nome : atual === nome ? antes : atual));
 }
 
 /** Os cinco botões e tudo o que pode ir neles. */
-function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra: readonly NomeDeHabilidade[]) => void }) {
+function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra: Barra) => void }) {
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const [escolhido, setEscolhido] = useState<number | null>(null);
   const { barra, classe, caminhos, nivel } = ficha;
   const abertos = espacosAbertos(nivel);
-  const tecla = (i: number) => (i === 0 ? "Clique" : teclaDe(ACAO[i] ?? "h1", atuais));
+  const tecla = (i: number) => (i === 0 ? "Clique" : teclaDe(ESPACO_NA_BARRA[i] ?? "h1", atuais));
   const sabe = conhecidas(ficha);
   // Primeiro o que está nos botões, na ordem deles; depois o que ficou de fora; por fim o que ainda vai abrir.
   const fechadas = kitDaClasse(classe).filter((nome, i) => i > 0 && !sabe.includes(nome));
   const daRaca = RACA[ficha.raca].ativa;
-  const lista = [...barra.slice(0, abertos), ...sabe.filter((nome) => !barra.slice(0, abertos).includes(nome)), ...fechadas];
+  const postas = barra.slice(0, abertos).filter((nome) => nome !== null);
+  const lista = [...postas, ...sabe.filter((nome) => !postas.includes(nome)), ...fechadas];
   return (
     <>
       <div className="botoes-da-luta" role="group" aria-label="Botões da luta">
         {barra.map((nome, i) => {
           const fechado = i >= abertos;
+          const segunda = i > POR_PAGINA;
           return (
-            <button key={i} type="button" disabled={i === 0 || fechado} aria-pressed={escolhido === i} data-fechado={fechado}
-              aria-label={i === 0 ? "Golpe comum" : fechado ? `Botão ${i}, abre no nível ${NIVEL_DO_ESPACO[i]}` : `Botão ${i}: ${habilidadeDe(classe, caminhos, nome).nome}`}
+            <button key={i} type="button" disabled={i === 0 || fechado} aria-pressed={escolhido === i} data-fechado={fechado} data-segunda={segunda}
+              aria-label={i === 0 ? "Golpe comum" : fechado ? `Botão ${i}, abre no nível ${NIVEL_DO_ESPACO[i]}` : `Botão ${i}: ${nome ? habilidadeDe(classe, caminhos, nome).nome : "vazio"}`}
               onClick={() => setEscolhido(escolhido === i ? null : i)}>
-              <Icone nome={nome} />
+              <Icone nome={nome ?? "vazio"} />
               <span>{fechado ? `Nv ${NIVEL_DO_ESPACO[i]}` : i === 0 ? "Golpe" : i}</span>
             </button>
           );
@@ -101,37 +103,22 @@ function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra:
   );
 }
 
-export function Habilidades({ ficha, aoAprender, aoEsquecer, aoMontarBarra, aoFechar }: {
-  ficha: Ficha;
-  aoAprender: (caminho: number) => void;
-  aoEsquecer: () => void;
-  aoMontarBarra: (barra: readonly NomeDeHabilidade[]) => void;
-  aoFechar: () => void;
-}) {
-  const livres = talentosLivres(ficha);
-  const [aba, setAba] = useState<"botoes" | "arvore">(livres > 0 ? "arvore" : "botoes");
+/** As duas fileiras de botões e tudo o que pode ir neles. */
+export function Habilidades({ ficha, aoVerArvore, aoMontarBarra, aoFechar }: { ficha: Ficha; aoVerArvore: () => void; aoMontarBarra: (barra: Barra) => void; aoFechar: () => void }) {
+  const livres = centelhasLivres(ficha);
   return (
-    <aside className="painel painel-largo" aria-label="Habilidades">
+    <aside className="painel painel-largo" aria-label="Botões da luta">
       <header>
-        <h2>Habilidades de {FICHAS[ficha.classe].nome}</h2>
+        <h2>Botões da luta</h2>
+        <button type="button" onClick={aoVerArvore}>
+          Árvore {livres > 0 && <span className="novidade">{livres}</span>}
+        </button>
         <button type="button" className="fechar" onClick={aoFechar}>
           Fechar
         </button>
       </header>
-      <div className="abas" role="tablist" aria-label="Partes das habilidades">
-        <button type="button" role="tab" aria-selected={aba === "botoes"} onClick={() => setAba("botoes")}>
-          Nos botões
-        </button>
-        <button type="button" role="tab" aria-selected={aba === "arvore"} onClick={() => setAba("arvore")}>
-          Árvore {livres > 0 && <span className="novidade">{livres}</span>}
-        </button>
-      </div>
-      <div className="painel-corpo" key={aba}>
-        {aba === "botoes" ? (
-          <Botoes ficha={ficha} aoMontarBarra={aoMontarBarra} />
-        ) : (
-          <Arvore key={ficha.classe} ficha={ficha} aoAprender={aoAprender} aoEsquecer={aoEsquecer} aoLevarParaBarra={() => setAba("botoes")} />
-        )}
+      <div className="painel-corpo">
+        <Botoes ficha={ficha} aoMontarBarra={aoMontarBarra} />
       </div>
     </aside>
   );

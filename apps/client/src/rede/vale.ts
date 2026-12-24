@@ -2,7 +2,7 @@ import { Client, type Room } from "@colyseus/sdk";
 import {
   type Bolsa, bolsaNova, lerBolsa, type NomeDeItem, type Pedido, type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
   type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
-  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type NomeDeHabilidade, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
+  ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type Barra, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
 } from "@arrebol/shared";
 

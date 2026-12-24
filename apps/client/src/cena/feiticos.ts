@@ -1,10 +1,10 @@
 import { type Elemento, habilidade, type NomeDeHabilidade, type NOVAS, type Ponto, rumo, sorteio } from "@arrebol/shared";
 import { carimbar, carimbarComBorda } from "../arte/carimbos.ts";
 import {
-  angulo, asa, coluna, cristal, elos, espadaDeLuz, fatia, fio, foice, type G, olhao, onda, peito, PEITO, polar, poligono, rachadura, rapido, relampago, serpente, some, TAU,
+  angulo, asa, coluna, cristal, elos, espadaDeLuz, fatia, fio, foice, type G, olhao, onda, peito, polar, poligono, rachadura, rapido, relampago, serpente, some, TAU,
 } from "./formasDeLuz.ts";
 import type { Cena, Gesto, Palco } from "./golpes.ts";
-import { FUMO, type Jorro, MUSICA, POEIRA, RAMPA, type Rampa, SANGUE } from "./Particulas.ts";
+import { FUMO, type Jorro, MUSICA, POEIRA, RAMPA, type Rampa, SANGUE } from "./enxame.ts";
 
 /**
  * O desenho das sessenta habilidades do floco. Cada uma tem o instante do golpe e, conforme o tipo,
@@ -97,7 +97,6 @@ const O = RAMPA.sombra;
 const L = RAMPA.luz;
 const E = RAMPA.gelo;
 const R = RAMPA.raio;
-const A = RAMPA.fisico;
 
 export const FEITICOS: Readonly<Record<Nova, Feitico>> = {
   // ================================================================ Guardião

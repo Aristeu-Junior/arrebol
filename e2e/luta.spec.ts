@@ -67,7 +67,7 @@ test("as teclas mudam na hora e continuam depois de recarregar", async ({ browse
   await expect(page.getByRole("alert")).toContainText("fecharia o jogo");
   await page.keyboard.press("KeyF");
   await expect(page.getByRole("button", { name: "Esquivar, principal: F" })).toBeVisible();
-  await expect(page.locator('.casa[data-qual="7"] kbd')).toHaveText("F");
+  await expect(page.locator('.casa[data-qual="12"] kbd')).toHaveText("F");
   await foto(page, "teclas");
   await visitar(page);
   await page.keyboard.press("KeyF");

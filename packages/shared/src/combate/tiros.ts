@@ -14,6 +14,14 @@ export function voo(mapa: Mapa, origem: Ponto, { x, y }: Ponto, maximo: number):
   return maximo;
 }
 
+/** Onde cai cada parte de uma chuva: a primeira na mira, as outras em volta, cobrindo a área toda. Todo mundo chega às mesmas. */
+export function pontosDaChuva({ x, y }: Ponto, quantas: number, espalha: number): Ponto[] {
+  return Array.from({ length: quantas }, (_, i) => {
+    const [longe, volta] = [i === 0 ? 0 : espalha * Math.sqrt((i + 0.3) / quantas), i * 2.4];
+    return { x: Math.round(x + Math.cos(volta) * longe), y: Math.round(y + Math.sin(volta) * longe * 0.8) };
+  });
+}
+
 /** Para onde vai cada tiro de um golpe. Com mais de um, abrem em leque; `leque` é o ângulo total, em graus. */
 export function rumosDoTiro(mira: Ponto, quantos = 1, leque = 0): Ponto[] {
   const { x, y } = rumo(mira);

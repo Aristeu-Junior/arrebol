@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
-import { acharCaminho, type Direcao, type Mapa, type Ponto, RUMO_DA_DIRECAO } from "@arrebol/shared";
+import { POR_PAGINA, TAMANHO_DA_BARRA, acharCaminho, type Direcao, type Mapa, type Ponto, RUMO_DA_DIRECAO } from "@arrebol/shared";
+import { luta } from "../jogo/luta.ts";
 import { acaoDa, type AcaoDeTecla, LUTA_DA_ACAO, teclas } from "../jogo/teclas.ts";
 
 const PERTO = 3;
@@ -28,6 +29,9 @@ export interface Arena {
   /** Morador debaixo de um ponto do mundo. */
   moradorEm: (ponto: Ponto) => Ponto | null;
 }
+
+/** Com as fileiras trocadas, as teclas de uma valem pela outra. */
+const naPagina = (qual: number) => (luta.ler().pagina === 0 || qual === 0 || qual >= TAMANHO_DA_BARRA ? qual : qual <= POR_PAGINA ? qual + POR_PAGINA : qual - POR_PAGINA);
 
 /** Junta teclado, clique e toque: para que lado o personagem quer ir e que golpe quer dar. */
 export class Controles {
@@ -72,7 +76,8 @@ export class Controles {
       this.apertadas.add(evento.code);
       if (evento.repeat) return;
       const qual = LUTA_DA_ACAO[acao];
-      if (qual !== undefined) this.pedir(qual);
+      if (qual !== undefined) this.pedir(naPagina(qual));
+      if (acao === "pagina" && luta.ler().abertos > POR_PAGINA + 1) luta.mudar({ pagina: luta.ler().pagina === 0 ? 1 : 0 });
       if (acao === "alvo") this.marcarProximo();
     };
     const aoSoltar = (evento: KeyboardEvent) => this.apertadas.delete(evento.code);

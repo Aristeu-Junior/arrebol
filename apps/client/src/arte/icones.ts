@@ -1,33 +1,35 @@
 import type { Aparencia, NomeDeHabilidade, NomeDeItem } from "@arrebol/shared";
 import { desenharArma as arma, type NomeDeArma } from "./armas.ts";
+import { ICONES_NOVOS } from "./iconesNovos.ts";
 import { arco, disco, estrela, type Forma, Gravura, juntas, menos, poligono, type Ponto, posta, traco } from "./gravura.ts";
 
-export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "pulo" | "talento";
+export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "pulo" | "talento" | "combo" | "vazio";
 export const LADO_DO_ICONE = 40;
+export const LADO_DA_COISA = 20;
 
-const [ACO, OURO, OSSO, BREU] = ["#aeb7cf", "#e0a83e", "#e8dfc6", "#150d24"];
+export const [ACO, OURO, OSSO, BREU] = ["#aeb7cf", "#e0a83e", "#e8dfc6", "#150d24"];
 
 /** Flecha que aponta para cima, em volta de (0, 0). */
-function flecha(g: Gravura, x: number, y: number, graus: number, { haste = "#a06a3a", ponta = ACO, pena = "#d8d2c4", vezes = 1 } = {}) {
+export function flecha(g: Gravura, x: number, y: number, graus: number, { haste = "#a06a3a", ponta = ACO, pena = "#d8d2c4", vezes = 1 } = {}) {
   const p = (f: Forma) => posta(f, x, y, graus, vezes);
   g.forma(p(traco([[0, 14], [0, -9]], 0.95)), haste, { relevo: 1 });
   for (const s of [-1, 1]) g.forma(p(poligono([0.6 * s, 8], [4 * s, 12], [4 * s, 17], [0.6 * s, 14])), pena, { relevo: 1.2, tom: s });
   g.forma(p(poligono([0, -16], [4, -7], [0, -9], [-4, -7])), ponta, { relevo: 2, lustro: true });
 }
 
-function chama(g: Gravura, x: number, y: number, alto: number, graus = 0, cor = "#f0642a") {
+export function chama(g: Gravura, x: number, y: number, alto: number, graus = 0, cor = "#f0642a") {
   const v = alto / 20;
   const lingua = (k: number) => posta(poligono([-6 * k, 4 * k], [-7 * k, -2 * k], [-3 * k, -7 * k], [-2 * k, -15 * k], [3 * k, -8 * k], [4 * k, -11 * k], [7 * k, -2 * k], [5 * k, 4 * k], [0, 7 * k]), x, y, graus, v);
   g.forma(lingua(1), cor, { aceso: true, relevo: 4 }).forma(lingua(0.62), "#ffb53a", { aceso: true, contorno: null, relevo: 3 }).forma(lingua(0.32), "#fff2b0", { aceso: true, contorno: null });
 }
 
-const gota = (x: number, y: number, v = 1, graus = 0) => posta(juntas(disco(0, 2, 4.4), poligono([0, -7], [4, 0.4], [-4, 0.4])), x, y, graus, v);
-const cristal = (x: number, y: number, graus: number, v = 1) => posta(poligono([0, -13], [4, -4], [3, 9], [0, 12], [-3, 9], [-4, -4]), x, y, graus, v);
-const raio = (x: number, y: number, v = 1, graus = 0) => posta(poligono([3, -16], [-8, 2], [-1.5, 2], [-5, 16], [8, -4], [1.5, -4], [7, -16]), x, y, graus, v);
-const nuvem = (x: number, y: number, v = 1) => posta(juntas(disco(-8, 2, 6), disco(0, -2, 8), disco(8, 2, 6.5), traco([[-9, 5], [9, 5]], 3.4)), x, y, 0, v);
-const escudo = (x: number, y: number, v = 1) => posta(poligono([-11, -12], [0, -14], [11, -12], [11, 0], [7, 9], [0, 15], [-7, 9], [-11, 0]), x, y, 0, v);
+export const gota = (x: number, y: number, v = 1, graus = 0) => posta(juntas(disco(0, 2, 4.4), poligono([0, -7], [4, 0.4], [-4, 0.4])), x, y, graus, v);
+export const cristal = (x: number, y: number, graus: number, v = 1) => posta(poligono([0, -13], [4, -4], [3, 9], [0, 12], [-3, 9], [-4, -4]), x, y, graus, v);
+export const raio = (x: number, y: number, v = 1, graus = 0) => posta(poligono([3, -16], [-8, 2], [-1.5, 2], [-5, 16], [8, -4], [1.5, -4], [7, -16]), x, y, graus, v);
+export const nuvem = (x: number, y: number, v = 1) => posta(juntas(disco(-8, 2, 6), disco(0, -2, 8), disco(8, 2, 6.5), traco([[-9, 5], [9, 5]], 3.4)), x, y, 0, v);
+export const escudo = (x: number, y: number, v = 1) => posta(poligono([-11, -12], [0, -14], [11, -12], [11, 0], [7, 9], [0, 15], [-7, 9], [-11, 0]), x, y, 0, v);
 
-function caveira(g: Gravura, x: number, y: number, v: number, cor: string, olhos = BREU) {
+export function caveira(g: Gravura, x: number, y: number, v: number, cor: string, olhos = BREU) {
   const p = (f: Forma) => posta(f, x, y, 0, v);
   g.forma(p(juntas(disco(0, -3, 10, 9.5), poligono([-6, 2], [6, 2], [5, 11], [-5, 11]))), cor, { relevo: 4 });
   for (const s of [-1, 1]) g.forma(p(disco(4.2 * s, -2, 3, 3.4)), olhos, { contorno: null, aceso: olhos !== BREU });
@@ -36,7 +38,7 @@ function caveira(g: Gravura, x: number, y: number, v: number, cor: string, olhos
 }
 
 /** Uma nota musical com a haste para cima. */
-function nota(g: Gravura, x: number, y: number, v: number, cor: string, dupla = false) {
+export function nota(g: Gravura, x: number, y: number, v: number, cor: string, dupla = false) {
   const p = (f: Forma) => posta(f, x, y, 0, v);
   if (dupla) {
     g.forma(p(poligono([-6, -11], [8, -14], [8, -9], [-6, -6])), cor);
@@ -50,7 +52,7 @@ function nota(g: Gravura, x: number, y: number, v: number, cor: string, dupla = 
 }
 
 /** Figura encapuzada, de meio corpo. */
-function vulto(g: Gravura, x: number, y: number, v: number, cor: string, olhos: string | null = "#ffe45e") {
+export function vulto(g: Gravura, x: number, y: number, v: number, cor: string, olhos: string | null = "#ffe45e") {
   const p = (f: Forma) => posta(f, x, y, 0, v);
   g.forma(p(poligono([0, -14], [7, -8], [8, 0], [13, 14], [-13, 14], [-8, 0], [-7, -8])), cor, { relevo: 4 });
   g.forma(p(disco(0, -4, 4.6, 5.4)), BREU, { contorno: null });
@@ -451,10 +453,22 @@ const DESENHOS: Readonly<Record<NomeDeIcone, (g: Gravura) => void>> = {
     for (const x of [12.4, 20]) g.forma(disco(x, 23, 1.7), "#ffcf4a", { aceso: true, contorno: null });
     g.forma(arco(16.4, 25.4, 4.6, 20, 160, 0.8), "#ffcf4a", { aceso: true, contorno: null });
   },
+  ...ICONES_NOVOS,
   // Talento que não mexe em habilidade nenhuma: só deixa a pessoa mais forte.
   talento(g) {
     g.fundo("#5a4a8a", "#1a1034", "raios");
     g.forma(estrela(20, 20, 16, 6.4, 4), "#ffd24a", { aceso: true, relevo: 5 }).forma(estrela(20, 20, 8.4, 4, 4, -45), "#fff6c8", { aceso: true, contorno: null });
+  },
+  // Duas correntes que se encontram num clarão: uma coisa logo depois da outra.
+  combo(g) {
+    g.fundo("#ffb04a", "#5a1430", "raios");
+    for (const s of [-1, 1]) g.forma(arco(20, 20, 13, s < 0 ? 200 : 20, s < 0 ? 340 : 160, 1, 3.4), s < 0 ? "#ff5a6e" : "#7fd4ff", { aceso: true });
+    for (const [x, y, a] of [[33, 15, 160], [7, 25, -20]] as const) g.forma(posta(poligono([-5, 3], [0, -6], [5, 3]), x, y, a), a > 0 ? "#ff5a6e" : "#7fd4ff", { aceso: true });
+    g.forma(estrela(20, 20, 8.4, 3.4, 6), "#fff6c8", { aceso: true });
+  },
+  vazio(g) {
+    g.fundo("#3a2f5c", "#1a1234");
+    g.forma(menos(disco(20, 20, 10), disco(20, 20, 8)), "#5a4c84", { relevo: 1 });
   },
   pulo(g) {
     g.fundo("#8fe078", "#1c4038", "chao");
@@ -493,8 +507,34 @@ export function gravarArma(nome: Aparencia["arma"]): Gravura {
   return g.moldura();
 }
 
+/** Os reforços do floco: um sinal só, claro, do tamanho de uma moeda. */
+const REFORCOS: Readonly<Record<string, (g: Gravura) => void>> = {
+  "Fôlego largo": (g) => g.forma(juntas(disco(6.6, 7.6, 4), disco(13.4, 7.6, 4), poligono([3, 9.4], [17, 9.4], [10, 17.4])), "#e8405a", { lustro: true }),
+  "Couro curtido": (g) => g.forma(posta(poligono([-11, -12], [0, -14], [11, -12], [11, 0], [7, 9], [0, 15], [-7, 9], [-11, 0]), 10, 10, 0, 0.58), "#a8703e", { relevo: 2 }),
+  "Braço firme": (g) => arma(g, "machado", 9, 12, 30, 0.6),
+  "Olho treinado": (g) => g.forma(poligono([1, 10], [6, 5], [14, 5], [19, 10], [14, 15], [6, 15]), "#f4ecd8").forma(disco(10, 10, 3.8), "#e8841c").forma(disco(10, 10, 1.6), BREU, { contorno: null }),
+  "Corte fundo": (g) => arma(g, "adaga", 10, 10, 35, 0.78),
+  "Mão ligeira": (g) => { for (const x of [4, 9, 14]) g.forma(poligono([x - 2, 4], [x + 1, 4], [x + 5, 10], [x + 1, 16], [x - 2, 16], [x + 1.6, 10]), "#ffe07a", { aceso: true, relevo: 1.4 }); },
+  "Pé leve": (g) => g.forma(poligono([6, 3], [12, 3], [12, 10], [18, 13], [18, 17], [5, 17]), "#9a6238", { relevo: 2 }).forma(poligono([6, 5], [0, 2], [1, 8], [6, 9]), "#f0fff8"),
+  "Mão que cura": (g) => g.forma(poligono([7.6, 3], [12.4, 3], [12.4, 7.6], [17, 7.6], [17, 12.4], [12.4, 12.4], [12.4, 17], [7.6, 17], [7.6, 12.4], [3, 12.4], [3, 7.6], [7.6, 7.6]), "#7fe38a", { aceso: true }),
+  "Marca funda": (g) => g.forma(menos(disco(10, 10, 8), disco(10, 10, 5.6)), "#c79aff", { aceso: true, relevo: 1.4 }).forma(disco(10, 10, 2.6), "#f4ecff", { aceso: true }),
+  "Dor lenta": (g) => g.forma(posta(juntas(disco(0, 2, 4.4), poligono([0, -7], [4, 0.4], [-4, 0.4])), 10, 10, 0, 1.24), "#7fd03a", { lustro: true }),
+  "Cabeça fria": (g) => g.forma(poligono([4, 2], [16, 2], [11, 10], [16, 18], [4, 18], [9, 10]), "#8fdcff", { lustro: true }).forma(poligono([7, 5], [13, 5], [10, 9]), "#ffe07a", { contorno: null, aceso: true }),
+  "Gota a gota": (g) => g.forma(posta(juntas(disco(0, 2, 4.4), poligono([0, -7], [4, 0.4], [-4, 0.4])), 8, 8, 0, 0.9), "#d8203c", { lustro: true }).forma(posta(juntas(disco(0, 2, 4.4), poligono([0, -7], [4, 0.4], [-4, 0.4])), 14.4, 14, 0, 0.6), "#ff5a6e", { lustro: true }),
+  Farpa: (g) => { for (const [x, y, a] of [[10, 5, 0], [15, 12, 120], [5, 12, 240]] as const) g.forma(posta(poligono([-2.4, 4], [2.4, 4], [0, -5]), x, y, a), "#e8dfc6", { relevo: 2 }); g.forma(disco(10, 10, 3), "#8a3b2a"); },
+};
+const reforcosProntos = new Map<string, Gravura>();
+export function gravarReforco(nome: string): Gravura {
+  let pronto = reforcosProntos.get(nome);
+  if (!pronto) {
+    pronto = new Gravura(LADO_DA_COISA);
+    REFORCOS[nome]?.(pronto);
+    reforcosProntos.set(nome, pronto);
+  }
+  return pronto;
+}
+
 export type NomeDeCoisa = NomeDeItem | "moeda" | "amolar";
-export const LADO_DA_COISA = 20;
 
 /** Coisas de carregar: pequenas, sem fundo, com volume. */
 const COISAS: Readonly<Record<NomeDeCoisa, (g: Gravura) => void>> = {
