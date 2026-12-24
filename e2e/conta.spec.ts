@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { aparelhoNovo, bloco, chegar, comPersonagem, foto, letras, noMenu, SENHA } from "./ajuda.ts";
+import { aparelhoNovo, bloco, caminharAte, chegar, comPersonagem, foto, letras, noMenu, SENHA } from "./ajuda.ts";
 
 async function abrirConta(page: Page) {
   await page.goto("/");
@@ -38,6 +38,8 @@ test("cria conta e personagem, joga, e em outro aparelho está tudo no lugar", a
   await page.getByRole("dialog").getByRole("button", { name: `Jogar com ${nome}` }).click();
 
   await expect(page.getByTestId("bloco")).toBeVisible();
+  // Todos nascem espalhados pela praça: esta linha é a rua, sem carroça nem barraca no caminho.
+  await caminharAte(page, 31, 33.3);
   const [x0] = await bloco(page);
   await page.keyboard.down("KeyA");
   await expect(async () => expect((await bloco(page))[0]).toBeLessThan(x0 - 4)).toPass({ timeout: 8000 });

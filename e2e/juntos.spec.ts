@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { chegar as chegarNoVale, comPersonagem } from "./ajuda.ts";
+import { caminharAte, chegar as chegarNoVale, comPersonagem } from "./ajuda.ts";
 import { abrirTunel } from "../apps/server/robos/atraso.ts";
 
 const foto = (page: Page, nome: string) => page.screenshot({ path: `test-results/${nome}-${test.info().project.name}.png` });
@@ -98,6 +98,7 @@ test("50 robôs e duas pessoas no mesmo vale, com 150 ms de atraso", async ({ br
   await expect(ana.page.getByTestId("pessoas")).toContainText("52 pessoas");
 
   // Quadros de Ana enquanto ela anda no meio de todo mundo.
+  await caminharAte(ana.page, 31, 33.3);
   const [x0] = await bloco(ana.page);
   await ana.page.keyboard.down("KeyA");
   const quadros = await ana.page.evaluate(
