@@ -228,6 +228,10 @@ export class ConexaoDoVale {
     if (this.situacao === "dentro") this.sala?.send(Mensagem.Tratar, pedido);
   }
 
+  viajar(para: string) {
+    if (this.situacao === "dentro") this.sala?.send(Mensagem.Viajar, para);
+  }
+
   equipar(troca: Troca) {
     this.sala?.send(Mensagem.Equipar, troca);
   }

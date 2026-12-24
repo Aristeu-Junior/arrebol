@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aoChegar, entradaDe, NIVEL_MAXIMO, REGIOES, alcance, pontoAlcancavel, CELULA,
   acharCaminho, covisDoPousoAlto, fichaDe, type FichaDoItem, aoDerrotar, aoPisar, BLOCO, bolsaNova, type Bolsa, cabe, codificarBolsa, criarPousoAlto, destinoDe, disponiveis, entregaveis, ITENS, lerBolsa, limparAparencia, lerPedido, limparBolsa,
   MORADORES, NOMES_DE_MORADOR, NOMES_DE_OBJETIVO, OBJETIVOS, objetivo, ALCANCE_DA_PROSA, progresso, TIPOS_DE_BICHO, tratar, usarItem, TAMANHO_DA_PILHA,
 } from "../index.ts";
@@ -46,7 +47,7 @@ describe("objetivos", () => {
   it("formam um caminho sem volta: todo objetivo chega a ficar disponível", () => {
     let bolsa = bolsaNova();
     for (let volta = 0; volta < 30 && bolsa.feitos.length < NOMES_DE_OBJETIVO.length; volta++) {
-      for (const quem of NOMES_DE_MORADOR) for (const o of disponiveis(bolsa, 10, quem)) bolsa = deu(pedir(bolsa, { com: quem, acao: "aceitar", objetivo: o })).bolsa;
+      for (const quem of NOMES_DE_MORADOR) for (const o of disponiveis(bolsa, NIVEL_MAXIMO, quem)) bolsa = deu(pedir(bolsa, { com: quem, acao: "aceitar", objetivo: o }, NIVEL_MAXIMO)).bolsa;
       for (const o of Object.keys(bolsa.ativos) as (typeof NOMES_DE_OBJETIVO)[number][]) {
         const { meta, para } = objetivo(o);
         if (meta.tipo === "derrotar") for (let i = 0; i < meta.quantos; i++) bolsa = aoDerrotar(bolsa, meta.bicho, 3, { nivel: 3, raca: "humano", classe: "mago" }, () => 0.99).bolsa;
@@ -87,7 +88,7 @@ describe("objetivos", () => {
       for (const bolsa of [com({ ativos: { [nome]: 0 } }), com({ ativos: { [nome]: 99 }, itens: { presa: 99, osso: 99 } })]) {
         const { onde, nome: lugar } = destinoDe(bolsa, nome);
         expect(onde.x).toBeGreaterThan(0);
-        expect(onde.x).toBeLessThan(80 * BLOCO);
+        expect(onde.x).toBeLessThan(criarPousoAlto().largura * BLOCO);
         expect(lugar.length).toBeGreaterThan(2);
       }
     }
@@ -159,7 +160,7 @@ describe("o que vem de fora", () => {
     expect(lerBolsa(codificarBolsa(cheia))).toEqual(cheia);
     for (const lixo of [null, 7, "", "{", []]) expect(lerBolsa(lixo)).toEqual(bolsaNova());
     expect(limparBolsa({ ouro: -5, itens: { pao: 1e9, bazuca: 2, osso: 0.5 }, feitos: ["javalis", "javalis", "x"], ativos: { javalis: 1, nada: 3 } })).toEqual({
-      ouro: 0, itens: { pao: TAMANHO_DA_PILHA }, feitos: ["javalis"], pecas: [], vestido: {}, ativos: {},
+      ouro: 0, itens: { pao: TAMANHO_DA_PILHA }, feitos: ["javalis"], pecas: [], vestido: {}, marcos: [], ativos: {},
     });
   });
 
@@ -171,4 +172,22 @@ describe("o que vem de fora", () => {
 it("ninguém começa com um objetivo que não existe", () => {
   expect(Object.keys(bolsaNova().ativos)).toEqual(["boas-vindas"]);
   expect(cabe(criarPousoAlto(), destinoDe(bolsaNova(), "boas-vindas").onde.x, destinoDe(bolsaNova(), "boas-vindas").onde.y + 20)).toBe(true);
+});
+
+describe("viagem", () => {
+  it("pisar numa região a torna conhecida uma vez só, e isso se guarda", () => {
+    for (const { id } of REGIOES) {
+      const entrada = entradaDe(id);
+      if (!entrada) throw new Error(id);
+      const mapa = criarPousoAlto();
+      const p = pontoAlcancavel(mapa, entrada.x, entrada.y);
+      expect(alcance(mapa)[Math.floor(p.y / CELULA) * mapa.largura * 2 + Math.floor(p.x / CELULA)], id).toBe(1);
+      const vista = aoChegar(bolsaNova(), { x: entrada.x, y: entrada.y + 64 });
+      expect(vista?.marcos, id).toEqual([id]);
+      expect(lerBolsa(codificarBolsa(vista ?? bolsaNova())).marcos).toEqual([id]);
+      expect(aoChegar(vista ?? bolsaNova(), { x: entrada.x, y: entrada.y + 64 })).toBeNull();
+    }
+    expect(aoChegar(bolsaNova(), criarPousoAlto().nascer)).toBeNull();
+    expect(limparBolsa({ ...bolsaNova(), marcos: ["lua", 3, "costa", "costa"] }).marcos).toEqual(["costa"]);
+  });
 });

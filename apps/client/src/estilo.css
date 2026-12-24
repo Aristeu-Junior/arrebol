@@ -1558,7 +1558,7 @@ button {
 .painel.mapa {
   right: auto;
   left: 50%;
-  width: min(820px, calc(100% - 32px), calc((100vh - 330px) * 1.2));
+  width: min(1120px, calc(100% - 32px), calc((100vh - 200px) * 1.2 + 330px));
   min-width: 320px;
   transform: translateX(-50%);
 }
@@ -1574,13 +1574,38 @@ button {
   image-rendering: pixelated;
 }
 
+.painel.mapa header .fechar:not(:last-child) {
+  margin-left: auto;
+}
+
+.mapa-ao-lado {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.sobre-o-lugar .simples {
+  margin: 4px 0 12px;
+}
+
+@media (width >= 900px) {
+  .painel.mapa .painel-corpo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 18px;
+  }
+  .painel.mapa .sobre-o-lugar ul {
+    flex-direction: column;
+  }
+}
+
 .mapa-janela {
   overflow: auto;
   scrollbar-width: thin;
 }
 
 .mapa-janela[data-perto="true"] {
-  max-height: min(56vh, 560px);
+  height: min(66vh, 640px);
 }
 
 .mapa-janela[data-perto="true"] .mapa-tela {
@@ -1694,6 +1719,14 @@ button {
 .letreiro-da-regiao small {
   color: var(--bom);
   font-size: 18px;
+}
+
+.letreiro-da-regiao em {
+  display: block;
+  margin-top: 4px;
+  color: var(--brilho);
+  font-size: 18px;
+  font-style: normal;
 }
 
 .letreiro-da-regiao[data-perigo="algum"] small {
@@ -2235,6 +2268,11 @@ button {
   .painel.mapa:not(.porta) {
     transform: none;
   }
+  .letreiro-da-regiao {
+    z-index: 6;
+    top: 150px;
+    background: rgb(23 17 43 / 92%);
+  }
   .mapa-tela span {
     max-width: 92px;
     font-size: 15px;
@@ -2247,7 +2285,7 @@ button {
     font-size: 13px;
   }
   .mapa-janela[data-perto="true"] {
-    max-height: 40vh;
+    height: 40vh;
   }
   .mapa-janela[data-perto="true"] .mapa-tela {
     width: 340%;

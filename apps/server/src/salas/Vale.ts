@@ -192,6 +192,13 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
       if (recusa === null) void this.guardar(pessoa);
       else cliente.send(Mensagem.Recado, recusa);
     },
+    [Mensagem.Viajar]: (cliente: Client, bruto: unknown) => {
+      const pessoa = this.gente.get(cliente.sessionId);
+      if (!pessoa?.trocas.gastar(performance.now())) return;
+      const recusa = this.convivio.viajar(pessoa.id, bruto);
+      if (recusa === null) void this.guardar(pessoa);
+      else cliente.send(Mensagem.Recado, recusa);
+    },
     [Mensagem.Equipar]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
       if (!pessoa?.trocas.gastar(performance.now())) return;

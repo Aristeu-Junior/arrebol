@@ -1,5 +1,5 @@
 import {
-  acertarVestido, ALCANCE_DA_PROSA, aoDerrotar, aoPisar, type Bolsa, codificarBolsa, lerPedido, lerTroca, limparPeca, PECAS_NA_MOCHILA, type Mapa, morador, mostrar, trocarPeca, tratar, usarItem,
+  acertarVestido, ALCANCE_DA_PROSA, aoChegar, entradaDe, pontoAlcancavel, aoDerrotar, aoPisar, type Bolsa, codificarBolsa, lerPedido, lerTroca, limparPeca, PECAS_NA_MOCHILA, type Mapa, morador, mostrar, trocarPeca, tratar, usarItem,
 } from "@arrebol/shared";
 import type { Luta } from "./Luta.ts";
 
@@ -81,6 +81,8 @@ export class Convivio {
       const heroi = this.luta.herois.get(id);
       const vista = heroi?.corpo.corpo.vivo && aoPisar(conta.bolsa, heroi.corpo.posicao);
       if (vista) this.trocar(conta, vista);
+      const chegou = heroi?.corpo.corpo.vivo && aoChegar(conta.bolsa, heroi.corpo.posicao);
+      if (chegou) this.trocar(conta, chegou);
     }
   }
 
@@ -111,6 +113,19 @@ export class Convivio {
     if ("recusa" in trocada) return trocada.recusa;
     this.trocar(conta, trocada.bolsa);
     if (troca.acao !== "largar") this.luta.equipar(heroi, trocada.bolsa.vestido);
+    return null;
+  }
+
+  /** Vai a uma região em que já pisou, ou de volta à vila. Ninguém foge de uma luta assim. */
+  viajar(id: string, bruto: unknown): string | null {
+    const [conta, heroi] = [this.contas.get(id), this.luta.herois.get(id)];
+    if (!conta || !heroi || typeof bruto !== "string") return "Não entendi o pedido.";
+    if (!heroi.corpo.corpo.vivo) return "Levante primeiro.";
+    if (this.luta.lutando(heroi)) return "Termine a luta antes de viajar.";
+    const onde = bruto === "vila" ? this.mapa.nascer : conta.bolsa.marcos.includes(bruto) ? entradaDe(bruto) : null;
+    if (!onde) return "Você ainda não conhece esse lugar. A primeira vez é a pé.";
+    heroi.corpo.parar();
+    heroi.corpo.posicao = pontoAlcancavel(this.mapa, onde.x, onde.y);
     return null;
   }
 

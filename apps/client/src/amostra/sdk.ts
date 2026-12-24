@@ -116,8 +116,8 @@ class ValeLocal extends SalaBase {
       this.luta.aprender(EU, bruto);
     } else if (tipo === Mensagem.Barra) {
       if (!this.luta.montarBarra(EU, bruto)) this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
-    } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar || tipo === Mensagem.Equipar) {
-      const recusa = tipo === Mensagem.Tratar ? this.convivio.tratar(EU, bruto) : tipo === Mensagem.Usar ? this.convivio.usar(EU, bruto) : this.convivio.equipar(EU, bruto);
+    } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar || tipo === Mensagem.Equipar || tipo === Mensagem.Viajar) {
+      const recusa = tipo === Mensagem.Tratar ? this.convivio.tratar(EU, bruto) : tipo === Mensagem.Usar ? this.convivio.usar(EU, bruto) : tipo === Mensagem.Viajar ? this.convivio.viajar(EU, bruto) : this.convivio.equipar(EU, bruto);
       if (recusa !== null) this.avisar(Mensagem.Recado, recusa);
     } else if (tipo === Mensagem.TrocarClasse) {
       if (ehClasse(bruto) && this.luta.trocarClasse(EU, bruto)) {

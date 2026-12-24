@@ -1,4 +1,4 @@
-import { bolsaNova, criarPousoAlto, covisDoPousoAlto, fichaNova, lerBolsa, MORADORES, OBJETIVOS, type Bolsa } from "@arrebol/shared";
+import { bolsaNova, entradaDe, criarPousoAlto, covisDoPousoAlto, fichaNova, lerBolsa, MORADORES, OBJETIVOS, type Bolsa } from "@arrebol/shared";
 import { describe, expect, it } from "vitest";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
 import { Convivio } from "../src/mundo/Convivio.ts";
@@ -47,6 +47,24 @@ describe("Convivio", () => {
     expect(minha().itens.presa).toBe(1);
     expect(luta.colher()).toContainEqual(expect.objectContaining({ t: "achou", em: "eu", item: "presa" }));
     expect(lerBolsa(convivio.textoDe("outra")).ouro).toBe(0);
+  });
+
+  it("viaja-se só para onde já se foi, e nunca no meio de uma luta", () => {
+    const { corpo, convivio, luta, heroi, passar, minha, mapa } = cena();
+    expect(convivio.viajar("eu", "costa")).toMatch(/a pé/);
+    expect(convivio.viajar("eu", { costa: 1 })).not.toBeNull();
+    const entrada = entradaDe("costa");
+    if (!entrada) throw new Error("sem costa");
+    corpo.posicao = { x: entrada.x, y: entrada.y + 32 };
+    for (let i = 0; i < 6; i++) passar(50);
+    expect(minha().marcos).toEqual(["costa"]);
+    expect(convivio.viajar("eu", "vila")).toBeNull();
+    expect(Math.hypot(corpo.posicao.x - mapa.nascer.x, corpo.posicao.y - mapa.nascer.y)).toBeLessThan(4);
+    heroi.feridoEm = luta.agora;
+    expect(convivio.viajar("eu", "costa")).toMatch(/luta/);
+    heroi.feridoEm = -Infinity;
+    expect(convivio.viajar("eu", "costa")).toBeNull();
+    expect(Math.hypot(corpo.posicao.x - entrada.x, corpo.posicao.y - entrada.y)).toBeLessThan(200);
   });
 
   it("chegar ao lugar pedido conta sozinho", () => {

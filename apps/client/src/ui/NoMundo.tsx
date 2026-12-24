@@ -60,6 +60,7 @@ export interface AcoesNoVale {
   trocarClasse: (classe: Classe) => void;
   tratar: (pedido: Pedido) => void;
   usar: (qual: NomeDeItem) => void;
+  viajar: (para: string) => void;
   equipar: (troca: Troca) => void;
 }
 
@@ -162,7 +163,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         </div>
       )}
       {lugar && lugar !== regiaoDo(bloco)?.nome && <Letreiro key={lugar} lugar={lugar} />}
-      {painel === "nenhum" && !prosa && <Chegada bloco={bloco} nivel={ficha.nivel} />}
+      {painel === "nenhum" && !prosa && <Chegada bloco={bloco} nivel={ficha.nivel} marcos={bolsa.marcos} />}
       <Rumo bolsa={bolsa} seguindo={alvo} bloco={bloco} comida={comida} tecla={teclaDe("comer", atuais)} aoAbrir={() => alternar("mochila")} aoComer={comer} />
       {perto && !prosa && painel === "nenhum" && !falando && <Chamado quem={perto} tecla={teclaDe("conversar", atuais)} aoFalar={falarComQuemEstaPerto} />}
       <Luta ficha={ficha} aoAgir={acoes.agir} />
@@ -201,7 +202,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       {prosa && painel === "nenhum" && (
         <Prosa com={prosa} bolsa={bolsa} ficha={ficha} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
       )}
-      {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoFechar={fechar} />}
+      {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoViajar={acoes.viajar} aoFechar={fechar} />}
       {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}
       {painel === "botoes" && <Habilidades ficha={ficha} aoVerArvore={() => jogo.mudar({ painel: "habilidades" })} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
       {painel === "ficha" && (

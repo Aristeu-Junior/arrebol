@@ -5,7 +5,9 @@ import { fichaDe, type TipoDeBicho } from "../combate/bichos.ts";
 import {
   codificarPeca, CUSTO_NA_LOJA, fazerPeca, limparPeca, type Lugar, LUGARES, moldeDe, moldesDe, NOMES_DE_LUGAR, type Peca, PECAS_NA_MOCHILA, podeUsar, precoDaPeca, sortearDespojo, type Vestido,
 } from "../equipamento/index.ts";
+import { BLOCO } from "../mundo/mapa.ts";
 import type { Ponto } from "../mundo/movimento.ts";
+import { REGIOES } from "../mundo/regioes.ts";
 import { DESPOJO, item, ITENS, type NomeDeItem, NOMES_DE_ITEM, PRECO_DE_AMOLAR, TAMANHO_DA_PILHA, type UsoDoItem } from "./itens.ts";
 import { morador, MORADORES, type NomeDeMorador } from "./moradores.ts";
 import { type NomeDeObjetivo, NOMES_DE_OBJETIVO, objetivo, OBJETIVOS } from "./objetivos.ts";
@@ -20,13 +22,15 @@ export interface Bolsa {
   /** Armas e roupas guardadas. */
   pecas: readonly Peca[];
   vestido: Vestido;
+  /** Regiões onde já se pisou: para elas se viaja pelo mapa. */
+  marcos: readonly string[];
 }
 
 const OURO_MAXIMO = 9_999_999;
 /** O dom do Goblin. */
 const FARO = { ouro: 1.25, coisas: 1.3 } as const;
 
-export const bolsaNova = (): Bolsa => ({ ouro: 0, itens: {}, feitos: [], ativos: { "boas-vindas": 0 }, pecas: [], vestido: {} });
+export const bolsaNova = (): Bolsa => ({ ouro: 0, itens: {}, feitos: [], ativos: { "boas-vindas": 0 }, pecas: [], vestido: {}, marcos: [] });
 
 const ehInteiro = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n);
 const tem = <T extends object>(tabela: T, chave: unknown): chave is Extract<keyof T, string> => typeof chave === "string" && Object.hasOwn(tabela, chave);
@@ -35,7 +39,7 @@ const objetoDe = (bruto: unknown) => (typeof bruto === "object" && bruto !== nul
 /** Serve para o que vem do banco e da rede: o que não existir some, o que passar do limite é cortado. */
 export function limparBolsa(bruto: unknown): Bolsa {
   if (typeof bruto !== "object" || bruto === null || Array.isArray(bruto) || Object.keys(bruto).length === 0) return bolsaNova();
-  const { ouro, itens, feitos, ativos, pecas, vestido } = bruto as Record<string, unknown>;
+  const { ouro, itens, feitos, ativos, pecas, vestido, marcos } = bruto as Record<string, unknown>;
   const lista = Array.isArray(feitos) ? feitos : [];
   const prontos = NOMES_DE_OBJETIVO.filter((o) => lista.includes(o));
   const [coisas, andando] = [objetoDe(itens), objetoDe(ativos)];
@@ -44,6 +48,7 @@ export function limparBolsa(bruto: unknown): Bolsa {
     itens: Object.fromEntries(NOMES_DE_ITEM.flatMap((nome) => (ehInteiro(coisas[nome]) && coisas[nome] > 0 ? [[nome, Math.min(TAMANHO_DA_PILHA, coisas[nome])]] : []))),
     feitos: prontos,
     ativos: Object.fromEntries(NOMES_DE_OBJETIVO.flatMap((o) => (!prontos.includes(o) && ehInteiro(andando[o]) && andando[o] >= 0 ? [[o, andando[o]]] : []))),
+    marcos: REGIOES.flatMap(({ id }) => (Array.isArray(marcos) && marcos.includes(id) ? [id] : [])),
     pecas: (Array.isArray(pecas) ? pecas : []).slice(0, PECAS_NA_MOCHILA).flatMap((p) => limparPeca(p) ?? []),
     vestido: Object.fromEntries((Array.isArray(vestido) ? vestido : []).flatMap((p) => {
       const peca = limparPeca(p);
@@ -192,6 +197,24 @@ export function aoPisar(bolsa: Bolsa, { x, y }: Ponto): Bolsa | null {
     return meta.tipo === "visitar" && !cumprido(bolsa, nome) && Math.hypot(meta.onde.x - x, meta.onde.y - y) <= meta.raio;
   });
   return visto ? { ...bolsa, ativos: { ...bolsa.ativos, [visto]: 1 } } : null;
+}
+
+// ---------------------------------------------------------------- viagem
+
+/** Quantos blocos para dentro da região é preciso andar para o marco acender. */
+const DENTRO = 2;
+/** Devolve a bolsa nova se a pessoa acabou de entrar numa região em que nunca tinha pisado. */
+export function aoChegar(bolsa: Bolsa, { x, y }: Ponto): Bolsa | null {
+  const [bx, by] = [x / BLOCO, y / BLOCO];
+  const nova = REGIOES.find((r) => bx > r.x + DENTRO && by > r.y + DENTRO && bx < r.x + r.largura - DENTRO && by < r.y + r.altura - DENTRO);
+  return nova && !bolsa.marcos.includes(nova.id) ? { ...bolsa, marcos: [...bolsa.marcos, nova.id] } : null;
+}
+/** De onde se entra na região: a ponta do primeiro caminho dela. */
+export function entradaDe(id: string): Ponto | null {
+  const r = REGIOES.find((regiao) => regiao.id === id);
+  if (!r) return null;
+  const [x, y] = r.trilhas[0]?.[0] ?? [r.largura / 2, 2];
+  return { x: (r.x + x + 0.5) * BLOCO, y: (r.y + y + 2.5) * BLOCO };
 }
 
 // ---------------------------------------------------------------- conversa e comércio

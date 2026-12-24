@@ -43,6 +43,7 @@ createRoot(interfaceDoJogo).render(
       montarBarra: (barra) => vale.montarBarra(barra),
       tratar: (pedido) => vale.tratar(pedido),
       usar: (qual) => vale.usar(qual),
+      viajar: (para) => vale.viajar(para),
       equipar: (troca) => vale.equipar(troca),
       trocarClasse: (classe) => vale.trocarClasse(classe),
     }}

@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BIOMAS, type Bioma, type Bolsa, destinoDe, disponiveis, entregaveis, morador, type NomeDeObjetivo, NOMES_DE_MORADOR, REGIOES, BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
+import { BIOMAS, type Bioma, type Bolsa, destinoDe, entradaDe, disponiveis, entregaveis, morador, type NomeDeObjetivo, NOMES_DE_MORADOR, REGIOES, BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
 
 /** Pixels de mapa por bloco. */
 const ESCALA = 5;
@@ -7,7 +7,7 @@ const mapa = criarPousoAlto();
 const covis = covisDoPousoAlto(mapa).filter((c) => c.tipo !== "boneco");
 /** Chefes que ninguém marcou no mapa: descobrir onde estão é parte da graça. */
 const SEGREDOS: readonly TipoDeBicho[] = ["vampiro", "holandes", "fafnir"];
-const COR = { bicho: "#ff5a5a", chefe: "#ffd45a" } as const;
+const COR = { bicho: "#ff5a5a", chefe: "#ff9a3c" } as const;
 
 /** O chão, a mata e as construções de cada bioma, vistos de longe. */
 const CORES: Readonly<Record<Bioma, readonly [grama: string, terra: string, agua: string, mata: string]>> = {
@@ -17,7 +17,7 @@ const CORES: Readonly<Record<Bioma, readonly [grama: string, terra: string, agua
 };
 
 /** Quem vive em cada região, dos mais fracos aos mais fortes. O vale vem primeiro. */
-interface Lugar { nome: string; niveis: readonly [number, number]; chegada: string; bichos: { tipo: TipoDeBicho; nome: string; de: number; ate: number; chefe: boolean }[] }
+interface Lugar { id: string; nome: string; niveis: readonly [number, number]; chegada: string; bichos: { tipo: TipoDeBicho; nome: string; de: number; ate: number; chefe: boolean }[] }
 const regioes = mapa.zonas.filter((z) => z.chegada);
 const NO_VALE = { nome: "Vale do Arrebol", chegada: "Onde tudo começa. A vila é segura: nenhum inimigo entra." };
 const donoDe = ({ x, y }: Ponto) => regioes.find((z) => x >= z.x && y >= z.y && x < z.x + z.largura && y < z.y + z.altura)?.nome ?? NO_VALE.nome;
@@ -29,18 +29,15 @@ const LUGARES_DO_MAPA: readonly Lugar[] = [NO_VALE, ...regioes].map(({ nome, che
     return [{ tipo, nome: fichaDe(tipo).nome, de: Math.min(...niveis), ate: Math.max(...niveis), chefe: Boolean(fichaDe(tipo).chefe) }];
   });
   bichos.sort((a, b) => a.de - b.de);
-  return { nome, chegada, bichos, niveis: [Math.min(...bichos.map((b) => b.de)), Math.max(...bichos.map((b) => b.ate))] };
+  return { id: REGIOES.find((r) => r.nome === nome)?.id ?? "vila", nome, chegada, bichos, niveis: [Math.min(...bichos.map((b) => b.de)), Math.max(...bichos.map((b) => b.ate))] };
 });
-/** Na beira da região, para se chegar vendo o lugar e não no meio dos inimigos. */
-const CHEGA_POR = (z: { nome: string; x: number; y: number }): Ponto => {
-  const [x, y] = REGIOES.find((r) => r.nome === z.nome)?.trilhas[0]?.[0] ?? [2, 2];
-  return { x: z.x + x * BLOCO, y: z.y + (y + 2) * BLOCO };
-};
+const NO_VALE_DO_MAPA = LUGARES_DO_MAPA[0];
 const faixa = (de: number, ate: number) => (de === ate ? `nível ${de}` : `níveis ${de} a ${ate}`);
 
-let pronto: HTMLCanvasElement | null = null;
-/** O desenho do vale é sempre o mesmo: feito uma vez, na primeira vez que alguém abre o mapa. */
-function desenharVale(): HTMLCanvasElement {
+const prontos: Partial<Record<"longe" | "perto", HTMLCanvasElement>> = {};
+/** O desenho do mundo é sempre o mesmo: feito uma vez de cada jeito. De longe, só o que ainda se lê: chão, construções e chefes. */
+function desenharMundo(perto: boolean): HTMLCanvasElement {
+  const pronto = prontos[perto ? "perto" : "longe"];
   if (pronto) return pronto;
   const tela = document.createElement("canvas");
   tela.width = mapa.largura * ESCALA;
@@ -64,7 +61,7 @@ function desenharVale(): HTMLCanvasElement {
   }
   for (const { tipo, x, y } of mapa.objetos) {
     const { rasteiro, copa, base } = tipoDe(tipo);
-    if (rasteiro || !base) continue;
+    if (rasteiro || !base || (!perto && base.largura < 90)) continue;
     const [px, py] = [Math.round((x / BLOCO) * ESCALA), Math.round((y / BLOCO) * ESCALA)];
     const l = Math.round((base.largura / BLOCO) * ESCALA);
     if (copa && l < 6) {
@@ -86,8 +83,8 @@ function desenharVale(): HTMLCanvasElement {
     }
   }
   for (const { tipo, x, y } of covis) {
-    if (SEGREDOS.includes(tipo)) continue;
     const { chefe } = fichaDe(tipo);
+    if (SEGREDOS.includes(tipo) || (!perto && !chefe)) continue;
     const [px, py, r] = [Math.round((x / BLOCO) * ESCALA), Math.round((y / BLOCO) * ESCALA), chefe ? 7 : 3];
     ctx.fillStyle = "#17112b";
     ctx.fillRect(px - r - 2, py - r - 2, r * 2 + 4, r * 2 + 4);
@@ -100,26 +97,28 @@ function desenharVale(): HTMLCanvasElement {
       for (const dx of [-5, -1, 3]) ctx.fillRect(px + dx, py - 4, 2, 5);
     }
   }
-  pronto = tela;
+  prontos[perto ? "perto" : "longe"] = tela;
   return tela;
 }
 
 const COR_DO_MORADOR = { calmo: "#9fe8c8", pede: "#ffd24a" } as const;
 
-export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
+export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoViajar, aoFechar }: {
   bolsa: Bolsa;
   nivel: number;
   seguindo: NomeDeObjetivo | null;
   bloco: Ponto;
   lugar: string | null;
+  aoViajar: (para: string) => void;
   aoFechar: () => void;
 }) {
   const tela = useRef<HTMLCanvasElement>(null);
+  const [perto, aproximar] = useState(false);
   useEffect(() => {
     const ctx = tela.current?.getContext("2d");
     if (!ctx) return;
     const [x, y] = [(bloco.x + 0.5) * ESCALA, (bloco.y + 0.5) * ESCALA];
-    ctx.drawImage(desenharVale(), 0, 0);
+    ctx.drawImage(desenharMundo(perto), 0, 0);
     const marcar = ({ x: mx, y: my }: Ponto, raio: number, cor: string) => {
       const [px, py] = [Math.round((mx / BLOCO) * ESCALA), Math.round((my / BLOCO) * ESCALA)];
       ctx.fillStyle = "#17112b";
@@ -145,10 +144,9 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
       ctx.fillStyle = cor;
       ctx.fillRect(Math.round(x - raio), Math.round(y - raio), Math.round(raio * 2), Math.round(raio * 2));
     }
-  }, [bloco, bolsa, nivel, seguindo]);
+  }, [bloco, bolsa, nivel, seguindo, perto]);
   const aqui = donoDe({ x: (bloco.x + 0.5) * BLOCO, y: (bloco.y + 0.5) * BLOCO });
   const [aberto, abrir] = useState(aqui);
-  const [perto, aproximar] = useState(false);
   const janela = useRef<HTMLDivElement>(null);
   // De perto, começa com a pessoa no meio.
   useLayoutEffect(() => {
@@ -159,13 +157,14 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
     // Andar com o mapa aberto não pode puxar a janela da mão de quem olha.
   }, [perto]);
   const [largura, altura] = [mapa.largura * BLOCO, mapa.altura * BLOCO];
+  const conhece = (l: Lugar) => l.id === "vila" || bolsa.marcos.includes(l.id);
   const lugarAberto = LUGARES_DO_MAPA.find((l) => l.nome === aberto) ?? LUGARES_DO_MAPA[0];
   const meio = (z: { x: number; y: number; largura: number; altura: number }) => ({ left: `${((z.x + z.largura / 2) / largura) * 100}%`, top: `${((z.y + z.altura / 2) / altura) * 100}%` });
   return (
     <aside className="painel mapa" aria-label="Mapa">
       <header>
         <h2>{mapa.nome}</h2>
-        <button type="button" aria-pressed={perto} onClick={() => aproximar(!perto)}>
+        <button type="button" className="fechar" onClick={() => aproximar(!perto)}>
           {perto ? "Ver tudo" : "Aproximar"}
         </button>
         <button type="button" className="fechar" onClick={aoFechar}>
@@ -176,11 +175,17 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
         <div className="mapa-janela" ref={janela} data-perto={perto}>
           <div className="mapa-tela" style={{ aspectRatio: `${mapa.largura} / ${mapa.altura}` }}>
             <canvas ref={tela} width={mapa.largura * ESCALA} height={mapa.altura * ESCALA} role="img" aria-label={`Você está em ${lugar ?? NO_VALE.nome}`} />
-            {mapa.zonas.filter((z) => !z.chegada && (perto || z.nome === "Vila de Pouso Alto")).map((z) => (
+            {mapa.zonas.filter((z) => !z.chegada && (perto || z.nome === lugar)).map((z) => (
               <span key={z.nome} data-aqui={z.nome === lugar} style={meio(z)}>
                 {z.nome}
               </span>
             ))}
+            {NO_VALE_DO_MAPA && (
+              <button type="button" className="regiao" data-aqui={aqui === NO_VALE.nome} aria-pressed={aberto === NO_VALE.nome} style={{ left: "13%", top: "24%" }} onClick={() => abrir(NO_VALE.nome)}>
+                {NO_VALE.nome}
+                <small>{NO_VALE_DO_MAPA.niveis.join(" a ")}</small>
+              </button>
+            )}
             {regioes.map((z) => (
               <button key={z.nome} type="button" className="regiao" data-aqui={z.nome === aqui} aria-pressed={z.nome === aberto} data-dificil={(z.niveis?.[0] ?? 1) - nivel >= 4} style={meio(z)} onClick={() => abrir(z.nome)}>
                 {z.nome}
@@ -189,6 +194,7 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
             ))}
           </div>
         </div>
+        <div className="mapa-ao-lado">
         <ul className="legenda">
           <li data-cor="eu">Você</li>
           <li style={{ "--cor": COR_DO_MORADOR.calmo } as CSSProperties}>Moradores</li>
@@ -202,19 +208,31 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
               {lugarAberto.nome} <small>{faixa(...lugarAberto.niveis)}</small>
             </h3>
             <p>{lugarAberto.chegada}</p>
-            {import.meta.env.MODE === "amostra" && (
+            {conhece(lugarAberto) && lugarAberto.nome !== aqui && (
               <button
                 type="button"
                 className="simples"
                 onClick={() => {
-                  const z = regioes.find((r) => r.nome === lugarAberto.nome);
-                  window.dispatchEvent(new CustomEvent("arrebol:ir", { detail: z ? CHEGA_POR(z) : mapa.nascer }));
+                  aoViajar(lugarAberto.id);
                   aoFechar();
                 }}
               >
-                Ir para lá (só na versão de teste)
+                Viajar para {lugarAberto.id === "vila" ? "a vila" : "lá"}
               </button>
             )}
+            {!conhece(lugarAberto) && import.meta.env.MODE === "amostra" && (
+              <button
+                type="button"
+                className="simples"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent("arrebol:ir", { detail: entradaDe(lugarAberto.id) ?? mapa.nascer }));
+                  aoFechar();
+                }}
+              >
+                Ir para lá sem andar (só na versão de teste)
+              </button>
+            )}
+            {!conhece(lugarAberto) && import.meta.env.MODE !== "amostra" && <p className="quieto">Vá uma vez a pé, e depois você viaja para cá pelo mapa.</p>}
             <ul>
               {lugarAberto.bichos.map((b) => (
                 <li key={b.tipo} data-chefe={b.chefe}>
@@ -224,6 +242,7 @@ export function Mapa({ bolsa, nivel, seguindo, bloco, lugar, aoFechar }: {
             </ul>
           </section>
         )}
+        </div>
       </div>
     </aside>
   );
