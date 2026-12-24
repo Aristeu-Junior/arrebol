@@ -24,6 +24,7 @@ rmSync(SAIDA, { recursive: true, force: true });
 mkdirSync(path.join(SAIDA, "gente"), { recursive: true });
 mkdirSync(path.join(SAIDA, "bichos"), { recursive: true });
 
+const emNumeros = (cor) => [1, 3, 5].map((i) => Number.parseInt(cor.slice(i, i + 2), 16));
 const nova = (largura, altura) => new PNG({ width: largura, height: altura });
 const copiar = (de, para, sx, sy, l, a, dx, dy) => PNG.bitblt(de, para, sx, sy, l, a, dx, dy);
 /** Copia um quadro por cima do que já está desenhado, respeitando o transparente. */
@@ -196,7 +197,7 @@ gravarJson("paletas.json", {
 // ---------------------------------------------------------------- inimigos
 
 const PALETAS = { cor: ["body", "light"], tecido: ["cloth", "white"], metal: ["metal", "steel"], cabelo: ["hair", "orange"] };
-const emNumeros = (cor) => [1, 3, 5].map((i) => Number.parseInt(cor.slice(i, i + 2), 16));
+
 
 function recolorir(png, material, base, para) {
   const cores = paleta(material);
@@ -583,9 +584,27 @@ for (const { nome, png } of recortes) copiar(png, folhaDoCenario, 0, 0, png.widt
 gravar("cenario.png", folhaDoCenario);
 gravarJson("cenario.json", quadros);
 
+/** Lava no lugar da água: crosta escura, veios acesos. O desenho se repete de bloco em bloco, sem emenda. */
+const LAVA = ["#4a1a1c", "#8a2418", "#c83a16", "#ec5e1c", "#ff8e2e", "#ffc84a"].map(emNumeros);
+function virarLava(png, onde) {
+  const volta = (n) => Math.sin((n / 32) * Math.PI * 2);
+  for (const i of onde) {
+    const [x, y] = [(i / 4) % png.width, Math.floor(i / 4 / png.width)];
+    // O segundo quadro da água anda um pouco: é o que faz a lava respirar.
+    const [tx, ty] = [(x % 32) + Math.floor(x / 64) * 5, y % 32];
+    const torto = volta(ty * 2 + 5) * 2.6 + volta(tx + 9) * 2;
+    const veio = Math.abs(volta(tx + torto) * 0.9 + volta(ty * 1 + torto * 1.3 + 7) * 0.8 + volta((tx + ty) * 2) * 0.34);
+    const claro = claridade(png.data.subarray(i, i + 3)) / 150;
+    const nivel = (veio < 0.16 ? 5 : veio < 0.34 ? 4 : veio < 0.7 ? 3 : veio < 1.15 ? 2 : 1) - (claro < 0.5 ? 1 : 0);
+    png.data.set(LAVA[Math.max(0, Math.floor(nivel + ((x + y) % 2) * 0.45))], i);
+  }
+}
+
 /** Tinge a grama, a terra e a água de um chão de verão. Cada uma se reconhece pelo matiz. */
-function tingir(png, { grama, terra, agua }) {
+function tingir(png, { grama, terra, agua, lava }) {
   const feitas = new Map();
+  const molhadas = new Set();
+  const daAgua = [];
   for (let i = 0; i < png.data.length; i += 4) {
     if (png.data[i + 3] === 0) continue;
     const chave = png.data.readUIntBE(i, 3);
@@ -596,6 +615,7 @@ function tingir(png, { grama, terra, agua }) {
       const d = maior - menor;
       const matiz = d === 0 ? 0 : (60 * (maior === r ? (g - b) / d : maior === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 360) % 360;
       const alvo = d < 0.03 ? null : matiz >= 70 && matiz < 172 ? grama : matiz >= 172 && matiz < 250 ? agua : terra;
+      if (alvo === agua) molhadas.add(chave);
       if (!alvo) nova = chave;
       else {
         const [m, s, v] = [alvo[0], Math.min(1, (d / maior) * alvo[1]), Math.min(1, maior * alvo[2])];
@@ -607,8 +627,10 @@ function tingir(png, { grama, terra, agua }) {
       }
       feitas.set(chave, nova);
     }
-    png.data.writeUIntBE(nova, i, 3);
+    if (lava && molhadas.has(chave)) daAgua.push(i);
+    else png.data.writeUIntBE(nova, i, 3);
   }
+  if (lava) virarLava(png, daAgua);
 }
 // Uma folha por bioma: separadas, cada uma cabe numa paleta e fica pequena.
 mkdirSync(path.join(SAIDA, "chao"), { recursive: true });

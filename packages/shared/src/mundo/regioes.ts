@@ -217,7 +217,7 @@ export const REGIOES: readonly Regiao[] = [
   {
     id: "deserto", nome: "Deserto do Escaravelho", bioma: "areia", x: 102, y: 106, largura: 48, altura: 46, niveis: [17, 21],
     chegada: "A areia apaga as pegadas antes de você terminar o passo.",
-    arvores: ["cacto", "palmeira", "cacto"], miudezas: ["pedrinha", "pedra-pequena", "capim", "ossada", "vaso-egipcio"], mata: 0.1,
+    arvores: ["cacto", "palmeira", "cacto"], miudezas: ["pedrinha", "pedra-pequena", "capim", "capim-baixo", "pedrinha", "vaso-egipcio", "rocha-baixa"], mata: 0.1,
     terra: [[24, 17, 7, 3]], agua: [[40, 34, 4.4, 3]], trilhas: [[[28, 0], [28, 17]], [[24, 17], [24, 45]]],
     coisas: [
       ["piramide", 24.5, 15.4], ["piramide", 8.4, 26], ["esfinge", 38, 22], ...em("obelisco", [19.6, 19], [29.6, 19], [19.6, 26], [29.6, 26], [19.6, 33], [29.6, 33]), ...em("sarcofago", [16, 18], [33, 17.6], [6, 28.4], [11, 28.4]), ...em("vaso-egipcio", [21.6, 16.8], [27.6, 16.8], [15, 20], [34, 19], [8.4, 28]), ...em("palmeira", [36, 32], [44, 33], [38.6, 38.4], [43, 37.4]), ...em("braseiro", [22, 18.6], [27, 18.6]), ["ossada", 14, 38], ["ossada", 34, 41], ["mosaico", 24.6, 29.4], ...em("coluna-quebrada", [12, 34], [17, 41]), ...em("disco-solar", [43, 14]),
@@ -271,7 +271,7 @@ export const REGIOES: readonly Regiao[] = [
   {
     id: "vulcao", nome: "Boca do Vulcão", bioma: "cinza", x: 150, y: 152, largura: 90, altura: 48, niveis: [26, 30],
     chegada: "O chão é quente. O dono da casa está em casa.",
-    arvores: ["arvore-pelada", "obsidiana", "arvore-retorcida", "obsidiana"], miudezas: ["obsidiana", "pedrinha", "pedra-pequena", "rocha-quente-baixa", "cranio-na-estaca", "ossada"], mata: 0.26,
+    arvores: ["arvore-pelada", "obsidiana", "arvore-retorcida", "obsidiana"], miudezas: ["obsidiana", "pedrinha", "pedra-pequena", "rocha-quente-baixa", "pedrinha", "pedra-pequena", "capim-baixo", "rocha-quente-baixa"], mata: 0.26,
     terra: [[56, 22, 12, 6], [22, 14, 5, 3]], agua: [[16, 30, 8, 4], [36, 38, 7, 4], [74, 14, 5, 5], [78, 36, 6, 4], [40, 12, 4, 2.6]], trilhas: [[[22, 0], [22, 14]], [[22, 14], [22, 22]], [[22, 22], [56, 22]], [[56, 22], [56, 42]]],
     coisas: [
       ["portao-negro", 40, 23.6], ["esqueleto-de-dragao", 64, 15.4], ["esqueleto-de-dragao", 28, 20], ...em("tesouro", [52, 17.4], [61, 18.4], [67, 25], [50, 27]), ...em("ovos-de-dragao", [47, 19], [66, 29.6], [58, 30.6]), ...em("fumarola", [12, 20], [26, 26], [44, 30], [70, 22], [33, 30], [60, 38], [82, 24], [10, 40]), ...em("obsidiana", [18, 18], [27, 12], [36, 18], [48, 34], [72, 30], [30, 42], [64, 42]), ...em("braseiro", [37, 24.4], [43.4, 24.4], [19.6, 12], [25, 12]), ...em("cranio-gigante", [32, 14], [80, 44]), ...em("ossada", [20, 38], [52, 40], [84, 30]), ["portao-negro", 57, 36], ...em("estandarte-rubro", [53, 37], [61, 37]),

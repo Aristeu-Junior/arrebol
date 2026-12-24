@@ -161,7 +161,7 @@ export const CHAO_DOS_BIOMAS = {
   brejo: { estacao: "summer", grama: [76, 0.62, 0.72], terra: [40, 0.8, 0.62], agua: [98, 0.7, 0.8] },
   bruma: { estacao: "summer", grama: [212, 0.3, 0.78], terra: [262, 0.34, 0.74], agua: [240, 0.7, 0.62] },
   selva: { estacao: "summer", grama: [146, 0.86, 0.8], terra: [14, 1, 0.82], agua: [176, 1, 1] },
-  cinza: { estacao: "summer", grama: [336, 0.22, 0.5], terra: [350, 0.36, 0.46], agua: [17, 1.5, 1.9] },
+  cinza: { estacao: "summer", grama: [336, 0.22, 0.5], terra: [350, 0.36, 0.46], agua: [17, 1.5, 1.9], lava: true },
   crepusculo: { estacao: "summer", grama: [168, 0.5, 0.66], terra: [288, 0.36, 0.8], agua: [262, 0.8, 0.7] },
   lunar: { estacao: "summer", grama: [252, 0.42, 1], terra: [236, 0.4, 0.86], agua: [276, 0.9, 1] },
 };

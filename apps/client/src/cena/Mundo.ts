@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, biomaEm, BIOMAS, BLOCO, CEU, codificarAparencia, ESPACOS, type Evento, habilidade, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, type Objeto, PASSO, type Ponto, SEGUNDOS_CAIDO, tipoDe, type TipoDeObjeto, zonaEm } from "@arrebol/shared";
-import { BLOCOS_POR_BIOMA, montarChao } from "../arte/chao.ts";
+import { BLOCOS_POR_BIOMA, type Chao, montarChao } from "../arte/chao.ts";
 import recortes from "../arte/gerado/cenario.json";
 import enderecoDoCenario from "../arte/gerado/cenario.png?url";
 import { carregarLetras } from "../arte/letras.ts";
@@ -106,9 +106,9 @@ export class Mundo extends Phaser.Scene {
   create() {
     if (!this.textures.exists("cenario") || BIOMAS.some((b) => !this.textures.exists(`chao-${b}`))) return;
     this.criarRecortes();
-    this.criarChao();
+    const chao = this.criarChao();
     this.paisagem = new Perto(this.mapa.objetos.map((o, ordem) => ({ ...o, ordem })));
-    this.ambiente = new Ambiente(this, this.mapa);
+    this.ambiente = new Ambiente(this, this.mapa, chao);
     this.clima = new Clima(this);
     this.marca = this.add.image(0, 0, this.desenharMarca()).setDepth(PROFUNDIDADE.marca).setVisible(false);
     this.bichos = new Bichos(this, this.vale);
@@ -393,7 +393,7 @@ export class Mundo extends Phaser.Scene {
     }
   }
 
-  private criarChao() {
+  private criarChao(): Chao {
     const chao = montarChao(this.mapa);
     const camada = (data: number[][], profundidade: number) => {
       // `insertNull`: onde não há bloco não se guarda nada, e o mapa é enorme.
@@ -407,6 +407,7 @@ export class Mundo extends Phaser.Scene {
     this.quadrosDaAgua = chao.agua.map((dados) => camada(dados, PROFUNDIDADE.agua));
     camada(chao.grama, PROFUNDIDADE.grama);
     camada(chao.penhasco, PROFUNDIDADE.penhasco);
+    return chao;
   }
 
   /** Põe na cena um pedaço do cenário. */

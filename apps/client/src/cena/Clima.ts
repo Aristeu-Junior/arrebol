@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import type { Bioma } from "@arrebol/shared";
-import { Pincel } from "../arte/pincel.ts";
+import { limiar, Pincel } from "../arte/pincel.ts";
 
 type Ares = Phaser.Types.GameObjects.Particles.ParticleEmitterConfig;
 interface Tempo {
@@ -13,7 +13,7 @@ const CAI: Ares = { speedX: { min: -34, max: -14 }, speedY: { min: 8, max: 24 },
 const SOBE: Ares = { speedX: { min: -10, max: 16 }, speedY: { min: -46, max: -16 }, lifespan: { min: 2600, max: 5200 }, alpha: { values: [0, 1, 0.8, 0] } };
 const FLUTUA: Ares = { speedX: { min: -12, max: 12 }, speedY: { min: -10, max: 8 }, lifespan: { min: 3500, max: 7000 }, alpha: { values: [0, 0.8, 0.3, 0.9, 0] } };
 const PASSA: Ares = { speedX: { min: -190, max: -110 }, speedY: { min: -4, max: 16 }, lifespan: { min: 2400, max: 4200 }, alpha: { values: [0, 0.6, 0.6, 0] } };
-const DERIVA: Ares = { speedX: { min: -20, max: -8 }, speedY: { min: -2, max: 2 }, lifespan: { min: 9000, max: 15000 }, alpha: { values: [0, 0.16, 0.16, 0] }, scale: { min: 2, max: 4 } };
+const DERIVA: Ares = { speedX: { min: -20, max: -8 }, speedY: { min: -2, max: 2 }, lifespan: { min: 9000, max: 15000 }, alpha: { values: [0, 0.16, 0.16, 0] }, scale: { min: 2, max: 3 } };
 
 /** O que o vento traz em cada lugar. */
 const TEMPO: Readonly<Record<Bioma, readonly (Tempo & { cada: number })[]>> = {
@@ -49,7 +49,13 @@ export class Clima {
     pintar("petala", 3, 2, (p) => { p.ret(0, 0, 3, 1, "#ffffff"); p.ret(1, 1, 1, 1, "#e8d0dc"); });
     pintar("faisca", 1, 1, (p) => p.ponto(0, 0, "#ffffff"));
     pintar("poeira", 4, 1, (p) => p.ret(0, 0, 4, 1, "#ffffff"));
-    pintar("nevoa", 90, 34, (p) => { for (const [x, y, r] of [[24, 20, 16], [46, 15, 15], [66, 20, 15]] as const) p.disco(x, y, r, "#ffffff", r * 0.7); });
+    pintar("nevoa", 96, 40, (p) => {
+      // Rala e pontilhada na beira: um disco cheio pareceria uma mancha na tela.
+      for (let y = 0; y < 40; y++) for (let x = 0; x < 96; x++) {
+        const forca = Math.max(...([[26, 22, 24, 13], [50, 17, 26, 15], [72, 23, 22, 12]] as const).map(([cx, cy, rx, ry]) => 1 - Math.hypot((x - cx) / rx, (y - cy) / ry)));
+        if (forca * 0.95 > limiar(x, y)) p.ponto(x, y, "#ffffff");
+      }
+    });
   }
 
   atualizar(bioma: Bioma) {

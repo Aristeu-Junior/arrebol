@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { type Bioma, biomaEm, BIOMAS, BLOCO, type Mapa, type Objeto, type Ponto, sorteio, Terreno, terrenoEm, tipoDe } from "@arrebol/shared";
-import { GRAMA_CHEIA, TERRA_CHEIA } from "../arte/chao.ts";
+import { type Chao, naFolha, VAZIO } from "../arte/chao.ts";
 import recortes from "../arte/gerado/cenario.json";
 import { limiar, Pincel } from "../arte/pincel.ts";
 import { PEDACO, Perto } from "./perto.ts";
@@ -42,7 +42,7 @@ export class Ambiente {
   private readonly pedacos = new Map<string, { chao: Phaser.GameObjects.Image; borboletas: Bicho[]; vagalumes: Bicho[]; ares: Phaser.GameObjects.GameObject[] }>();
   private readonly paisagem: Perto<Objeto>;
   private readonly tons: { outono: HTMLCanvasElement; outros: HTMLCanvasElement };
-  private readonly misturas = new Map<string, HTMLCanvasElement>();
+  private readonly mascaras: HTMLCanvasElement[] = [];
   private readonly passaros: Phaser.GameObjects.Image[] = [];
   private revoada = { comecou: -Infinity, proxima: 5000, y: 0, sentido: 1 };
   /** De que lado da tela o bando entrou. */
@@ -53,6 +53,7 @@ export class Ambiente {
   constructor(
     private readonly cena: Phaser.Scene,
     private readonly mapa: Mapa,
+    private readonly chao: Chao,
   ) {
     this.paisagem = new Perto(mapa.objetos, { lados: 40, cima: 40, baixo: 40 });
     this.tons = { outono: this.tomDoChao("rgba(104,56,24,0.26)", "rgba(255,232,130,0.22)"), outros: this.tomDoChao("rgba(24,20,56,0.15)", "rgba(255,250,214,0.13)") };
@@ -83,10 +84,9 @@ export class Ambiente {
     return p.canvas;
   }
 
-  /** O chão de um bioma que entra no do vizinho, pontilhado, cada vez mais ralo. */
-  private mistura(bioma: Bioma, lado: number, cheio: { x: number; y: number }): HTMLCanvasElement {
-    const chave = `${bioma}:${lado}:${cheio.x}`;
-    let feita = this.misturas.get(chave);
+  /** Por onde o chão do vizinho entra num bloco: pontilhado, cada vez mais ralo. */
+  private mascara(lado: number): HTMLCanvasElement {
+    let feita = this.mascaras[lado];
     if (feita) return feita;
     const p = new Pincel(BLOCO, BLOCO);
     const [dx, dy] = LADOS[lado] ?? [1, 0];
@@ -97,14 +97,28 @@ export class Ambiente {
         if (0.52 * (1 - longe / 26) > limiar(x >> 1, y >> 1)) p.ponto(x, y, "#fff");
       }
     }
-    const ctx = p.canvas.getContext("2d");
-    if (ctx) {
-      ctx.globalCompositeOperation = "source-in";
-      ctx.drawImage(this.cena.textures.get(`chao-${bioma}`).getSourceImage() as HTMLImageElement, cheio.x, cheio.y, BLOCO, BLOCO, 0, 0, BLOCO, BLOCO);
-    }
     feita = p.canvas;
-    this.misturas.set(chave, feita);
+    this.mascaras[lado] = feita;
     return feita;
+  }
+  private readonly rascunho = new Pincel(BLOCO, BLOCO).canvas;
+
+  /** O mesmo bloco, com o chão do outro bioma, só onde a máscara deixa. */
+  private mistura(bioma: Bioma, lado: number, bx: number, by: number): HTMLCanvasElement {
+    const ctx = this.rascunho.getContext("2d");
+    if (!ctx) return this.rascunho;
+    const folha = this.cena.textures.get(`chao-${bioma}`).getSourceImage() as HTMLImageElement;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, BLOCO, BLOCO);
+    for (const camada of [this.chao.base, this.chao.grama]) {
+      const numero = camada[by]?.[bx] ?? VAZIO;
+      if (numero === VAZIO) continue;
+      const { x, y } = naFolha(numero);
+      ctx.drawImage(folha, x, y, BLOCO, BLOCO, 0, 0, BLOCO, BLOCO);
+    }
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(this.mascara(lado), 0, 0);
+    return this.rascunho;
   }
 
   /**
@@ -130,7 +144,7 @@ export class Ambiente {
       const tons = { outono: ctx.createPattern(this.tons.outono, "repeat") ?? "transparent", outros: ctx.createPattern(this.tons.outros, "repeat") ?? "transparent" };
       const biomaDo = (x: number, y: number) => mapa.bioma[y * mapa.largura + x];
       const blocos = LADO / BLOCO;
-      const mistos: (readonly [x: number, y: number, bioma: Bioma, lado: number, cheio: { x: number; y: number }])[] = [];
+      const mistos: (readonly [x: number, y: number, bioma: Bioma, lado: number, bx: number, by: number])[] = [];
       for (let by = cy * blocos; by < Math.min(mapa.altura, (cy + 1) * blocos); by++) {
         for (let bx = cx * blocos; bx < Math.min(mapa.largura, (cx + 1) * blocos); bx++) {
           const [x, y] = [bx * BLOCO - ox, by * BLOCO - oy];
@@ -143,16 +157,15 @@ export class Ambiente {
           if (secos.length === 4) ctx.rect(x, y, BLOCO, BLOCO);
           else for (const { dx, dy } of secos) ctx.rect(x + dx * (BLOCO - BEIRA), y + dy * (BLOCO - BEIRA), BEIRA, BEIRA);
           ctx.fill();
-          const t = cantos[0]?.t;
-          if (t === Terreno.Agua || cantos.some((c) => c.t !== t) || by < (mapa.paredao ?? -9) + 5) continue;
+          if (secos.length < 4 || by < (mapa.paredao ?? -9) + 5) continue;
           LADOS.forEach(([dx, dy], lado) => {
             const outro = biomaDo(bx + dx, by + dy);
             const nome = outro === undefined || outro === meu || bx + dx < 0 || bx + dx >= mapa.largura ? undefined : BIOMAS[outro];
-            if (nome) mistos.push([x, y, nome, lado, t === Terreno.Terra ? TERRA_CHEIA : GRAMA_CHEIA]);
+            if (nome) mistos.push([x, y, nome, lado, bx, by]);
           });
         }
       }
-      for (const [x, y, nome, lado, cheio] of mistos) ctx.drawImage(this.mistura(nome, lado, cheio), x, y);
+      for (const [x, y, nome, lado, bx, by] of mistos) ctx.drawImage(this.mistura(nome, lado, bx, by), x, y);
     });
     return this.cena.add.image(ox, oy, textura).setOrigin(0).setDepth(PROFUNDIDADE.chao);
   }

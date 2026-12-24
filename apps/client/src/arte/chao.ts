@@ -7,9 +7,8 @@ const penhasco = (coluna: number, linha: number) => bloco(coluna, folha.linhaIni
 
 /** Quantos blocos há na folha de cada bioma: o primeiro número da folha seguinte. */
 export const BLOCOS_POR_BIOMA = folha.colunas * folha.linhas;
-/** O bloco de grama cheia e o de terra, em pixels da folha. Servem para misturar dois biomas na divisa. */
-export const GRAMA_CHEIA = { x: 32, y: 32 } as const;
-export const TERRA_CHEIA = { x: 96, y: 96 } as const;
+/** Onde está, na folha do bioma dele, o bloco de um número qualquer. */
+export const naFolha = (numero: number) => ({ x: ((numero % BLOCOS_POR_BIOMA) % folha.colunas) * 32, y: Math.floor((numero % BLOCOS_POR_BIOMA) / folha.colunas) * 32 });
 
 /**
  * Desenho da borda conforme os quatro cantos que são grama:
@@ -27,7 +26,6 @@ const GRAMA_E_AGUA: Bordas = {
 const PASSO_DA_AGUA = 3;
 
 export const VAZIO = -1;
-
 
 export interface Chao {
   base: number[][];

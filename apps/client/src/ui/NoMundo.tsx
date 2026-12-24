@@ -119,7 +119,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
     <div className="mundo" data-floco={painel === "habilidades"} data-lutando={lutando && painel === "nenhum" && !falando && !prosa}>
       <div className="canto">
         <p className="onde">
-          <strong>{lugar ?? "Vale do Arrebol"}</strong>
+          <strong>{lugar ?? (bloco.x < 80 && bloco.y < 59 ? "Vale do Arrebol" : "Estrada")}</strong>
           <span data-testid="bloco">
             {bloco.x}, {bloco.y}
           </span>
