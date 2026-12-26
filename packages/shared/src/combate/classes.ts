@@ -157,10 +157,10 @@ export function montarBarra(ficha: Ficha, pedida: unknown): Ficha | null {
   return { ...ficha, barra };
 }
 
-/** Acende um nó do floco. Devolve null se ainda não dá. */
-export function aprender(ficha: Ficha, no: unknown): Ficha | null {
+/** Acende um nó do floco. `feitos` é quantos objetivos a pessoa já cumpriu. Devolve null se ainda não dá. */
+export function aprender(ficha: Ficha, no: unknown, feitos: number): Ficha | null {
   if (!Number.isInteger(no) || (no as number) < 0 || (no as number) >= TOTAL_DE_NOS) return null;
-  if (impedimento(ficha.classe, ficha.caminhos, no as number, ficha.nivel, centelhasLivres(ficha)) !== null) return null;
+  if (impedimento(ficha.classe, ficha.caminhos, no as number, ficha.nivel, centelhasLivres(ficha), feitos) !== null) return null;
   const depois = { ...ficha, caminhos: comNo(ficha.caminhos, no as number) };
   // A habilidade nova já entra no primeiro espaço vago.
   const nova = floco(ficha.classe)[no as number]?.talento.abre;

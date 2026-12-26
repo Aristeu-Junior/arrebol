@@ -203,7 +203,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         <Prosa com={prosa} bolsa={bolsa} ficha={ficha} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
       )}
       {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoViajar={acoes.viajar} aoFechar={fechar} />}
-      {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}
+      {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} feitos={bolsa.feitos.length} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}
       {painel === "botoes" && <Habilidades ficha={ficha} aoVerArvore={() => jogo.mudar({ painel: "habilidades" })} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
       {painel === "ficha" && (
         <Ficha

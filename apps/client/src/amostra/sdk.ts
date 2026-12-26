@@ -112,7 +112,7 @@ class ValeLocal extends SalaBase {
     } else if (tipo === Mensagem.Redistribuir) {
       if (!this.luta.redistribuir(EU)) this.avisar(Mensagem.Recado, "Espere a luta acabar para devolver os pontos.");
     } else if (tipo === Mensagem.Aprender) {
-      this.luta.aprender(EU, bruto);
+      this.luta.aprender(EU, bruto, this.convivio.bolsaDe(EU)?.feitos.length ?? 0);
     } else if (tipo === Mensagem.Barra) {
       if (!this.luta.montarBarra(EU, bruto)) this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
     } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar || tipo === Mensagem.Equipar || tipo === Mensagem.Viajar) {

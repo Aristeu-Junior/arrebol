@@ -167,7 +167,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     [Mensagem.Aprender]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
       if (!pessoa?.trocas.gastar(performance.now())) return;
-      if (this.luta.aprender(pessoa.id, bruto)) void this.guardar(pessoa);
+      if (this.luta.aprender(pessoa.id, bruto, this.convivio.bolsaDe(pessoa.id)?.feitos.length ?? 0)) void this.guardar(pessoa);
     },
     [Mensagem.Barra]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);

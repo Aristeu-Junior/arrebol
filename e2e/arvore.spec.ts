@@ -45,7 +45,7 @@ test("dois Caçadores de pontas diferentes, do floco à luta", async ({ browser 
     await page.waitForTimeout(700);
     await foto(page, `mostra-${quem.toLowerCase()}`);
     await page.locator(".mostra").getByRole("button", { name: "Continuar" }).click();
-    await expect(floco(page).getByTestId("centelhas")).toHaveText("23");
+    await expect(floco(page).getByTestId("centelhas")).toHaveText("22");
     // Ela já entrou num botão vago; dá para trazê-la para o primeiro.
     await floco(page).getByRole("button", { name: "Botões da luta" }).click();
     const painel = page.getByRole("complementary", { name: "Botões da luta" });

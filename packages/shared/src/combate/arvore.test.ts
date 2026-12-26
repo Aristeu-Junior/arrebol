@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   afinar, aprender, aprendidos, arrumarBarra, ARVORES, caminhoPrincipal, type Caminhos, CENTRO, centelhasGastas, centelhasLivres, CLASSES, codificarCorpo, codificarFicha, combosDe, comNo, conhecidas, Construtor, corpoNovo,
   CUSTO_DO_FLOCO, darPasso, decodificarCorpo, EXPERIENCIA_POR_MAESTRIA, type Ficha, fichaNova, floco, ganharExperiencia, HABILIDADES, habilidade, habilidadeDe, impedimento, kitDaClasse, lerFicha, ligado, limparFicha,
-  MAESTRIA_MAXIMA, montarBarra, NIVEL_MAXIMO, NOS_POR_PONTA, NOVAS, numerosDe, passivasDe, podeAgir, SEM_CAMINHO, SEM_PASSIVAS, TAMANHO_DA_BARRA, TOTAL_DE_NOS,
+  MAESTRIA_MAXIMA, montarBarra, NIVEL_MAXIMO, NOMES_DE_OBJETIVO, NOS_POR_PONTA, NOVAS, numerosDe, passivasDe, OBJETIVOS_POR_PONTA, podeAgir, provaDe, SEM_CAMINHO, SEM_PASSIVAS, TAMANHO_DA_BARRA, TOTAL_DE_NOS,
 } from "../index.ts";
 
 const noNivel = (nivel: number, classe: Ficha["classe"] = "cacador"): Ficha => ({ ...fichaNova(classe, "orc"), nivel });
-const seguir = (ficha: Ficha, ...nos: number[]) => nos.reduce((f, n) => aprender(f, n) ?? expect.fail(`não aprendeu ${n}`), ficha);
+const seguir = (ficha: Ficha, ...nos: number[]) => nos.reduce((f, n) => aprender(f, n, 99) ?? expect.fail(`não aprendeu ${n}`), ficha);
 const todos: Caminhos = Array.from({ length: TOTAL_DE_NOS }, (_, i) => i).reduce(comNo, SEM_CAMINHO);
 /** Os primeiros nós do tronco principal de um caminho. */
 const tronco = (caminho: number, quantos: number) => Array.from({ length: quantos }, (_, i) => caminho * 2 * NOS_POR_PONTA + i);
@@ -42,14 +42,14 @@ describe("floco", () => {
 
   it("aprende-se de dentro para fora, com nível e centelhas, e fica mais caro para fora", () => {
     expect(centelhasLivres(noNivel(1))).toBe(0);
-    expect(aprender(noNivel(1), 0)).toBeNull();
-    expect(impedimento("cacador", SEM_CAMINHO, 1, 30, 99)).toBe("longe");
+    expect(aprender(noNivel(1), 0, 99)).toBeNull();
+    expect(impedimento("cacador", SEM_CAMINHO, 1, 30, 99, 99)).toBe("longe");
     const ficha = seguir(noNivel(4), 0, 1, 18);
     expect(centelhasLivres(ficha)).toBe(6);
-    expect(impedimento("cacador", ficha.caminhos, 2, 4, 6)).toBe("nivel");
-    expect(impedimento("cacador", ficha.caminhos, 0, 4, 6)).toBe("sabe");
-    expect(impedimento("cacador", comNo(ficha.caminhos, 2), 3, 30, 2)).toBe("centelhas");
-    for (const ruim of [-1, 55, "0", null, 0.5, undefined]) expect(aprender(noNivel(30), ruim)).toBeNull();
+    expect(impedimento("cacador", ficha.caminhos, 2, 4, 6, 99)).toBe("nivel");
+    expect(impedimento("cacador", ficha.caminhos, 0, 4, 6, 99)).toBe("sabe");
+    expect(impedimento("cacador", comNo(ficha.caminhos, 2), 3, 30, 2, 99)).toBe("centelhas");
+    for (const ruim of [-1, 55, "0", null, 0.5, undefined]) expect(aprender(noNivel(30), ruim, 99)).toBeNull();
     const custos = floco("mago").slice(0, 5).map((n) => n.custo);
     expect(custos).toEqual([...custos].sort((a, b) => a - b));
   });
@@ -62,11 +62,33 @@ describe("floco", () => {
     expect(ligado("mago", [4, 13, 22].reduce(comNo, SEM_CAMINHO), CENTRO)).toBe(true);
   });
 
+  it("o nível máximo não paga nem metade do floco", () => {
+    expect(centelhasLivres(noNivel(NIVEL_MAXIMO)) / CUSTO_DO_FLOCO).toBeLessThan(0.5);
+  });
+
+  it("as pontas pedem a confiança dos moradores, e cada uma pede mais que a anterior", () => {
+    const ate = tronco(0, 4).reduce(comNo, SEM_CAMINHO);
+    expect(impedimento("mago", ate, 4, 18, 99, 7)).toBe("prova");
+    expect(impedimento("mago", ate, 4, 18, 99, 8)).toBeNull();
+    const segunda = [4, 9, 10, 11, 12].reduce(comNo, ate);
+    expect(provaDe("mago", segunda, 13)).toBe(12);
+    expect(aprender({ ...noNivel(30, "mago"), caminhos: segunda }, 13, 11)).toBeNull();
+    // Só as pontas pedem, e o que elas pedem existe no jogo.
+    expect(floco("mago").filter(({ id }) => provaDe("mago", SEM_CAMINHO, id) > 0)).toHaveLength(6);
+    expect(NOMES_DE_OBJETIVO.length).toBeGreaterThanOrEqual(Math.max(...OBJETIVOS_POR_PONTA));
+  });
+
+  it("quem salvou o floco no preço antigo e não pode mais pagar recebe todas as centelhas de volta", () => {
+    const antiga = { classe: "cacador", nivel: 30, maestria: 55, caminhos: todos };
+    expect(limparFicha(antiga, "orc").caminhos).toEqual(SEM_CAMINHO);
+    expect(centelhasLivres(limparFicha(antiga, "orc"))).toBe(29 * 3 + 55);
+  });
+
   it("com o tempo dá para completar tudo, sem desaprender nada", () => {
     let ficha = noNivel(NIVEL_MAXIMO);
     ficha = ganharExperiencia(ficha, EXPERIENCIA_POR_MAESTRIA * (MAESTRIA_MAXIMA + 5));
     expect(centelhasLivres(ficha)).toBe(CUSTO_DO_FLOCO);
-    for (let volta = 0; volta < 12; volta++) for (let no = 0; no < TOTAL_DE_NOS; no++) ficha = aprender(ficha, no) ?? ficha;
+    for (let volta = 0; volta < 12; volta++) for (let no = 0; no < TOTAL_DE_NOS; no++) ficha = aprender(ficha, no, 99) ?? ficha;
     expect(ficha.caminhos).toEqual(todos);
     expect(centelhasGastas("cacador", ficha.caminhos)).toBe(CUSTO_DO_FLOCO);
     expect(aprendidos("cacador", ficha.caminhos)).toHaveLength(TOTAL_DE_NOS);

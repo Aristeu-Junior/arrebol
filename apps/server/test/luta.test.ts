@@ -662,7 +662,7 @@ describe("níveis e atributos na luta", () => {
     const antes = ana.corpo.corpo.ritmo;
     expect(antes).toBeGreaterThan(ana.heroi.numeros.ritmo);
     // O segundo caminho do Bardo não mexe na rapidez.
-    arena.luta.aprender("ana", 1);
+    arena.luta.aprender("ana", 1, 99);
     expect(ana.corpo.corpo.ritmo).toBe(antes);
     arena.luta.premiar(ana.heroi, experienciaPara(5), perto);
     expect(ana.heroi.ficha.nivel).toBe(6);
@@ -778,7 +778,7 @@ const nosDosTroncos = (troncos: Troncos) => troncos.flatMap((n, i) => Array.from
 /** Alguém no nível máximo com estes nós acesos e o que eles abrem nos primeiros botões. */
 const comNos = (arena: Arena, classe: Classe, nos: readonly number[], onde: Ponto = perto, nivel = NIVEL_MAXIMO) => {
   const j = arena.jogador("ana", onde, classe, 0, "orc", nivel);
-  for (const no of nos) expect(arena.luta.aprender("ana", no), `nó ${no}`).toBe(true);
+  for (const no of nos) expect(arena.luta.aprender("ana", no, 99), `nó ${no}`).toBe(true);
   const abertas = nos.flatMap((no) => floco(classe)[no]?.talento.abre ?? []);
   const barra = [...new Set([...abertas, ...kitDaClasse(classe).slice(1)])].slice(0, TAMANHO_DA_BARRA - 1);
   expect(arena.luta.montarBarra("ana", [kitDaClasse(classe)[0], ...barra, ...Array<null>(TAMANHO_DA_BARRA - 1 - barra.length).fill(null)])).toBe(true);
@@ -989,12 +989,12 @@ function duelar(classe: Classe, tipo: TipoDeBicho, nivelDele: number, nivel: num
   const livres = (nivel - 1) * 3;
   const { principal } = FICHAS[classe];
   arena.luta.distribuir("ana", principal === "forca" ? { forca: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) } : { [principal]: Math.ceil(livres * 0.7), vigor: Math.floor(livres * 0.3) });
-  for (const no of talentos) expect(arena.luta.aprender("ana", no), `nó ${no}`).toBe(true);
+  for (const no of talentos) expect(arena.luta.aprender("ana", no, 99), `nó ${no}`).toBe(true);
   if (vestido) {
     // Quem chega até ali gastou o que ganhou: acende o que der, do meio para fora, e veste o que achou.
     for (let antes = -1; antes !== eu.heroi.ficha.caminhos.toString().length + soAcesos(eu.heroi.ficha.caminhos); ) {
       antes = eu.heroi.ficha.caminhos.toString().length + soAcesos(eu.heroi.ficha.caminhos);
-      for (let no = 0; no < TOTAL_DE_NOS; no++) arena.luta.aprender("ana", no);
+      for (let no = 0; no < TOTAL_DE_NOS; no++) arena.luta.aprender("ana", no, 99);
     }
     arena.luta.equipar(eu.heroi, vestido);
     eu.heroi.vida = eu.heroi.numeros.vida;
