@@ -5,6 +5,7 @@ import {
 import { COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
 import { Icone } from "./Icone.tsx";
+import { Fechar } from "./Fechar.tsx";
 
 /** A tecla de cada espaço da barra. */
 export const ESPACO_NA_BARRA: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10"];
@@ -46,7 +47,7 @@ function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra:
   const lista = [...postas, ...sabe.filter((nome) => !postas.includes(nome)), ...fechadas];
   return (
     <>
-      <div className="botoes-da-luta" role="group" aria-label="Botões da luta">
+      <div className="botoes-da-luta" role="group" aria-label="Barra de ação">
         {barra.map((nome, i) => {
           const fechado = i >= abertos;
           const segunda = i > POR_PAGINA;
@@ -107,15 +108,13 @@ function Botoes({ ficha, aoMontarBarra }: { ficha: Ficha; aoMontarBarra: (barra:
 export function Habilidades({ ficha, aoVerArvore, aoMontarBarra, aoFechar }: { ficha: Ficha; aoVerArvore: () => void; aoMontarBarra: (barra: Barra) => void; aoFechar: () => void }) {
   const livres = centelhasLivres(ficha);
   return (
-    <aside className="painel painel-largo" aria-label="Botões da luta">
+    <aside className="painel painel-largo" aria-label="Barra de ação">
       <header>
-        <h2>Botões da luta</h2>
+        <h2>Barra de ação</h2>
         <button type="button" onClick={aoVerArvore}>
           Árvore {livres > 0 && <span className="novidade">{livres}</span>}
         </button>
-        <button type="button" className="fechar" onClick={aoFechar}>
-          Fechar
-        </button>
+        <Fechar ao={aoFechar} />
       </header>
       <div className="painel-corpo">
         <Botoes ficha={ficha} aoMontarBarra={aoMontarBarra} />

@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fechar } from "./Fechar.tsx";
 
 /** Envia um formulário mostrando a espera e o motivo de uma recusa. */
 export function useEnvio(fazer: () => Promise<void>) {
@@ -47,9 +48,7 @@ export function Porta({ titulo, aoFechar, children }: { titulo: string; aoFechar
       <header>
         <h2>{titulo}</h2>
         {aoFechar && (
-          <button type="button" className="fechar" onClick={aoFechar}>
-            Fechar
-          </button>
+          <Fechar ao={aoFechar} />
         )}
       </header>
       <div className="painel-corpo">{children}</div>

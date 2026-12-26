@@ -7,7 +7,7 @@ export const SENHA = "um dragão na ponte";
 /** Letras ao acaso: o banco dos testes é um só, e nome de personagem não repete. */
 export const letras = (quantas: number) => Array.from({ length: quantas }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("");
 
-export const bloco = async (page: Page) => (await page.getByTestId("bloco").innerText()).split(",").map(Number) as [number, number];
+export const bloco = async (page: Page) => (await page.getByTestId("bloco").textContent() ?? "").split(",").map(Number) as [number, number];
 export const foto = (page: Page, nome: string) => page.screenshot({ path: `test-results/${nome}-${test.info().project.name}.png` });
 
 /** Um navegador novo, sem nada guardado: outro aparelho. */
@@ -52,8 +52,8 @@ export async function visitar(page: Page, classe = "Guardião") {
 
 /** Abre uma das opções de dentro do Menu. */
 export async function noMenu(page: Page, opcao: string) {
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await page.getByRole("group", { name: "Menu" }).getByRole("button", { name: opcao }).click();
+  await page.getByRole("button", { name: "Opções", exact: true }).click();
+  await page.getByRole("group", { name: "Opções" }).getByRole("button", { name: opcao }).click();
 }
 
 /** Anda um eixo por vez até chegar perto do boneco de treino. */

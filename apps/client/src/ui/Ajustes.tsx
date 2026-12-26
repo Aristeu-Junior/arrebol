@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { type Ajustes as Gostos, ajustar, ajustes, OPCOES_DOS_AJUSTES } from "../jogo/ajustes.ts";
+import { Fechar } from "./Fechar.tsx";
 
 const ROTULOS: { [K in keyof Gostos]: { nome: string; explica: string; opcoes: Record<string, string> } } = {
   distancia: { nome: "Câmera", explica: "De quão longe você vê o mundo. A roda do mouse também muda.", opcoes: { perto: "Perto", normal: "Normal", longe: "Longe" } },
@@ -18,9 +19,7 @@ export function Ajustes({ aoFechar }: { aoFechar: () => void }) {
     <aside className="painel painel-largo" aria-label="Tela e luta">
       <header>
         <h2>Tela e luta</h2>
-        <button type="button" className="fechar" onClick={aoFechar}>
-          Fechar
-        </button>
+        <Fechar ao={aoFechar} />
       </header>
       <div className="painel-corpo">
         {(Object.keys(ROTULOS) as (keyof Gostos)[]).map((chave) => {

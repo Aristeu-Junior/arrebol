@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ACOES, type AcaoDeTecla, guardarTeclas, LISTA_DE_ACOES, nomeDaTecla, PADRAO, recusaDaTecla, teclas, trocarTecla } from "../jogo/teclas.ts";
+import { Fechar } from "./Fechar.tsx";
 
 export function Teclas({ aoFechar }: { aoFechar: () => void }) {
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
@@ -24,12 +25,10 @@ export function Teclas({ aoFechar }: { aoFechar: () => void }) {
   }, [esperando]);
 
   return (
-    <aside className="painel painel-largo" aria-label="Teclas">
+    <aside className="painel painel-largo" aria-label="Controles">
       <header>
-        <h2>Teclas</h2>
-        <button type="button" className="fechar" onClick={aoFechar}>
-          Fechar
-        </button>
+        <h2>Controles</h2>
+        <Fechar ao={aoFechar} />
       </header>
       <div className="painel-corpo">
         <p className="quieto">Clique numa tecla e aperte a nova. Botão esquerdo bate ou anda; o direito usa a habilidade 1.</p>

@@ -24,7 +24,7 @@ test("dois Caçadores de pontas diferentes, do floco à luta", async ({ browser 
     await chegar(page);
     const habilidades = page.getByRole("button", { name: "Habilidades", exact: true });
     await expect(habilidades).toContainText("27");
-    // Com número na Ficha e nas Habilidades, os menus continuam numa linha só.
+    // Com número em Personagem e em Habilidades, os menus continuam numa linha só.
     const alturas = await page.getByRole("navigation", { name: "Menus" }).getByRole("button").evaluateAll((botoes) => botoes.map((b) => Math.round(b.getBoundingClientRect().top)));
     expect(new Set(alturas).size).toBe(1);
     await habilidades.click();
@@ -47,8 +47,8 @@ test("dois Caçadores de pontas diferentes, do floco à luta", async ({ browser 
     await page.locator(".mostra").getByRole("button", { name: "Continuar" }).click();
     await expect(floco(page).getByTestId("centelhas")).toHaveText("22");
     // Ela já entrou num botão vago; dá para trazê-la para o primeiro.
-    await floco(page).getByRole("button", { name: "Botões da luta" }).click();
-    const painel = page.getByRole("complementary", { name: "Botões da luta" });
+    await floco(page).getByRole("button", { name: "Barra de ação" }).click();
+    const painel = page.getByRole("complementary", { name: "Barra de ação" });
     await painel.getByRole("button", { name: /^Botão 1:/ }).click();
     await painel.getByRole("button", { name: `Usar ${nova} no botão 1` }).click();
     await expect(page.locator('.casa[data-qual="1"]')).toHaveAttribute("aria-label", nova);

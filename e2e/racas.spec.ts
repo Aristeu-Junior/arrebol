@@ -10,8 +10,8 @@ test("o Goblin joga a bomba, e o Elfo some", async ({ browser }, { project }) =>
 
   const goblin = await comPersonagem(browser, "Zurk", ENDERECO, "cacador", "goblin");
   await chegar(goblin.page);
-  await goblin.page.getByRole("button", { name: "Ficha", exact: true }).click();
-  const ficha = goblin.page.getByRole("complementary", { name: "Ficha" });
+  await goblin.page.getByRole("button", { name: "Personagem", exact: true }).click();
+  const ficha = goblin.page.getByRole("complementary", { name: "Personagem" });
   await expect(ficha).toContainText("Faro de ouro");
   await expect(ficha).toContainText("Tem 8% menos vida");
   await expect(ficha).toContainText("Bomba");

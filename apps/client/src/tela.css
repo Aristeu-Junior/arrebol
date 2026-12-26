@@ -1,0 +1,1004 @@
+/*
+ * A tela de quem joga: retrato, minimapa, ícones, objetivo, pausa e a conversa com os moradores.
+ * Nos cantos fica o que se olha; embaixo, o que se aperta. O meio é do jogo.
+ */
+:root {
+  --ouro: #c98f47;
+  --ouro-escuro: #6e4526;
+  --fundo-escuro: #1b1230;
+  /* Moldura de dois fios: noite, ouro velho, noite. Igual em todo painel. */
+  --moldura: 0 0 0 2px #0e0918, 0 0 0 4px var(--ouro), 0 0 0 6px #0e0918, inset 0 2px 0 0 #ffffff1c, inset 0 -2px 0 0 #00000040;
+  --contorno-do-texto: 0 2px 0 var(--noite), 2px 0 0 var(--noite), -2px 0 0 var(--noite), 0 -2px 0 var(--noite), 2px 2px 0 var(--noite), -2px 2px 0 var(--noite);
+}
+
+.icone-de-menu {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+.rosto {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+/* ------------------------------------------------------------------ quem eu sou */
+
+.eu {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: 18px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.eu-rosto {
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(#5a3a6e, #2a1a40);
+  box-shadow: var(--moldura);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.eu-rosto:hover {
+  background: linear-gradient(#7a5088, #3a2452);
+}
+
+.eu .nivel {
+  position: absolute;
+  z-index: 2;
+  left: -8px;
+  bottom: -10px;
+  min-width: 30px;
+  padding: 1px 5px 3px;
+  background: var(--ouro);
+  color: #1a0f24;
+  box-shadow: 0 0 0 2px #0e0918, inset 0 2px 0 0 #ffe0a0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+}
+
+.eu-dados {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 236px;
+  margin-left: 6px;
+  padding: 5px 10px 9px 12px;
+  background: linear-gradient(90deg, #1b1230f2 70%, #1b1230b0);
+  box-shadow: 0 0 0 2px #0e0918;
+}
+
+.eu-dados p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  line-height: 1;
+}
+
+.eu-dados strong {
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eu-dados p span {
+  font-size: 17px;
+}
+
+.eu .barra {
+  background-color: #2b1c3f;
+  box-shadow: 0 0 0 2px #0e0918;
+}
+
+.eu .barra-vida {
+  --cor: #d23f35;
+  height: 20px;
+}
+
+.eu .barra-vida span {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  font-size: 18px;
+  line-height: 19px;
+  text-align: center;
+  text-shadow: var(--contorno-do-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.eu[data-fraca="true"] .barra-vida {
+  box-shadow: 0 0 0 2px #0e0918, 0 0 0 4px var(--ruim);
+}
+
+.eu .barra-folego {
+  --cor: #5fc0dc;
+  height: 8px;
+}
+
+.eu .barra-experiencia {
+  --cor: #b98aff;
+  height: 5px;
+  margin: 0;
+}
+
+.eu .barra-experiencia::after {
+  height: 2px;
+}
+
+.escudo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #bfe6ff;
+  opacity: 0.55;
+}
+
+/* Efeitos ativos: a tarja de baixo encolhe junto com o tempo que resta. */
+.efeitos {
+  position: absolute;
+  top: calc(100% + 52px);
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 330px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.efeitos li {
+  position: relative;
+  padding: 1px 8px 5px;
+  background: var(--noite);
+  color: var(--cor);
+  font-size: 18px;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--cor);
+}
+
+.efeitos li[data-ruim="true"] {
+  box-shadow: 0 0 0 2px var(--ruim);
+}
+
+.efeitos li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--cor);
+  transform-origin: left;
+  animation: escorrer var(--dura) linear forwards;
+}
+
+.bolso {
+  position: absolute;
+  top: calc(max(18px, env(safe-area-inset-top)) + 92px);
+  left: 32px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bolso button {
+  padding: 2px 9px 4px;
+  border: 0;
+  background: #1b1230d9;
+  box-shadow: 0 0 0 2px #0e0918;
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.bolso button:hover {
+  background: #4a3264;
+}
+
+.bolso b {
+  color: var(--brilho);
+  font-weight: 400;
+}
+
+.bolso kbd {
+  color: var(--quieto);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* ------------------------------------------------------------------ onde estou */
+
+.lugar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 250px;
+  pointer-events: none;
+}
+
+.lugar .onde,
+.lugar .onde-exato {
+  margin: 0;
+  text-align: center;
+  text-shadow: var(--contorno-do-texto);
+}
+
+.lugar .onde strong {
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+.lugar .onde-exato {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--quieto);
+  font-variant-numeric: tabular-nums;
+}
+
+.minimapa {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #2a1a40;
+  box-shadow: 0 0 0 2px #0e0918, 0 0 0 6px var(--ouro), 0 0 0 8px var(--ouro-escuro), 0 0 0 10px #0e0918;
+  pointer-events: auto;
+}
+
+.minimapa:hover {
+  box-shadow: 0 0 0 2px #0e0918, 0 0 0 6px var(--brilho), 0 0 0 8px var(--ouro-escuro), 0 0 0 10px #0e0918;
+}
+
+.minimapa canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  image-rendering: pixelated;
+}
+
+.rumo {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.rumo button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 10px 8px 12px;
+  border: 0;
+  background: linear-gradient(90deg, #1b123000, #1b1230d9 30%);
+  box-shadow: inset -4px 0 0 0 var(--ouro);
+  font-size: 18px;
+  line-height: 1.15;
+  text-align: right;
+  text-shadow: var(--contorno-do-texto);
+  pointer-events: auto;
+}
+
+.rumo button:hover {
+  background: linear-gradient(90deg, #4a326400, #4a3264e6 30%);
+}
+
+.rumo button[data-cumpriu="true"] {
+  box-shadow: inset -4px 0 0 0 var(--bom);
+}
+
+.rumo strong,
+.prosa strong {
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--brilho);
+}
+
+/* ------------------------------------------------------------------ os ícones dos menus */
+
+.doca {
+  position: absolute;
+  right: 18px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+}
+
+.doca button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border: 0;
+  background: linear-gradient(#3b2852, #241738);
+  box-shadow: 0 0 0 2px #0e0918, 0 0 0 4px var(--ouro-escuro), 0 0 0 6px #0e0918;
+}
+
+.doca button:hover,
+.doca button:focus-visible,
+.doca button[aria-pressed="true"] {
+  outline: none;
+  background: linear-gradient(#6a4a7e, #3b2852);
+  box-shadow: 0 0 0 2px #0e0918, 0 0 0 4px var(--brilho), 0 0 0 6px #0e0918;
+}
+
+.doca kbd {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  padding: 0 4px 1px;
+  background: #0e0918;
+  color: var(--quieto);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.1;
+  transform: translateX(-50%);
+}
+
+.doca .novidade {
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  min-width: 18px;
+  margin: 0;
+  padding: 0 4px 2px;
+  box-shadow: 0 0 0 2px #0e0918;
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* O aviso passa por cima do ícone vizinho. */
+.doca button:has(.novidade) {
+  z-index: 1;
+}
+
+/* O nome aparece ao passar o mouse, sem ocupar a tela o resto do tempo. */
+.doca button::after {
+  content: attr(data-nome);
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  padding: 2px 10px 4px;
+  background: #0e0918;
+  color: var(--brilho);
+  font-size: 18px;
+  line-height: 1.1;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.doca button:last-child::after {
+  right: -4px;
+  left: auto;
+  transform: none;
+}
+
+.doca button:is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+.segunda-fileira {
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 72px);
+  gap: 10px;
+  opacity: 0.86;
+}
+
+.chamado {
+  position: absolute;
+  bottom: 178px;
+  left: 50%;
+  padding: 8px 16px 10px;
+  border: 0;
+  background: var(--brilho);
+  color: var(--noite);
+  box-shadow: 0 0 0 2px #0e0918, 0 0 0 4px var(--ouro-escuro), 0 0 0 6px #0e0918;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.chamado kbd {
+  margin-left: 6px;
+  padding: 0 6px 1px;
+  background: var(--noite);
+  color: var(--brilho);
+  font: inherit;
+}
+
+/* ------------------------------------------------------------------ painéis */
+
+.painel:not(.porta) {
+  top: 20px;
+  right: 22px;
+  max-height: calc(100% - 118px);
+  background: linear-gradient(#2a1c44, var(--fundo-escuro));
+  box-shadow: var(--moldura);
+}
+
+.painel:not(.porta) > header {
+  gap: 12px;
+  padding: 10px 12px 11px 16px;
+  background: linear-gradient(#4a3264, #35224c);
+  box-shadow: 0 2px 0 0 #0e0918, 0 4px 0 0 var(--ouro-escuro);
+}
+
+.painel:not(.porta) > header h2 {
+  flex: 1;
+}
+
+.painel:not(.porta) > .abas {
+  margin-top: 4px;
+}
+
+.fechar-x,
+.painel button.fechar-x {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: #7a2c34;
+  box-shadow: 0 0 0 2px #0e0918;
+}
+
+.fechar-x:hover,
+.painel button.fechar-x:hover {
+  background: #b8433f;
+}
+
+.fechar-x::before,
+.fechar-x::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 7px;
+  width: 20px;
+  height: 4px;
+  background: #ffe6d0;
+  transform: rotate(45deg);
+}
+
+.fechar-x::after {
+  transform: rotate(-45deg);
+}
+
+/* Um painel ocupa o canto do minimapa: os dois não aparecem juntos. */
+.mundo[data-painel="true"] .lugar {
+  visibility: hidden;
+}
+
+/* O mapa é largo: em tela média ele cobriria o retrato pela metade. */
+@media (max-width: 1640px) and (min-width: 641px) {
+  .mundo:has(.mapa) :is(.eu, .bolso) {
+    visibility: hidden;
+  }
+}
+
+.mundo[data-prosa="true"] :is(.casas, .doca, .conversa, .rumo) {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ pausa */
+
+.opcoes {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: #0e091899;
+}
+
+.opcoes-placa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(300px, calc(100% - 40px));
+  padding: 14px 18px 20px;
+  background: linear-gradient(#2a1c44, var(--fundo-escuro));
+  box-shadow: var(--moldura);
+}
+
+.opcoes-placa h2 {
+  margin: 0 0 6px;
+  color: var(--brilho);
+  font-size: 30px;
+  font-weight: 400;
+  text-align: center;
+}
+
+.opcoes-placa button {
+  padding: 8px 14px 10px;
+  border: 0;
+  background: #3b2852;
+  box-shadow: 0 0 0 2px #0e0918;
+  font-size: 22px;
+}
+
+.opcoes-placa button:is(:hover, :focus-visible) {
+  outline: none;
+  background: #5b3f76;
+  color: var(--brilho);
+}
+
+.opcoes-placa .opcoes-principal {
+  background: var(--brilho);
+  color: var(--noite);
+}
+
+.opcoes-placa .opcoes-principal:is(:hover, :focus-visible) {
+  background: #fff0cf;
+  color: var(--noite);
+}
+
+.opcoes-placa .opcoes-sair {
+  margin-top: 8px;
+  background: #7a2c34;
+}
+
+.opcoes-placa em {
+  color: var(--bom);
+  font-style: normal;
+}
+
+.opcoes-placa button[aria-pressed="false"] em {
+  color: var(--quieto);
+}
+
+/* ------------------------------------------------------------------ conversa com moradores */
+
+.prosa {
+  position: absolute;
+  z-index: 3;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100% - 44px));
+  max-height: min(66vh, 580px);
+  background: linear-gradient(#2a1c44, var(--fundo-escuro));
+  box-shadow: var(--moldura);
+  transform: translateX(-50%);
+}
+
+.prosa header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 6px 12px 8px 150px;
+  background: linear-gradient(#4a3264, #35224c);
+  box-shadow: 0 2px 0 0 #0e0918, 0 4px 0 0 var(--ouro-escuro);
+}
+
+/* O retrato passa por cima da borda: é com alguém que se fala, e não com uma caixa. */
+.prosa header .rosto {
+  position: absolute;
+  top: -58px;
+  left: 18px;
+  width: 108px;
+  height: 108px;
+  background: linear-gradient(#e08a5a, #6a3a6e);
+  box-shadow: var(--moldura);
+}
+
+.prosa h2 {
+  flex: 1;
+  margin: 0;
+  color: var(--brilho);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.prosa h2 span {
+  display: block;
+  margin-top: 3px;
+  color: var(--quieto);
+  font-size: 18px;
+}
+
+.prosa-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px 20px;
+  overflow-y: auto;
+  scrollbar-color: var(--borda) transparent;
+}
+
+.prosa-corpo p {
+  margin: 0;
+}
+
+.prosa-fala {
+  min-height: 2.6em;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.prosa-por-vir {
+  opacity: 0;
+}
+
+.prosa-trato {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+  padding: 12px 16px 14px;
+  background: #140c24;
+  box-shadow: inset 4px 0 0 0 var(--brilho);
+}
+
+.prosa-trato .premio {
+  flex: 1;
+}
+
+.prosa-trato button {
+  font-size: 22px;
+}
+
+.prosa-escolhas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prosa-escolhas button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px 14px 8px 12px;
+  border: 0;
+  background: #3b2852;
+  box-shadow: 0 0 0 2px #0e0918;
+  text-align: left;
+}
+
+.prosa-escolhas button > span:not(.ouro) {
+  flex: 1;
+}
+
+.prosa-escolhas small {
+  display: block;
+  color: var(--quieto);
+  font-size: 16px;
+}
+
+.prosa-escolhas button:is(:hover, :focus-visible):enabled {
+  outline: none;
+  background: #5b3f76;
+  color: var(--brilho);
+}
+
+.prosa-escolhas button[data-chama="true"] {
+  background: #6e4526;
+  box-shadow: 0 0 0 2px #0e0918, inset 0 0 0 2px var(--brilho);
+}
+
+.prosa-escolhas button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.prosa-voltar {
+  padding: 5px 14px 7px;
+  border: 0;
+  background: #3b2852;
+  box-shadow: 0 0 0 2px #0e0918;
+}
+
+.prosa-voltar:hover {
+  background: #5b3f76;
+  color: var(--brilho);
+}
+
+.prosa .balcao {
+  grid-template-columns: 1fr;
+}
+
+/* ------------------------------------------------------------------ diário */
+
+.diario .objetivos button {
+  flex-direction: row;
+  gap: 12px;
+  background: #3b2852;
+}
+
+.diario .objetivos button:hover {
+  background: #4c3568;
+}
+
+.diario .rosto {
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(#c97a54, #5a3264);
+  box-shadow: 0 0 0 2px #0e0918;
+}
+
+.objetivo-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.diario .objetivos .barra,
+.diario-confianca .barra {
+  display: block;
+  margin: 4px 2px;
+  box-shadow: 0 0 0 2px #0e0918;
+}
+
+.diario .objetivos .barra::before {
+  content: attr(data-conta);
+  position: absolute;
+  inset: -4px 0 0;
+  z-index: 1;
+  font-size: 16px;
+  line-height: 18px;
+  text-align: center;
+  text-shadow: var(--contorno-do-texto);
+}
+
+.painel .diario-confianca {
+  margin: 0;
+  color: var(--quieto);
+  font-size: 18px;
+}
+
+.cumpridos {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.painel .cumpridos :is(h3, p) {
+  margin: 0;
+}
+
+.cumpridos p {
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------------ na luta */
+
+.eu,
+.lugar,
+.doca,
+.conversa {
+  transition: opacity 0.4s steps(5);
+}
+
+/* No meio da luta, o que não ajuda a lutar fica quase apagado; volta ao passar o mouse. */
+.mundo[data-lutando="true"] :is(.lugar, .doca, .conversa) {
+  opacity: 0.3;
+}
+
+.mundo[data-lutando="true"] :is(.lugar, .doca):is(:hover, :focus-within) {
+  opacity: 1;
+}
+
+.mundo[data-lutando="true"] :is(.letreiro, .dica, .chamado, .rumo) {
+  opacity: 0;
+}
+
+/* ------------------------------------------------------------------ janelas menores */
+
+/* Sem largura para a barra e os ícones na mesma linha, os ícones sobem pela direita. */
+@media (max-width: 1340px) and (pointer: fine) {
+  .doca {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .doca button::after,
+  .doca button:last-child::after {
+    right: calc(100% + 14px);
+    bottom: 10px;
+    left: auto;
+    transform: none;
+  }
+  .painel:not(.porta) {
+    right: 88px;
+    max-height: calc(100% - 44px);
+  }
+  .lugar {
+    width: 200px;
+  }
+}
+
+@media (max-width: 1340px) and (max-height: 740px) and (pointer: fine) {
+  .rumo {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .eu {
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+  }
+  .eu .rosto {
+    width: 54px;
+    height: 54px;
+  }
+  .eu-dados {
+    width: 170px;
+    padding: 4px 8px 7px 10px;
+    gap: 4px;
+  }
+  .eu-dados strong {
+    font-size: 19px;
+  }
+  .eu-dados p span {
+    display: none;
+  }
+  .eu .barra-vida {
+    height: 17px;
+  }
+  .eu .barra-vida span {
+    line-height: 16px;
+  }
+  .eu .nivel {
+    top: -8px;
+    bottom: auto;
+  }
+  .bolso {
+    top: 142px;
+    left: 12px;
+  }
+  .efeitos {
+    top: calc(100% + 106px);
+    width: 200px;
+  }
+  .lugar {
+    top: max(16px, env(safe-area-inset-top));
+    right: 14px;
+    align-items: flex-end;
+    width: 180px;
+  }
+  .lugar .onde,
+  .lugar .companhia {
+    display: none;
+  }
+  .minimapa {
+    width: 72px;
+    height: 72px;
+    margin-top: 0;
+    box-shadow: 0 0 0 2px #0e0918, 0 0 0 4px var(--ouro), 0 0 0 6px #0e0918;
+  }
+  .lugar .onde-exato {
+    width: 72px;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .rumo {
+    width: 168px;
+    margin-top: 48px;
+  }
+  .rumo button {
+    font-size: 16px;
+  }
+  .rumo strong {
+    font-size: 18px;
+  }
+  .rumo .quieto {
+    display: none;
+  }
+  .doca {
+    top: 90px;
+    right: auto;
+    bottom: auto;
+    left: 14px;
+    gap: 9px;
+  }
+  .doca button {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    box-shadow: 0 0 0 2px #0e0918, 0 0 0 3px var(--ouro-escuro);
+  }
+  .doca button::after {
+    display: none;
+  }
+  .segunda-fileira {
+    display: none;
+  }
+  .chamado {
+    bottom: 264px;
+  }
+  .painel:not(.porta) {
+    max-height: calc(100% - 40px);
+  }
+  .mundo[data-painel="true"] .doca {
+    z-index: 4;
+  }
+  .prosa {
+    width: calc(100% - 28px);
+    max-height: 64vh;
+  }
+  .prosa header {
+    padding-left: 104px;
+  }
+  .prosa header .rosto {
+    top: -30px;
+    left: 12px;
+    width: 72px;
+    height: 72px;
+  }
+  .prosa-corpo {
+    padding: 14px 14px 16px;
+  }
+  .prosa-fala {
+    font-size: 21px;
+  }
+}
+
+/* Celular deitado: os ícones cabem no alto, entre o retrato e o minimapa. */
+@media (pointer: coarse) and (min-width: 720px) {
+  .doca {
+    top: 18px;
+    left: 270px;
+  }
+  .bolso {
+    top: 90px;
+  }
+  .efeitos {
+    top: calc(100% + 52px);
+  }
+  .rumo {
+    margin-top: 8px;
+  }
+  .lugar .onde-exato {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .painel:not(.porta) {
+    top: auto;
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: auto;
+    max-height: calc(100% - 148px);
+  }
+  .prosa-escolhas {
+    grid-template-columns: 1fr;
+  }
+  .prosa header .ouro {
+    font-size: 18px;
+  }
+}

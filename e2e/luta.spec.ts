@@ -61,7 +61,7 @@ test("as teclas mudam na hora e continuam depois de recarregar", async ({ browse
   test.skip(test.info().project.name === "celular", "Celular não tem teclado para configurar.");
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  await noMenu(page, "Teclas");
+  await noMenu(page, "Controles");
   await page.getByRole("button", { name: "Esquivar, principal: Shift" }).click();
   await page.keyboard.press("ControlLeft");
   await expect(page.getByRole("alert")).toContainText("fecharia o jogo");
@@ -116,12 +116,12 @@ test("cada classe tem golpe, habilidades e alcance próprios", async ({ browser 
   await page.getByRole("button", { name: "Habilidades" }).click();
   await page.waitForTimeout(500);
   await foto(page, "floco");
-  await page.getByRole("button", { name: "Botões da luta" }).click();
+  await page.getByRole("button", { name: "Barra de ação" }).click();
   await expect(page.locator(".habilidades li")).toHaveCount(7);
   await page.waitForTimeout(500);
   await foto(page, "habilidades");
   await page.getByRole("button", { name: "Fechar" }).click();
-  await page.getByRole("button", { name: "Ficha" }).click();
+  await page.getByRole("button", { name: "Personagem", exact: true }).click();
   await page.waitForTimeout(500);
   await foto(page, "ficha");
   expect(erros).toEqual([]);
@@ -204,7 +204,7 @@ test("os botões da tela usam as habilidades sem fazer o personagem andar", asyn
   await page.waitForTimeout(600);
   expect(await bloco(page)).toEqual(antes);
   // Escrevendo na conversa, as letras das habilidades são só letras.
-  await page.getByRole("button", { name: "Conversar" }).click();
+  await page.getByRole("button", { name: "Conversa", exact: true }).click();
   await page.keyboard.type("quero remar");
   await expect(page.getByLabel("Sua fala")).toHaveValue("quero remar");
   await expect(page.locator('.casa[data-qual="1"]')).toHaveAttribute("data-pronta", "true");

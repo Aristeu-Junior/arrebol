@@ -25,6 +25,7 @@ export function TelaInicial({ portal, resposta, codigo, carregando, erro, aoEntr
   const ultimo = minha?.personagens[0];
   const jogar = (id: string) => {
     fechar();
+    jogo.mudar({ nome: minha?.personagens.find((p) => p.id === id)?.nome ?? null });
     aoEntrar({ tipo: "personagem", pedirPasse: () => conta.pedirPasse(id) });
   };
   const visitar = () => setPorta("visitante");
@@ -95,6 +96,7 @@ export function TelaInicial({ portal, resposta, codigo, carregando, erro, aoEntr
               aoFechar={fechar}
               aoJogar={(aparencia, classe) => {
                 fechar();
+                jogo.mudar({ nome: null });
                 aoEntrar({ tipo: "visitante", aparencia, classe });
               }}
             />

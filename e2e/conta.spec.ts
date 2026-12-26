@@ -65,8 +65,8 @@ test("cria conta e personagem, joga, e em outro aparelho está tudo no lugar", a
   await expect(celular.page.getByTestId("bloco")).toHaveText(`${onde[0]}, ${onde[1]}`);
   await noMenu(celular.page, "Aparência");
   await expect(celular.page.getByRole("group", { name: "Corpo", exact: true })).toContainText(corpo);
-  await celular.page.getByRole("button", { name: "Ficha" }).click();
-  await expect(celular.page.getByLabel("Ficha", { exact: true }).last()).toContainText("Mago");
+  await celular.page.getByRole("button", { name: "Personagem", exact: true }).click();
+  await expect(celular.page.getByLabel("Personagem", { exact: true }).last()).toContainText("Mago");
   expect(celular.erros).toEqual([]);
   await celular.contexto.close();
 });

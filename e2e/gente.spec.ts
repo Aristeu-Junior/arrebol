@@ -34,6 +34,8 @@ test("fala com a Marta, aceita um objetivo, compra pão, e tudo fica guardado", 
   await caminharAte(page, 39.8, 31.5);
   const tobias = await falarCom("Tobias");
   await foto(page, "gente-tobias");
+  await tobias.getByRole("button", { name: /O que tem para vender/ }).click();
+  await foto(page, "gente-loja");
   await tobias.getByRole("button", { name: /^Comprar Pão/ }).click();
   await expect(page.getByTestId("ouro")).toHaveText("6");
   await tobias.getByRole("button", { name: "Tchau" }).click();
@@ -41,9 +43,9 @@ test("fala com a Marta, aceita um objetivo, compra pão, e tudo fica guardado", 
   await caminharAte(page, 34.5, 32.5);
   await expect(page.getByRole("button", { name: "Falar com Tobias" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: /^Mochila, 6 de ouro/ }).click();
+  await page.getByRole("button", { name: "Mochila", exact: true }).click();
   const mochila = page.getByRole("complementary", { name: "Mochila" });
-  await mochila.getByRole("tab", { name: "Coisas" }).click();
+  await mochila.getByRole("tab", { name: "Itens" }).click();
   await expect(mochila).toContainText("Pão de casca grossa × 1");
   await foto(page, "gente-mochila");
   await mochila.getByRole("button", { name: "Usar Pão de casca grossa" }).click();
@@ -70,6 +72,7 @@ test("vende à Amina o que achou", async ({ browser }, { project }) => {
   const chamado = page.getByRole("button", { name: "Falar com Amina" });
   await (noCelular ? chamado.tap() : chamado.click());
   const amina = page.getByRole("region", { name: "Conversa com Amina" });
+  await amina.getByRole("button", { name: /Quero vender umas coisas/ }).click();
   await amina.getByRole("button", { name: /^Vender tudo Presa/ }).click();
   await expect(amina).toContainText("nada que interesse");
   await expect(page.getByTestId("ouro")).toHaveText("39");
