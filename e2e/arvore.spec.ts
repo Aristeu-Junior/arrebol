@@ -42,6 +42,8 @@ test("dois Caçadores de pontas diferentes, do floco à luta", async ({ browser 
     await aprender(page, ponta + 2);
     // A habilidade nova sai da árvore e se mostra no mundo.
     await expect(page.locator(".mostra")).toContainText(nova);
+    // No celular não há tecla para dizer, e a frase tem de terminar assim mesmo.
+    await expect(page.locator(".mostra .quieto")).toHaveText(test.info().project.name === "celular" ? "Já está num botão." : /^Já está num botão: \d$/, { useInnerText: true });
     await page.waitForTimeout(700);
     await foto(page, `mostra-${quem.toLowerCase()}`);
     await page.locator(".mostra").getByRole("button", { name: "Continuar" }).click();

@@ -111,7 +111,7 @@ export function Habilidades({ ficha, aoVerArvore, aoMontarBarra, aoFechar }: { f
     <aside className="painel painel-largo" aria-label="Barra de ação">
       <header>
         <h2>Barra de ação</h2>
-        <button type="button" onClick={aoVerArvore}>
+        <button type="button" className="fechar" onClick={aoVerArvore}>
           Árvore {livres > 0 && <span className="novidade">{livres}</span>}
         </button>
         <Fechar ao={aoFechar} />

@@ -1208,7 +1208,7 @@ button {
   image-rendering: pixelated;
 }
 
-.painel.mapa header .fechar:not(:last-child) {
+.painel header .fechar:not(:last-child) {
   margin-left: auto;
 }
 
