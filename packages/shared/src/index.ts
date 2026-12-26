@@ -27,6 +27,7 @@ export * from "./combate/novas.ts";
 export * from "./combate/tiros.ts";
 export * from "./equipamento/index.ts";
 export * from "./gente/bolsa.ts";
+export * from "./gente/falas.ts";
 export * from "./gente/itens.ts";
 export * from "./gente/moradores.ts";
 export * from "./gente/objetivos.ts";
