@@ -4286,6 +4286,7 @@
     "arquivo": "tronco-quimono-70-m.png",
     "celula": 64,
     "material": "metal",
+    "base": "brown",
     "paleta": "tecido",
     "golpes": {
      "corte": {
@@ -4337,6 +4338,7 @@
     "arquivo": "tronco-quimono-70-f.png",
     "celula": 64,
     "material": "metal",
+    "base": "brown",
     "paleta": "tecido",
     "golpes": {
      "corte": {
@@ -4353,6 +4355,1328 @@
      },
      "queda": {
       "arquivo": "tronco-quimono-70-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-regata": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-regata-35-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-regata-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-regata-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-regata-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-regata-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-regata-35-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-regata-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-regata-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-regata-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-regata-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-decote": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-decote-35-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-decote-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-decote-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-decote-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-decote-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-decote-35-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-decote-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-decote-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-decote-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-decote-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-gibao": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-gibao-35-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-gibao-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-gibao-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-gibao-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-gibao-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-gibao-60-m.png",
+    "celula": 64,
+    "material": "couro",
+    "base": "leather",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-gibao-60-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-gibao-60-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-gibao-60-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-gibao-60-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-gibao-35-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-gibao-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-gibao-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-gibao-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-gibao-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-gibao-60-f.png",
+    "celula": 64,
+    "material": "couro",
+    "base": "leather",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-gibao-60-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-gibao-60-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-gibao-60-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-gibao-60-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-colete": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-colete-35-m.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-colete-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-colete-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-colete-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-colete-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-colete-60-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-colete-60-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-colete-60-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-colete-60-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-colete-60-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-colete-35-f.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-colete-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-colete-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-colete-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-colete-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-colete-60-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-colete-60-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-colete-60-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-colete-60-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-colete-60-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-blusa": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-blusa-35-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-blusa-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-blusa-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-blusa-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-blusa-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-blusa-35-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-blusa-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-blusa-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-blusa-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-blusa-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-lorigao": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-lorigao-35-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-lorigao-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-lorigao-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-lorigao-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-lorigao-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-lorigao-60-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-lorigao-60-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-lorigao-60-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-lorigao-60-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-lorigao-60-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-lorigao-35-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-lorigao-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-lorigao-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-lorigao-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-lorigao-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-lorigao-60-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-lorigao-60-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-lorigao-60-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-lorigao-60-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-lorigao-60-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-meia-placa": {
+  "m": [
+   {
+    "z": 50,
+    "arquivo": "tronco-meia-placa-50-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-meia-placa-50-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-meia-placa-50-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-meia-placa-50-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-meia-placa-50-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-meia-placa-60-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-meia-placa-60-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-meia-placa-60-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-meia-placa-60-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-meia-placa-60-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 50,
+    "arquivo": "tronco-meia-placa-50-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-meia-placa-50-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-meia-placa-50-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-meia-placa-50-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-meia-placa-50-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-meia-placa-60-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-meia-placa-60-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-meia-placa-60-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-meia-placa-60-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-meia-placa-60-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "tronco-avental": {
+  "m": [
+   {
+    "z": 35,
+    "arquivo": "tronco-avental-35-m.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-avental-35-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-avental-35-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-avental-35-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-avental-35-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-avental-60-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-avental-60-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-avental-60-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-avental-60-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-avental-60-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 35,
+    "arquivo": "tronco-avental-35-f.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-avental-35-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-avental-35-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-avental-35-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-avental-35-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 60,
+    "arquivo": "tronco-avental-60-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "tronco-avental-60-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "tronco-avental-60-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "tronco-avental-60-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "tronco-avental-60-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "pernas-bombacha": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-bombacha-20-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-bombacha-20-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-bombacha-20-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-bombacha-20-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-bombacha-20-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-bombacha-20-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-bombacha-20-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-bombacha-20-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-bombacha-20-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-bombacha-20-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "pernas-justa": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-justa-20-m.png",
+    "celula": 64,
+    "material": "tecido-escuro",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-justa-20-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-justa-20-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-justa-20-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-justa-20-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-justa-20-f.png",
+    "celula": 64,
+    "material": "tecido-escuro",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-justa-20-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-justa-20-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-justa-20-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-justa-20-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "pernas-listrada": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-listrada-20-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-listrada-20-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-listrada-20-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-listrada-20-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-listrada-20-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-listrada-20-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-listrada-20-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-listrada-20-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-listrada-20-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-listrada-20-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "pernas-calcao": {
+  "m": [
+   {
+    "z": 20,
+    "arquivo": "pernas-calcao-20-m.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-calcao-20-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-calcao-20-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-calcao-20-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-calcao-20-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 20,
+    "arquivo": "pernas-calcao-20-f.png",
+    "celula": 64,
+    "material": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "pernas-calcao-20-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pernas-calcao-20-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pernas-calcao-20-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pernas-calcao-20-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-bracadeiras": {
+  "m": [
+   {
+    "z": 68,
+    "arquivo": "extra-bracadeiras-68-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-bracadeiras-68-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-bracadeiras-68-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-bracadeiras-68-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-bracadeiras-68-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 68,
+    "arquivo": "extra-bracadeiras-68-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-bracadeiras-68-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-bracadeiras-68-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-bracadeiras-68-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-bracadeiras-68-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-bracos": {
+  "m": [
+   {
+    "z": 61,
+    "arquivo": "extra-bracos-61-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-bracos-61-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-bracos-61-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-bracos-61-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-bracos-61-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 61,
+    "arquivo": "extra-bracos-61-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-bracos-61-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-bracos-61-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-bracos-61-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-bracos-61-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-luvas": {
+  "m": [
+   {
+    "z": 70,
+    "arquivo": "extra-luvas-70-m.png",
+    "celula": 64,
+    "material": "couro",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-luvas-70-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-luvas-70-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-luvas-70-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-luvas-70-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 70,
+    "arquivo": "extra-luvas-70-f.png",
+    "celula": 64,
+    "material": "couro",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-luvas-70-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-luvas-70-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-luvas-70-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-luvas-70-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-punhos": {
+  "m": [
+   {
+    "z": 68,
+    "arquivo": "extra-punhos-68-m.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-punhos-68-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-punhos-68-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-punhos-68-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-punhos-68-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 68,
+    "arquivo": "extra-punhos-68-f.png",
+    "celula": 64,
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-punhos-68-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-punhos-68-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-punhos-68-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-punhos-68-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-faixa": {
+  "m": [
+   {
+    "z": 70,
+    "arquivo": "extra-faixa-70-m.png",
+    "celula": 64,
+    "material": "metal",
+    "base": "brown",
+    "paleta": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-faixa-70-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-faixa-70-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-faixa-70-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-faixa-70-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 70,
+    "arquivo": "extra-faixa-70-f.png",
+    "celula": 64,
+    "material": "metal",
+    "base": "brown",
+    "paleta": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-faixa-70-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-faixa-70-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-faixa-70-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-faixa-70-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-laco": {
+  "m": [
+   {
+    "z": 70,
+    "arquivo": "extra-laco-70-m.png",
+    "celula": 64,
+    "material": "metal",
+    "base": "brown",
+    "paleta": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-laco-70-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-laco-70-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-laco-70-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-laco-70-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 71,
+    "arquivo": "extra-laco-71-m.png",
+    "celula": 64,
+    "material": "metal",
+    "base": "brown",
+    "paleta": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-laco-71-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-laco-71-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-laco-71-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-laco-71-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 70,
+    "arquivo": "extra-laco-70-f.png",
+    "celula": 64,
+    "material": "metal",
+    "base": "brown",
+    "paleta": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-laco-70-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-laco-70-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-laco-70-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-laco-70-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 71,
+    "arquivo": "extra-laco-71-f.png",
+    "celula": 64,
+    "material": "metal",
+    "base": "brown",
+    "paleta": "tecido",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-laco-71-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-laco-71-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-laco-71-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-laco-71-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "extra-colar": {
+  "m": [
+   {
+    "z": 82,
+    "arquivo": "extra-colar-82-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-colar-82-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-colar-82-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-colar-82-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-colar-82-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 82,
+    "arquivo": "extra-colar-82-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "extra-colar-82-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "extra-colar-82-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "extra-colar-82-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "extra-colar-82-f.queda.png",
       "celula": 64
      }
     }
@@ -4569,6 +5893,162 @@
      },
      "queda": {
       "arquivo": "pes-botas-de-pele-25-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "pes-canos": {
+  "m": [
+   {
+    "z": 25,
+    "arquivo": "pes-canos-25-m.png",
+    "celula": 64,
+    "material": "couro",
+    "golpes": {
+     "corte": {
+      "arquivo": "pes-canos-25-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pes-canos-25-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pes-canos-25-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pes-canos-25-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 25,
+    "arquivo": "pes-canos-25-f.png",
+    "celula": 64,
+    "material": "couro",
+    "golpes": {
+     "corte": {
+      "arquivo": "pes-canos-25-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pes-canos-25-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pes-canos-25-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pes-canos-25-f.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ]
+ },
+ "pes-bico": {
+  "m": [
+   {
+    "z": 15,
+    "arquivo": "pes-bico-15-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "pes-bico-15-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pes-bico-15-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pes-bico-15-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pes-bico-15-m.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 26,
+    "arquivo": "pes-bico-26-m.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "pes-bico-26-m.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pes-bico-26-m.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pes-bico-26-m.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pes-bico-26-m.queda.png",
+      "celula": 64
+     }
+    }
+   }
+  ],
+  "f": [
+   {
+    "z": 15,
+    "arquivo": "pes-bico-15-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "pes-bico-15-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pes-bico-15-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pes-bico-15-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pes-bico-15-f.queda.png",
+      "celula": 64
+     }
+    }
+   },
+   {
+    "z": 26,
+    "arquivo": "pes-bico-26-f.png",
+    "celula": 64,
+    "material": "metal",
+    "golpes": {
+     "corte": {
+      "arquivo": "pes-bico-26-f.corte.png",
+      "celula": 64
+     },
+     "estocada": {
+      "arquivo": "pes-bico-26-f.estocada.png",
+      "celula": 64
+     },
+     "disparo": {
+      "arquivo": "pes-bico-26-f.disparo.png",
+      "celula": 64
+     },
+     "queda": {
+      "arquivo": "pes-bico-26-f.queda.png",
       "celula": 64
      }
     }
@@ -5242,6 +6722,7 @@
     "arquivo": "tronco-couro-60-m.png",
     "celula": 64,
     "material": "couro",
+    "base": "leather",
     "golpes": {
      "corte": {
       "arquivo": "tronco-couro-60-m.corte.png",
@@ -5292,6 +6773,7 @@
     "arquivo": "tronco-couro-60-f.png",
     "celula": 64,
     "material": "couro",
+    "base": "leather",
     "golpes": {
      "corte": {
       "arquivo": "tronco-couro-60-f.corte.png",

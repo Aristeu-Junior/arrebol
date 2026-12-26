@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { APARENCIA_PADRAO, type Aparencia, ARMAS_DA_CLASSE, CLASSES, FICHAS, habilidade, CORES_DE_CABELO, CORES_DE_TECIDO, limparAparencia, moldeDe, MOLDES, OPCOES, PARTES, RACAS } from "@arrebol/shared";
-import { armaNaMao, movimentoDaArma, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
+import { ehAdorno } from "./adornos.ts";
+import { armaNaMao, enfeitesDe, movimentoDaArma, pecasDe, recolorir, tabelaDeCores } from "./camadas.ts";
+import { ehEstampa } from "./estampas.ts";
 import fichas from "./gerado/gente.json";
 import paletas from "./gerado/paletas.json";
-import { forjar, PALAVRAS } from "./forja.ts";
+import { CORES, forjar, PALAVRAS } from "./forja.ts";
 import { Gravura, posta } from "./gravura.ts";
 import { pintarNaMao } from "./naMao.ts";
 
@@ -52,6 +54,29 @@ describe("peças achadas", () => {
       for (const raca of ["humano", "draconico", "elfo"] as const) {
         for (const peca of pecasDe({ ...APARENCIA_PADRAO, raca, veste: `${molde.id}:2` })) expect(fichas, molde.nome).toHaveProperty([peca.nome]);
       }
+    }
+  });
+
+  it("toda roupa pede só adornos, estampas e peças que existem", () => {
+    for (const { nome, tipo, lugar, desenho } of MOLDES) {
+      if (tipo || lugar === "amuleto" || lugar === "anel") continue;
+      for (const pedido of enfeitesDe(desenho)) {
+        const [palavra = "", cor] = pedido.split(":");
+        const conhecida = palavra === "couro" ? cor !== undefined && cor in paletas.tecido.cores : ehAdorno(palavra) || ehEstampa(palavra);
+        expect(conhecida, `${nome}: ${pedido}`).toBe(true);
+        if (palavra !== "couro" && cor && cor !== "pano") expect(CORES, `${nome}: ${pedido}`).toHaveProperty(cor);
+      }
+    }
+  });
+
+  it("nenhuma roupa tem a mesma forma de outra do mesmo lugar", () => {
+    // Trocar só a cor não conta: é a queixa que deu origem aos adornos.
+    const vistas = new Map<string, string>();
+    for (const { nome, tipo, lugar, desenho } of MOLDES) {
+      if (tipo || lugar === "amuleto" || lugar === "anel") continue;
+      const forma = [lugar, desenho.split(" ")[0], ...enfeitesDe(desenho).map((e) => e.split(":")[0]).filter((e) => e !== "couro").sort()].join(" ");
+      expect(vistas.get(forma), `${nome} tem a forma de ${vistas.get(forma)}`).toBeUndefined();
+      vistas.set(forma, nome);
     }
   });
 

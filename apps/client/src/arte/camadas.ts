@@ -1,4 +1,6 @@
 import { type Animacao, type Aparencia, lerMostra, type Lugar, type Molde, type Raridade, TIPOS_DE_ARMA } from "@arrebol/shared";
+import { type Adorno, lerAdorno } from "./adornos.ts";
+import { lerEstampa, type PedidoDeEstampa } from "./estampas.ts";
 
 export type Material = "pele" | "tecido" | "cabelo" | "metal" | "couro" | "tecido-escuro";
 
@@ -16,7 +18,13 @@ export interface Peca {
   tecido?: string;
   /** O couro também muda de cor: só nas botas. */
   tinge?: true;
+  /** A cor do couro, quando não é a comum. */
+  couro?: string;
+  estampas?: readonly PedidoDeEstampa[];
 }
+
+/** Separa "couro:charcoal+onca:preto+pele" no que cada coisa é. */
+export const enfeitesDe = (desenho: string) => (desenho.split(" ")[3] ?? "").split("+").filter(Boolean);
 
 /** O que está vestido, por lugar. */
 const vestidas = (veste: string) => new Map<Lugar, { molde: Molde; raridade: Raridade }>(lerMostra(veste).map((v) => [v.molde.lugar, v]));
@@ -31,7 +39,17 @@ export function pecasDe(a: Aparencia): Peca[] {
     const desenho = veste.get(lugar)?.molde.desenho.split(" ");
     if (!desenho) return null;
     const [folhas = "", metal, tecido] = desenho;
-    return folhas.split("+").map((folha, i) => ({ nome: `${grupos[i]}-${folha}`, metal, tecido, ...(lugar === "botas" ? { tinge: true as const } : {}) }));
+    const pedidos = enfeitesDe(veste.get(lugar)?.molde.desenho ?? "");
+    const estampas = pedidos.flatMap((p) => lerEstampa(p) ?? []);
+    const couro = pedidos.find((p) => p.startsWith("couro:"))?.slice(6);
+    return folhas.split("+").map((folha, i) => ({
+      nome: `${grupos[i] ?? "extra"}-${folha}`,
+      metal,
+      tecido,
+      ...(lugar === "botas" ? { tinge: true as const } : {}),
+      ...(couro ? { couro } : {}),
+      ...(estampas.length ? { estampas } : {}),
+    }));
   };
   const cabeca = veste.get("elmo")?.molde.desenho.split(" ")[0] ?? a.cabeca;
 
@@ -53,6 +71,16 @@ export function pecasDe(a: Aparencia): Peca[] {
   return pecas;
 }
 
+/** Chifres, peles, golas, saiotes: o que as peças achadas prendem ao corpo. `cores` traduz os nomes da paleta. */
+export function adornosDe(a: Aparencia, cores: (qual: "metal" | "tecido", nome: string) => string): Adorno[] {
+  return [...vestidas(a.veste).values()].flatMap(({ molde }) => adornosDoMolde(molde, cores));
+}
+export function adornosDoMolde({ tipo, desenho }: Molde, cores: (qual: "metal" | "tecido", nome: string) => string): Adorno[] {
+  if (tipo) return [];
+  const [, metal = "steel", tecido = "white"] = desenho.split(" ");
+  return enfeitesDe(desenho).flatMap((pedido) => lerAdorno(pedido, cores("metal", metal), cores("tecido", tecido)) ?? []);
+}
+
 /** A arma achada que está na mão, se houver. */
 export const armaNaMao = (a: Aparencia): { molde: Molde; raridade: Raridade } | null => vestidas(a.veste).get("arma") ?? null;
 
@@ -65,7 +93,7 @@ export function movimentoDaArma(a: Aparencia, animacao: Animacao): Animacao {
 }
 
 /** Cor de cada material nesta peça: nome da paleta e nome da cor dentro dela. */
-export function corDoMaterial(material: Material, a: Aparencia, { metal, tecido, tinge }: Partial<Peca> = {}): readonly [paleta: "pele" | "tecido" | "cabelo" | "metal", cor: string] {
+export function corDoMaterial(material: Material, a: Aparencia, { metal, tecido, tinge, couro }: Partial<Peca> = {}): readonly [paleta: "pele" | "tecido" | "cabelo" | "metal", cor: string] {
   switch (material) {
     case "pele":
       return ["pele", a.pele];
@@ -76,7 +104,7 @@ export function corDoMaterial(material: Material, a: Aparencia, { metal, tecido,
     case "tecido-escuro":
       return ["tecido", tecido ? (tecido === "black" ? "charcoal" : "brown") : a.corDoTecido === "black" ? "brown" : "charcoal"];
     case "couro":
-      return ["tecido", tinge && tecido ? tecido : "leather"];
+      return ["tecido", couro ?? (tinge && tecido ? tecido : "leather")];
     case "metal":
       return ["metal", metal ?? "steel"];
   }

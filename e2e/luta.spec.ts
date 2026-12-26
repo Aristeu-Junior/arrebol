@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { PNG } from "pngjs";
+import { enquadrarMundo } from "../apps/client/src/cena/zoom.ts";
 import { aparelhoNovo, bloco, foto, noMenu, visitar } from "./ajuda.ts";
 
 const vida = async (page: Page) => Number(await page.getByTestId("vida").innerText());
@@ -7,12 +8,13 @@ const vida = async (page: Page) => Number(await page.getByTestId("vida").innerTe
 /** Vai clicando na direção de um bloco distante; o jogo acha o caminho. */
 async function viajar(page: Page, x: number, y: number, chegar: (onde: [number, number]) => boolean | Promise<boolean>) {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const lado = 32 * enquadrarMundo(width, height, await page.evaluate(() => devicePixelRatio)).zoom;
   for (let vez = 0; vez < 60; vez++) {
     const onde = await bloco(page);
     if (await chegar(onde)) return onde;
     const [dx, dy] = [x - onde[0], y - onde[1]];
     const passo = Math.min(1, 4 / Math.max(Math.abs(dx), Math.abs(dy), 1));
-    await page.mouse.click(width / 2 + dx * passo * width * 0.09, height * 0.48 + dy * passo * height * 0.055);
+    await page.mouse.click(width / 2 + dx * passo * lado, height / 2 + dy * passo * lado);
     await page.waitForTimeout(650);
   }
   throw new Error(`Não cheguei a ${x}, ${y}; parei em ${await bloco(page)}.`);

@@ -206,7 +206,7 @@ export const REGIOES: readonly Regiao[] = [
   {
     id: "costa", nome: "Costa dos Naufrágios", bioma: "areia", x: 0, y: 152, largura: 90, altura: 48, niveis: [15, 19],
     chegada: "O farol acende sozinho. Os navios vêm mesmo assim.",
-    arvores: ["palmeira", "palmeira", "palmeira"], miudezas: ["concha", "concha", "pedrinha", "pedra-pequena", "coral", "capim"], mata: 0.14,
+    arvores: ["palmeira", "palmeira", "palmeira"], miudezas: ["pedrinha", "pedra-pequena", "capim", "capim", "pedrinha", "concha", "coral"], mata: 0.14,
     terra: [[60, 12, 7, 3.4]], agua: [[72, 10, 4, 3]], trilhas: [[[31, 0], [31, 16]], [[31, 8], [60, 8]], [[60, 8], [60, 12]]],
     coisas: [
       ["naufragio", 20, 26.4], ["naufragio", 56, 29.4], ["farol", 80, 26], ...em("ancora", [12, 28], [30, 24], [48, 27], [66, 28]), ...em("canhao", [26, 27.6], [15, 21], [50, 24.4], [62, 25.6]), ...em("bau", [22, 28.4], [59, 31], [9, 20]), ...em("barris", [28, 20], [46, 20], [64, 14]), ...em("barril", [33, 22], [54, 23]), ...em("caixote", [35, 19], [44, 24], [62, 11]), ["fogueira", 60, 12.6], ["tenda-escura", 56, 10.6], ["tenda-roxa", 64, 10.4], ...em("coral", [6, 29], [36, 29.6], [42, 30], [72, 29]), ["ossada", 40, 16], ["ossada", 10, 12], ["jaula", 53.6, 13], ["estandarte-rubro", 57.4, 13.6],

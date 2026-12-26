@@ -6,7 +6,9 @@ import { limiar, Pincel } from "../arte/pincel.ts";
 import { PEDACO, Perto } from "./perto.ts";
 
 /** Para onde a luz do fim da tarde empurra as sombras, por pixel de altura do objeto. */
-const SOMBRA = { paraDireita: 0.55, paraCima: 0.26, cor: "rgba(29,15,53,0.34)" } as const;
+const SOMBRA = { paraDireita: 0.55, paraCima: 0.26, cor: "rgba(29,15,53,0.34)", contato: "rgba(24,12,44,0.42)" } as const;
+/** Quantas fileiras de baixo do desenho contam como o pé dele. */
+const PE = 10;
 const PROFUNDIDADE = { chao: -25, ceu: 890_000, brilho: 1_000_001 } as const;
 const LADO = PEDACO;
 const quadroDe = (nome: string) => (recortes as Record<string, { x: number; y: number; l: number; a: number }>)[nome];
@@ -140,6 +142,8 @@ export class Ambiente {
       ctx.globalCompositeOperation = "source-in";
       ctx.fillStyle = SOMBRA.cor;
       ctx.fillRect(0, 0, LADO, LADO);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(this.contato(cx, cy, folha), 0, 0);
       ctx.globalCompositeOperation = "destination-over";
       const tons = { outono: ctx.createPattern(this.tons.outono, "repeat") ?? "transparent", outros: ctx.createPattern(this.tons.outros, "repeat") ?? "transparent" };
       const biomaDo = (x: number, y: number) => mapa.bioma[y * mapa.largura + x];
@@ -168,6 +172,27 @@ export class Ambiente {
       for (const [x, y, nome, lado, bx, by] of mistos) ctx.drawImage(this.mistura(nome, lado, bx, by), x, y);
     });
     return this.cena.add.image(ox, oy, textura).setOrigin(0).setDepth(PROFUNDIDADE.chao);
+  }
+
+  /** A beirada escura onde cada coisa encosta no chão: é ela que assenta um prédio no terreno. */
+  private contato(cx: number, cy: number, folha: HTMLImageElement): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = LADO;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return canvas;
+    for (const dx of [-1, 0, 1]) for (const dy of [0, 1]) for (const { tipo, x, y } of this.paisagem.em(`${cx + dx},${cy + dy}`)) {
+      const ficha = tipoDe(tipo);
+      const quadro = quadroDe(tipo) ?? quadroDe(`${tipo}-0`);
+      if (!quadro || ficha.semSombra || ficha.rasteiro || tipo.startsWith("plato-")) continue;
+      const { l, a } = quadro;
+      const pe = Math.min(PE, a);
+      const [px, py] = [Math.round(x - l / 2) - cx * LADO, Math.round(y) - pe - cy * LADO];
+      for (const [ox, oy] of [[0, 4], [-2, 3], [3, 3], [5, 1], [-3, 1]] as const) ctx.drawImage(folha, quadro.x, quadro.y + a - pe, l, pe, px + ox, py + oy, l, pe);
+    }
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = SOMBRA.contato;
+    ctx.fillRect(0, 0, LADO, LADO);
+    return canvas;
   }
 
   /** Só o chão perto da câmera fica pintado: o mundo inteiro não caberia na memória. */

@@ -35,6 +35,10 @@ function rampa(cor: Cor): readonly Rgb[] {
   return pronta;
 }
 
+/** Uma cor qualquer em tantos tons quantos se pedir, da sombra à luz. */
+export const tonsDe = (cor: Cor, quantos: number): string[] =>
+  Array.from({ length: quantos }, (_, i) => `#${(rampa(cor)[Math.round((i * (TONS - 1)) / Math.max(1, quantos - 1))] ?? [0, 0, 0]).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`);
+
 // ------------------------------------------------------------------ formas: distância até a borda, positiva por dentro
 
 export const disco = (cx: number, cy: number, rx: number, ry = rx): Forma => (x, y) => (1 - Math.hypot((x - cx) / rx, (y - cy) / ry)) * Math.min(rx, ry);

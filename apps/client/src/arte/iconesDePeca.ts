@@ -1,4 +1,7 @@
 import { type Molde, moldeDe, RARIDADES, type Raridade } from "@arrebol/shared";
+import { pintarAdorno } from "./adornos.ts";
+import { adornosDoMolde, enfeitesDe } from "./camadas.ts";
+import { estamparIcone, lerEstampa } from "./estampas.ts";
 import { CORES, forjar } from "./forja.ts";
 import { arco, disco, estrela, type Fundo, Gravura, juntas, menos, poligono, posta, traco } from "./gravura.ts";
 import paletas from "./gerado/paletas.json" with { type: "json" };
@@ -52,14 +55,14 @@ const TRONCOS: Readonly<Record<string, Desenho>> = {
   quimono: (g, m, p) => { g.forma(poligono([M - 7, M - 13], [M + 7, M - 13], [M + 17, M - 6], [M + 15, M + 5], [M + 8, M + 1], [M + 10, M + 16], [M - 10, M + 16], [M - 8, M + 1], [M - 15, M + 5], [M - 17, M - 6]), p, { relevo: 4 }); g.forma(traco([[M - 5, M - 13], [M + 5, M + 1]], 1.4), "#f1efe6", { relevo: 1.2 }); g.forma(traco([[M + 5, M - 13], [M, M - 6]], 1.4), "#f1efe6", { relevo: 1.2 }); g.forma(poligono([M - 9, M + 2], [M + 9, M + 2], [M + 9, M + 7], [M - 9, M + 7]), m, { relevo: 1.6 }); },
   legiao: (g, m, p) => { for (const s of [-1, 1]) for (const y of [0, 3, 6]) g.forma(traco([[M + 6 * s, M - 11 + y], [M + 14 * s, M - 7 + y]], 1.9), m, { relevo: 1.6, lustro: true }); for (const y of [-6, -1, 4, 9]) g.forma(poligono([M - 9, M + y - 2], [M + 9, M + y - 2], [M + 9, M + y + 2.4], [M - 9, M + y + 2.4]), m, { relevo: 1.8, lustro: true }); for (const x of [-7, -2.4, 2.4, 7]) g.forma(poligono([M + x - 2, M + 11], [M + x + 2, M + 11], [M + x + 2, M + 17], [M + x - 2, M + 17]), p, { relevo: 1.4 }); },
 };
-const DO_TRONCO: Readonly<Record<string, string>> = { fraque: "couro" };
+const DO_TRONCO: Readonly<Record<string, string>> = { fraque: "couro", gibao: "couro", colete: "couro", lorigao: "legiao", "meia-placa": "placas" };
 
 const BOTAS: Readonly<Record<string, Desenho>> = {
   bota: (g, m, p) => { for (const [x, y] of [[-5, -2], [5, 2]] as const) { g.forma(poligono([M + x - 4, M + y - 11], [M + x + 4, M + y - 11], [M + x + 4, M + y + 4], [M + x + 10, M + y + 8], [M + x + 10, M + y + 12], [M + x - 4, M + y + 12]), p, { relevo: 3 }); g.forma(traco([[M + x - 4, M + y - 10], [M + x + 4, M + y - 10]], 1.7), m, { relevo: 1.4 }); } },
   metal: (g, m) => { for (const [x, y] of [[-5, -2], [5, 2]] as const) { g.forma(poligono([M + x - 4, M + y - 12], [M + x + 4, M + y - 12], [M + x + 4, M + y + 4], [M + x + 11, M + y + 9], [M + x + 10, M + y + 12], [M + x - 4, M + y + 12]), m, { relevo: 3, lustro: true }); for (const d of [-4, 1, 6]) g.forma(traco([[M + x - 4, M + y + d], [M + x + 4, M + y + d]], 0.5), m, { tom: -2, contorno: null }); g.forma(disco(M + x, M + y - 8, 3), m, { lustro: true }); } },
   sandalia: (g, m, p) => { for (const [x, y] of [[-6, -3], [5, 3]] as const) { g.forma(poligono([M + x - 5, M + y + 8], [M + x + 10, M + y + 8], [M + x + 9, M + y + 11], [M + x - 5, M + y + 11]), p, { relevo: 1.6 }); for (const [a, b] of [[-4, 4], [0, 0], [4, -4]] as const) g.forma(traco([[M + x + a, M + y + 8], [M + x - 1 + b * 0.4, M + y - 6 + a]], 0.9), p, { relevo: 1 }); g.forma(poligono([M + x - 3, M + y - 1], [M + x - 10, M + y - 8], [M + x - 9, M + y + 1]), m, { relevo: 1.4 }); } },
 };
-const DAS_BOTAS: Readonly<Record<string, string>> = { placas: "metal", sandalias: "sandalia" };
+const DAS_BOTAS: Readonly<Record<string, string>> = { placas: "metal", bico: "metal", sandalias: "sandalia" };
 
 const CAPAS: Readonly<Record<string, Desenho>> = {
   lisa: (g, m, p) => { g.forma(poligono([M - 6, M - 14], [M + 6, M - 14], [M + 12, M + 13], [M + 6, M + 15], [M, M + 13], [M - 6, M + 15], [M - 12, M + 13]), p, { relevo: 5 }); for (const x of [-4, 3]) g.forma(traco([[M + x * 0.6, M - 9], [M + x * 1.4, M + 12]], 0.7), p, { tom: -2.2, contorno: null }); g.forma(traco([[M - 6, M - 13], [M + 6, M - 13]], 1.8), m, { lustro: true }); g.forma(disco(M, M - 12, 2.4), m, { lustro: true }); },
@@ -105,7 +108,7 @@ const ANEIS: Readonly<Record<string, Joia>> = {
   serpente: (g, a, b) => { g.forma(arco(M, M + 2, 9.6, -60, 280, 2.4, 1.4), a, { relevo: 2, lustro: true }); g.forma(disco(M + 5, M - 7, 3.4, 2.6), a, { lustro: true }); g.forma(disco(M + 5.6, M - 7.6, 1), b, { aceso: true, contorno: null }); g.forma(traco([[M + 8, M - 6], [M + 12, M - 5]], 0.6), b, { contorno: null }); },
 };
 
-function pintarPeca(g: Gravura, { lugar, tipo, desenho }: Molde) {
+function pintarBase(g: Gravura, { lugar, tipo, desenho }: Molde) {
   if (tipo) {
     const comprida = tipo === "lanca" || tipo === "cajado" || tipo === "baculo";
     const giro = tipo === "arco" ? 42 : tipo === "instrumento" ? 24 : tipo === "foice" ? -20 : 40;
@@ -126,6 +129,33 @@ function pintarPeca(g: Gravura, { lugar, tipo, desenho }: Molde) {
   if (lugar === "botas") return (BOTAS[DAS_BOTAS[base] ?? "bota"] ?? BOTAS.bota)?.(g, metal, pano);
   if (lugar === "capa") return (CAPAS[DA_CAPA[base] ?? base] ?? CAPAS.lisa)?.(g, metal, pano);
   return (OMBROS[DOS_OMBROS[base] ?? "metal"] ?? OMBROS.metal)?.(g, metal, pano);
+}
+
+/** Onde fica a base do pescoço em cada ícone, e quanto ele é maior que o boneco. */
+const NO_ICONE: Partial<Record<Molde["lugar"], readonly [y: number, vezes: number]>> = { elmo: [M + 13, 1.35], armadura: [M - 12, 1.5], ombros: [M - 9, 1.4], capa: [M - 13, 1.35], botas: [M - 24, 1.25] };
+
+/** Põe um desenho por cima do outro. */
+function sobrepor(baixo: Uint8ClampedArray, cima: Uint8ClampedArray) {
+  for (let i = 0; i < cima.length; i += 4) {
+    const a = (cima[i + 3] ?? 0) / 255;
+    if (a > 0) for (let k = 0; k < 3; k++) baixo[i + k] = (cima[i + k] ?? 0) * a + (baixo[i + k] ?? 0) * (1 - a);
+  }
+}
+
+/** A peça com as mesmas estampas e os mesmos adornos que ela mostra no corpo. */
+function pintarPeca(g: Gravura, molde: Molde) {
+  const lugar = NO_ICONE[molde.lugar];
+  if (molde.tipo || !lugar) return pintarBase(g, molde);
+  const [y, vezes] = lugar;
+  const [tras, base, frente] = [new Gravura(L), new Gravura(L), new Gravura(L)];
+  pintarBase(base, molde);
+  for (const pedido of enfeitesDe(molde.desenho)) {
+    const estampa = lerEstampa(pedido);
+    if (estampa) estamparIcone(base.pixels, L, estampa, [M, y], vezes);
+  }
+  // A capa se vê por trás; o resto, de frente.
+  for (const adorno of adornosDoMolde(molde, daPaleta)) pintarAdorno(adorno, molde.lugar === "capa" ? 0 : 2, 0, [M, y], vezes, frente, tras);
+  for (const camada of [tras, base, frente]) sobrepor(g.pixels, camada.pixels);
 }
 
 const prontos = new Map<string, Gravura>();
