@@ -47,7 +47,10 @@ function porque(ficha: Ficha, no: No): string {
   if (motivo === "sabe") return "Você já sabe. É seu para sempre.";
   if (motivo === "longe") return no.caminho === null ? `Complete ${PONTAS_PARA_O_CENTRO} pontas do floco para acender o centro.` : "Aprenda antes um nó ligado a este.";
   if (motivo === "nivel") return `Pede nível ${no.nivel}.`;
-  if (motivo === "centelhas") return `Faltam ${no.custo - centelhasLivres(ficha)} centelhas.`;
+  if (motivo === "centelhas") {
+    const faltam = no.custo - centelhasLivres(ficha);
+    return faltam === 1 ? "Falta 1 centelha." : `Faltam ${faltam} centelhas.`;
+  }
   return "";
 }
 
@@ -116,7 +119,7 @@ function Mostra({ mostra, ficha, aoContinuar }: { mostra: Demonstracao; ficha: F
         <span className="mostra-tipo">{mostra.combo ? "Combo novo" : "Você aprendeu"}</span>
         <strong>{mostra.combo ?? h.nome}</strong>
         <p>{mostra.combo ? `${habilidade(mostra.nomes[0] ?? "soco").nome} e, logo depois, ${h.nome}.` : h.descricao}</p>
-        {!mostra.combo && <p className="quieto">{espaco > 0 && acao ? <>Já está num botão: <kbd className="so-com-mouse">{teclaDe(acao, atuais)}</kbd></> : "Ponha num botão em Botões da luta."}</p>}
+        {!mostra.combo && <p className="quieto">{espaco > 0 && acao ? <>Já está num botão<span className="so-com-mouse">: <kbd>{teclaDe(acao, atuais)}</kbd></span><span className="so-com-toque">.</span></> : "Ponha num botão em Botões da luta."}</p>}
       </div>
       <button type="button" className="segurar" onClick={aoContinuar}>
         <span>Continuar</span>

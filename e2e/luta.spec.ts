@@ -116,10 +116,15 @@ test("cada classe tem golpe, habilidades e alcance próprios", async ({ browser 
   await page.getByRole("button", { name: "Habilidades" }).click();
   await page.waitForTimeout(500);
   await foto(page, "floco");
+  await expect(page.getByText("Falta 1 centelha.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Botões da luta" }).click();
   await expect(page.locator(".habilidades li")).toHaveCount(7);
   await page.waitForTimeout(500);
   await foto(page, "habilidades");
+  // Os dois botões do alto têm a mesma cara: sem estilo, o da árvore ficava claro sobre claro.
+  const fundos = await page.locator(".painel header button").evaluateAll((botoes) => botoes.map((b) => getComputedStyle(b).backgroundColor));
+  expect(fundos).toHaveLength(2);
+  expect(new Set(fundos).size).toBe(1);
   await page.getByRole("button", { name: "Fechar" }).click();
   await page.getByRole("button", { name: "Ficha" }).click();
   await page.waitForTimeout(500);
