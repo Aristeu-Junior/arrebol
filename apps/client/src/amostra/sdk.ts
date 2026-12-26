@@ -3,7 +3,7 @@
  * Entra no lugar de `@colyseus/sdk`: a "sala" roda dentro da página, com as mesmas regras do servidor.
  */
 import {
-  pontoAlcancavel, type Ponto, BATIDA_MS, bolsaNova, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
+  pontoAlcancavel, type Ponto, BATIDA_MS, type Bolsa, bolsaNova, moldeDe, REGIOES, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
   type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse, VISTA,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
@@ -59,6 +59,19 @@ class PortalLocal extends SalaBase {
   }
 }
 
+/** Roupas para provar, uma de cada jeito: a tela Personagem leva ao nível que elas pedem. Só na versão de teste. */
+const PARA_PROVAR = [
+  "cota-do-jarl", "do-do-oni", "traje-do-jaguar", "vestes-das-fadas", "couraca-de-cinza", "armadura-de-aquiles", "peitoral-do-sol", "placas-de-gelo", "escamas-de-fafnir",
+  "elmo-de-geada", "elmo-da-valquiria", "coroa-de-chifres", "elmo-de-hades", "elmo-da-gargula", "chapeu-da-bruxa-do-pantano", "faixa-do-setimo-filho",
+  "ombreiras-de-ferro", "asas-de-pedra-jade", "ombreiras-de-gelo", "manto-de-folhas", "pele-do-leao-de-nemeia", "manto-do-vigia",
+  "capa-do-tengu", "asas-de-icaro", "capa-da-aurora-boreal", "bandeira-negra", "botas-de-sete-leguas", "grevas-de-magma", "botas-de-neve",
+];
+/** Na versão de teste se começa com roupas na mochila, algum ouro e todas as regiões abertas no mapa. */
+const bolsaDeProva = (): Bolsa => ({
+  ...bolsaNova(), ouro: 200, marcos: REGIOES.map(({ id }) => id),
+  pecas: PARA_PROVAR.flatMap((id, i) => { const molde = moldeDe(id); return molde ? [{ molde: id, raridade: molde.unica ? 4 : 3, nivel: molde.nivel, semente: i + 1 } as const] : []; }),
+});
+
 class ValeLocal extends SalaBase {
   readonly state: EstadoDoVale;
   private readonly mapa = criarPousoAlto();
@@ -78,7 +91,7 @@ class ValeLocal extends SalaBase {
     const ficha = fichaNova(ehClasse(classe) ? classe : "guardiao", roupa.raca);
     this.corpo = new Andarilho(this.mapa, { ...this.mapa.nascer }, ficha.classe);
     this.heroi = this.luta.entrar(EU, this.corpo, ficha);
-    this.convivio.entrar(EU, bolsaNova());
+    this.convivio.entrar(EU, bolsaDeProva());
     this.aparencia = codificarAparencia(vestirClasse(roupa, ficha.classe));
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
@@ -95,10 +108,11 @@ class ValeLocal extends SalaBase {
   };
 
   /** Só aqui: experimentar as habilidades altas sem lutar por horas. No servidor de verdade isto não existe. */
-  private readonly subir = () => {
+  private readonly subir = (e: Event) => {
     const { nivel, experiencia } = this.heroi.ficha;
-    const falta = experienciaPara(nivel) - experiencia;
-    if (Number.isFinite(falta)) this.luta.premiar(this.heroi, falta, this.corpo.posicao);
+    let falta = -experiencia;
+    for (let n = nivel; n < (e as CustomEvent<number>).detail; n++) falta += experienciaPara(n);
+    if (falta > 0) this.luta.premiar(this.heroi, falta, this.corpo.posicao);
   };
 
   override send(tipo: string, bruto?: unknown) {

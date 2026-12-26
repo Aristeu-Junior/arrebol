@@ -998,6 +998,13 @@
   .prosa-escolhas {
     grid-template-columns: 1fr;
   }
+  .prosa-trato strong,
+  .prosa-trato .premio {
+    flex: 1 0 100%;
+  }
+  .prosa-trato button {
+    flex: 1;
+  }
   .prosa header .ouro {
     font-size: 18px;
   }

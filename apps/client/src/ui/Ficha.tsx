@@ -116,9 +116,14 @@ export function Ficha({ ficha, aparencia, visitante, aoVerAparencia, aoDistribui
           </button>
         )}
         {import.meta.env.MODE === "amostra" && ficha.nivel < NIVEL_MAXIMO && (
-          <button type="button" className="simples" onClick={() => window.dispatchEvent(new Event("arrebol:subir-de-nivel"))}>
-            Subir um nível (só na versão de teste)
-          </button>
+          <>
+            <button type="button" className="simples" onClick={() => window.dispatchEvent(new CustomEvent("arrebol:subir-de-nivel", { detail: ficha.nivel + 1 }))}>
+              Subir um nível (só na versão de teste)
+            </button>
+            <button type="button" className="simples" onClick={() => window.dispatchEvent(new CustomEvent("arrebol:subir-de-nivel", { detail: NIVEL_MAXIMO }))}>
+              Ir ao nível {NIVEL_MAXIMO} e provar as roupas da mochila
+            </button>
+          </>
         )}
         {visitante && (
           <>
