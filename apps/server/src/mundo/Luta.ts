@@ -188,10 +188,10 @@ export class Luta {
     return true;
   }
 
-  /** Acende um nó do floco. Vale em qualquer lugar: subir de nível no meio da luta já pode ajudar. */
-  aprender(id: string, no: unknown): boolean {
+  /** Acende um nó do floco. `feitos` vem da bolsa, nunca do pedido. Vale em qualquer lugar: subir de nível no meio da luta já pode ajudar. */
+  aprender(id: string, no: unknown, feitos: number): boolean {
     const heroi = this.herois.get(id);
-    const ficha = heroi && aprender(heroi.ficha, no);
+    const ficha = heroi && aprender(heroi.ficha, no, feitos);
     if (!heroi || !ficha) return false;
     this.mudarFicha(heroi, ficha);
     return true;

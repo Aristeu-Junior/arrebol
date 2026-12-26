@@ -5,8 +5,9 @@ import { NOVAS_DO_CAMINHO, SUPREMA } from "./novas.ts";
 
 /**
  * A árvore de habilidades, em forma de floco de neve. Seis pontas saem do centro, duas por caminho.
- * Aprende-se de dentro para fora, sempre ligado a algo que já se sabe, e nada se desaprende:
- * com tempo, a mesma pessoa completa o floco inteiro.
+ * Aprende-se de dentro para fora, sempre ligado a algo que já se sabe, e nada se desaprende.
+ * O nível máximo paga menos da metade do floco: quem quer tudo escolhe por onde começar, ajuda os
+ * moradores, que é o que abre as pontas, e continua lutando depois do último nível.
  *
  * Em cada ponta há um tronco de cinco e dois pares de galhos. Os galhos de dentro encostam nos da
  * ponta vizinha: dá para passar de um caminho a outro sem voltar ao centro.
@@ -120,15 +121,17 @@ const MIOLO: Readonly<Record<Classe, readonly [Miolo, Miolo, Miolo]>> = {
 // ------------------------------------------------------------------ montar o floco
 
 const TRONCO = [
-  { custo: 1, nivel: 1, raio: 0.265 }, { custo: 1, nivel: 3, raio: 0.43 }, { custo: 2, nivel: 6, raio: 0.6 }, { custo: 3, nivel: 12, raio: 0.785 }, { custo: 5, nivel: 18, raio: 0.98 },
+  { custo: 1, nivel: 1, raio: 0.265 }, { custo: 1, nivel: 3, raio: 0.43 }, { custo: 3, nivel: 6, raio: 0.6 }, { custo: 4, nivel: 12, raio: 0.785 }, { custo: 7, nivel: 18, raio: 0.98 },
 ] as const;
 const GALHOS = [
-  { custo: 2, nivel: 7, raio: 0.65, desvio: -18 }, { custo: 2, nivel: 7, raio: 0.65, desvio: 18 }, { custo: 3, nivel: 14, raio: 0.88, desvio: -14 }, { custo: 3, nivel: 14, raio: 0.88, desvio: 14 },
+  { custo: 2, nivel: 7, raio: 0.65, desvio: -18 }, { custo: 2, nivel: 7, raio: 0.65, desvio: 18 }, { custo: 4, nivel: 14, raio: 0.88, desvio: -14 }, { custo: 4, nivel: 14, raio: 0.88, desvio: 14 },
 ] as const;
-const CUSTO_DO_CENTRO = 10;
+const CUSTO_DO_CENTRO = 20;
 const NIVEL_DO_CENTRO = 25;
 /** Quantas pontas completas acendem o centro. */
 export const PONTAS_PARA_O_CENTRO = 3;
+/** Quantos objetivos dos moradores já é preciso ter cumprido para a primeira ponta, a segunda, e assim por diante. */
+export const OBJETIVOS_POR_PONTA = [8, 12, 16, 20, 24, 28] as const;
 
 const deHabilidade = (nome: NomeDeHabilidade): Talento => ({ nome: habilidade(nome).nome, descricao: habilidade(nome).descricao, abre: nome });
 const porcento = (vezes: number) => Math.round((vezes - 1) * 100);
@@ -194,12 +197,17 @@ export function ligado(classe: Classe, caminhos: Caminhos, id: number): boolean 
   return vizinhos.length === 0 || vizinhos.some((v) => sabeNo(caminhos, v));
 }
 
+/** Quantos objetivos cumpridos este nó pede agora. Só as pontas pedem, e cada uma pede mais que a anterior. */
+export const provaDe = (classe: Classe, caminhos: Caminhos, id: number): number =>
+  floco(classe)[id]?.tamanho === "ponta" ? (OBJETIVOS_POR_PONTA[Math.min(pontasCompletas(caminhos), PONTAS - 1)] ?? 0) : 0;
+
 /** Por que um nó ainda não pode ser aprendido, ou null se pode. */
-export function impedimento(classe: Classe, caminhos: Caminhos, id: number, nivel: number, centelhas: number): "sabe" | "longe" | "nivel" | "centelhas" | null {
+export function impedimento(classe: Classe, caminhos: Caminhos, id: number, nivel: number, centelhas: number, feitos: number): "sabe" | "longe" | "nivel" | "prova" | "centelhas" | null {
   const no = floco(classe)[id];
   if (!no || sabeNo(caminhos, id)) return "sabe";
   if (!ligado(classe, caminhos, id)) return "longe";
   if (nivel < no.nivel) return "nivel";
+  if (feitos < provaDe(classe, caminhos, id)) return "prova";
   return centelhas < no.custo ? "centelhas" : null;
 }
 

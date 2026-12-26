@@ -176,6 +176,16 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - **Equilíbrio.** Um teste luta em cada região com as seis classes, no nível e com a roupa que se tem ali: os inimigos comuns caem em menos de 24 segundos e os chefes são vencidos por uma pessoa sozinha pelo menos metade das vezes.
 - O protocolo subiu para 13. O mapa de quem já jogava continua valendo: o vale não saiu do lugar.
 
+### Melhorias depois da fase 7
+
+- **Câmera.** O mundo aparece de mais longe, em escala inteira (`cena/zoom.ts`), e o minimapa virou um círculo no canto, com o nome do lugar.
+- **Tela.** Retrato com vida e fôlego, menus por ícone, pausa, diário e conversa com moradores refeitos (`tela.css`, `ui/`). Nomes trocados: Menu virou Opções, Ficha virou Personagem, Conversar virou Conversa e Botões da luta virou Barra de ação; os objetivos saíram da mochila para o Diário.
+- **Floco.** As pontas de fora custam mais e as provas pedem objetivos cumpridos com os moradores.
+- **Falas.** 180 falas de moradores, escolhidas pela classe, pela raça, pelo nível, pelo que a pessoa já fez e por onde já passou (`gente/falas.ts`). Não se repetem enquanto houver outra que sirva.
+- **Roupas.** Cada peça tem forma própria. O quarto campo de `desenho`, em `equipamento/vestes.ts`, traz adornos (`arte/adornos.ts`: chifres, peles, asas, saiotes) e estampas (`arte/estampas.ts`), como `pele:madeira+onca:preto`. O ícone usa os mesmos desenhos. Um teste reprova duas roupas do mesmo lugar com a mesma forma: trocar só a cor não basta.
+- **Monumentos.** `ferramentas/arte/volume.ts` dá fundura, face lateral e pé a 48 construções. Construção nova entra em `VOLUMES`. A sombra de contato é pintada em `cena/Ambiente.ts`.
+- **Versão de teste.** `npm run amostra` começa com roupas para provar e todas as regiões abertas no mapa.
+
 ### Como crescer o que há
 
 - **Região**: uma entrada em `REGIOES`, com blocos contados do canto dela. O chão vem do bioma (`biomas.ts`); o clima, de `cena/Clima.ts`; o céu, de `CEU`.

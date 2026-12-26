@@ -3,8 +3,8 @@
  * Entra no lugar de `@colyseus/sdk`: a "sala" roda dentro da página, com as mesmas regras do servidor.
  */
 import {
-  pontoAlcancavel, type Ponto, BATIDA_MS, bolsaNova, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
-  type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse,
+  pontoAlcancavel, type Ponto, BATIDA_MS, type Bolsa, bolsaNova, moldeDe, REGIOES, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
+  type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse, VISTA,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
 import { Convivio } from "../../../server/src/mundo/Convivio.ts";
@@ -12,7 +12,6 @@ import { type Heroi, Luta } from "../../../server/src/mundo/Luta.ts";
 import { retratarBicho, retratarHeroi } from "../../../server/src/mundo/retrato.ts";
 import { jogo } from "../jogo/estado.ts";
 
-const PERTO = { x: 600, y: 460 };
 const EU = "eu";
 
 // Sem servidor não há contas: a tela inicial oferece só entrar como visitante.
@@ -60,6 +59,19 @@ class PortalLocal extends SalaBase {
   }
 }
 
+/** Roupas para provar, uma de cada jeito: a tela Personagem leva ao nível que elas pedem. Só na versão de teste. */
+const PARA_PROVAR = [
+  "cota-do-jarl", "do-do-oni", "traje-do-jaguar", "vestes-das-fadas", "couraca-de-cinza", "armadura-de-aquiles", "peitoral-do-sol", "placas-de-gelo", "escamas-de-fafnir",
+  "elmo-de-geada", "elmo-da-valquiria", "coroa-de-chifres", "elmo-de-hades", "elmo-da-gargula", "chapeu-da-bruxa-do-pantano", "faixa-do-setimo-filho",
+  "ombreiras-de-ferro", "asas-de-pedra-jade", "ombreiras-de-gelo", "manto-de-folhas", "pele-do-leao-de-nemeia", "manto-do-vigia",
+  "capa-do-tengu", "asas-de-icaro", "capa-da-aurora-boreal", "bandeira-negra", "botas-de-sete-leguas", "grevas-de-magma", "botas-de-neve",
+];
+/** Na versão de teste se começa com roupas na mochila, algum ouro e todas as regiões abertas no mapa. */
+const bolsaDeProva = (): Bolsa => ({
+  ...bolsaNova(), ouro: 200, marcos: REGIOES.map(({ id }) => id),
+  pecas: PARA_PROVAR.flatMap((id, i) => { const molde = moldeDe(id); return molde ? [{ molde: id, raridade: molde.unica ? 4 : 3, nivel: molde.nivel, semente: i + 1 } as const] : []; }),
+});
+
 class ValeLocal extends SalaBase {
   readonly state: EstadoDoVale;
   private readonly mapa = criarPousoAlto();
@@ -79,7 +91,7 @@ class ValeLocal extends SalaBase {
     const ficha = fichaNova(ehClasse(classe) ? classe : "guardiao", roupa.raca);
     this.corpo = new Andarilho(this.mapa, { ...this.mapa.nascer }, ficha.classe);
     this.heroi = this.luta.entrar(EU, this.corpo, ficha);
-    this.convivio.entrar(EU, bolsaNova());
+    this.convivio.entrar(EU, bolsaDeProva());
     this.aparencia = codificarAparencia(vestirClasse(roupa, ficha.classe));
     this.state = this.retratar(0);
     this.relogio = setInterval(() => this.bater(), BATIDA_MS);
@@ -96,10 +108,11 @@ class ValeLocal extends SalaBase {
   };
 
   /** Só aqui: experimentar as habilidades altas sem lutar por horas. No servidor de verdade isto não existe. */
-  private readonly subir = () => {
+  private readonly subir = (e: Event) => {
     const { nivel, experiencia } = this.heroi.ficha;
-    const falta = experienciaPara(nivel) - experiencia;
-    if (Number.isFinite(falta)) this.luta.premiar(this.heroi, falta, this.corpo.posicao);
+    let falta = -experiencia;
+    for (let n = nivel; n < (e as CustomEvent<number>).detail; n++) falta += experienciaPara(n);
+    if (falta > 0) this.luta.premiar(this.heroi, falta, this.corpo.posicao);
   };
 
   override send(tipo: string, bruto?: unknown) {
@@ -113,7 +126,7 @@ class ValeLocal extends SalaBase {
     } else if (tipo === Mensagem.Redistribuir) {
       if (!this.luta.redistribuir(EU)) this.avisar(Mensagem.Recado, "Espere a luta acabar para devolver os pontos.");
     } else if (tipo === Mensagem.Aprender) {
-      this.luta.aprender(EU, bruto);
+      this.luta.aprender(EU, bruto, this.convivio.bolsaDe(EU)?.feitos.length ?? 0);
     } else if (tipo === Mensagem.Barra) {
       if (!this.luta.montarBarra(EU, bruto)) this.avisar(Mensagem.Recado, "Espere a luta acabar para trocar as habilidades.");
     } else if (tipo === Mensagem.Tratar || tipo === Mensagem.Usar || tipo === Mensagem.Equipar || tipo === Mensagem.Viajar) {
@@ -158,7 +171,7 @@ class ValeLocal extends SalaBase {
 
   private perto({ x, y }: { x: number; y: number }) {
     const aqui = this.corpo.posicao;
-    return Math.abs(x - aqui.x) <= PERTO.x && Math.abs(y - aqui.y) <= PERTO.y;
+    return Math.abs(x - aqui.x) <= VISTA.x && Math.abs(y - aqui.y) <= VISTA.y;
   }
 
   private retratar(tempo: number): EstadoDoVale {

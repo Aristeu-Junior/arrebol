@@ -266,45 +266,6 @@ button {
   pointer-events: auto;
 }
 
-.canto {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  left: 12px;
-  right: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.onde {
-  display: flex;
-  gap: 12px;
-  margin: 0;
-  padding: 6px 12px 7px;
-  background: var(--placa);
-  box-shadow: 0 0 0 4px var(--borda);
-}
-
-.onde strong {
-  font-weight: 400;
-}
-
-.onde span {
-  color: var(--quieto);
-  font-variant-numeric: tabular-nums;
-}
-
-.botoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  pointer-events: auto;
-}
-
-.botoes button,
 .trajes button,
 .fechar {
   padding: 6px 12px 7px;
@@ -313,10 +274,8 @@ button {
   box-shadow: 0 0 0 4px var(--borda);
 }
 
-.botoes button:hover,
 .trajes button:hover,
-.fechar:hover,
-.botoes button[aria-pressed="true"] {
+.fechar:hover {
   background: #4a3264;
   color: var(--brilho);
 }
@@ -467,69 +426,6 @@ button {
   background: #ffffff38;
 }
 
-.vitais {
-  position: absolute;
-  left: 50%;
-  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 66px);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 308px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.barra-vida {
-  --cor: #d94a3d;
-  height: 20px;
-}
-
-.barra-vida span {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  text-align: center;
-  line-height: 19px;
-  text-shadow: 0 2px 0 var(--noite);
-  font-variant-numeric: tabular-nums;
-}
-
-.vitais[data-fraca="true"] .barra-vida {
-  box-shadow: 0 0 0 4px var(--ruim);
-}
-
-.barra-folego {
-  --cor: #6fc3df;
-  height: 8px;
-}
-
-.nivel {
-  position: absolute;
-  top: -4px;
-  right: calc(100% + 12px);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  background: var(--placa);
-  box-shadow: 0 0 0 4px var(--borda);
-  font-weight: 400;
-  font-size: 26px;
-  color: var(--brilho);
-}
-
-.vitais .barra-experiencia {
-  height: 4px;
-  margin: 0;
-}
-
-.escudo {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: #bfe6ff;
-  opacity: 0.55;
-}
-
 .barra b,
 .numeros b,
 .ficha b {
@@ -537,45 +433,6 @@ button {
 }
 
 /* Efeitos ativos: a tarja de baixo encolhe junto com o tempo que resta. */
-.efeitos {
-  position: absolute;
-  bottom: calc(100% + 12px);
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.efeitos li {
-  position: relative;
-  padding: 1px 8px 5px;
-  background: var(--noite);
-  color: var(--cor);
-  font-size: 18px;
-  white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--cor);
-}
-
-.efeitos li[data-ruim="true"] {
-  box-shadow: 0 0 0 2px var(--ruim);
-}
-
-.efeitos li::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 3px;
-  background: var(--cor);
-  transform-origin: left;
-  animation: escorrer var(--dura) linear forwards;
-}
 
 @keyframes escorrer {
   to {
@@ -592,26 +449,7 @@ button {
   transform: translateX(-50%);
 }
 
-.segunda-fileira {
-  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 156px);
-  gap: 10px;
-  opacity: 0.86;
-}
-
 /* Sobrando largura, a segunda fileira continua a primeira, sem cobrir nada. */
-@media (min-width: 1200px) {
-  .segunda-fileira {
-    left: calc(50% + 304px);
-    bottom: max(24px, env(safe-area-inset-bottom));
-    transform: none;
-  }
-}
-
-.segunda-fileira .casa {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-}
 
 .casa[data-vazia="true"] canvas {
   opacity: 0.3;
@@ -765,21 +603,8 @@ button {
 }
 
 /* No meio da luta, o que não ajuda a lutar fica quase apagado; volta ao passar o mouse. */
-.canto,
 .conversa {
   transition: opacity 0.4s steps(5);
-}
-
-.mundo[data-lutando="true"] :is(.canto, .conversa) {
-  opacity: 0.3;
-}
-
-.mundo[data-lutando="true"] .canto:is(:hover, :focus-within) {
-  opacity: 1;
-}
-
-.mundo[data-lutando="true"] :is(.letreiro, .dica, .rumo-objetivo, .chamado) {
-  opacity: 0;
 }
 
 /* A casa pisca quando a habilidade sai e quando volta a ficar pronta. */
@@ -884,9 +709,6 @@ button {
     width: 80px;
     height: 80px;
   }
-  .segunda-fileira {
-    display: none;
-  }
   .trocar-fileira {
     position: absolute;
     top: -46px;
@@ -924,20 +746,6 @@ button {
   }
   .casa[data-lugar="13"] {
     grid-area: 3 / 1;
-  }
-  .vitais {
-    top: 72px;
-    bottom: auto;
-    left: 76px;
-    width: 200px;
-    transform: none;
-  }
-  .efeitos {
-    top: calc(100% + 12px);
-    right: -120px;
-    bottom: auto;
-    flex-wrap: wrap;
-    justify-content: flex-start;
   }
   .mundo .dica,
   .mundo .aviso {
@@ -985,158 +793,10 @@ button {
 }
 
 /* O canto do que fazer: ouro, comida e objetivo. */
-.rumo {
-  position: absolute;
-  top: 66px;
-  left: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  width: min(270px, calc(100% - 32px));
-  pointer-events: none;
-}
 
-.rumo-topo {
-  display: flex;
-  gap: 12px;
-}
-
-.rumo button {
-  padding: 5px 10px 6px;
-  border: 0;
-  background: var(--placa);
-  box-shadow: 0 0 0 4px var(--borda);
-  pointer-events: auto;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-}
-
-.rumo button:hover {
-  background: #4a3264;
-}
-
-.rumo b,
-.rumo strong,
-.prosa strong,
 .mochila strong {
   font-weight: 400;
   color: var(--brilho);
-}
-
-.rumo-objetivo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 18px;
-}
-
-.rumo-objetivo strong {
-  font-size: 20px;
-}
-
-.chamado {
-  position: absolute;
-  left: 50%;
-  bottom: 172px;
-  padding: 8px 16px 10px;
-  border: 0;
-  background: var(--brilho);
-  color: var(--noite);
-  box-shadow: 0 0 0 4px var(--noite);
-  transform: translateX(-50%);
-  white-space: nowrap;
-}
-
-.chamado kbd {
-  margin-left: 6px;
-  padding: 0 6px 1px;
-  background: var(--noite);
-  color: var(--brilho);
-  font: inherit;
-}
-
-.prosa {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  width: min(620px, calc(100% - 32px));
-  max-height: min(64vh, 560px);
-  background: var(--placa);
-  box-shadow: 0 0 0 4px var(--borda), 0 0 0 8px var(--noite);
-  transform: translateX(-50%);
-}
-
-.prosa header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px 0 4px;
-  background: #35264f;
-}
-
-.prosa header .miniatura {
-  /* Em tamanho 2, com a cabeça passando por cima da borda. */
-  margin: -52px -24px 0 -20px;
-}
-
-.prosa h2 {
-  flex: 1;
-  margin: 0;
-  font-size: 26px;
-  font-weight: 400;
-  color: var(--brilho);
-}
-
-.prosa h2 span {
-  display: block;
-  font-size: 18px;
-  color: var(--quieto);
-}
-
-.prosa-corpo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px 18px;
-  overflow-y: auto;
-  scrollbar-color: var(--borda) transparent;
-}
-
-.prosa-corpo p,
-.prosa-corpo h3 {
-  margin: 0;
-}
-
-.prosa-corpo h3 {
-  font-size: 20px;
-  font-weight: 400;
-  color: var(--quieto);
-}
-
-.prosa-fala {
-  font-size: 22px;
-  line-height: 1.3;
-}
-
-.prosa-trato {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 14px 12px;
-  background: #35264f;
-}
-
-.prosa-trato .entrar {
-  margin-left: auto;
-  font-size: 22px;
 }
 
 .premio {
@@ -1217,32 +877,6 @@ button {
 .mochila .painel-corpo > p,
 .mochila h3 {
   margin: 0;
-}
-
-.menu {
-  position: absolute;
-  top: 66px;
-  right: 16px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  background: var(--placa);
-  box-shadow: 0 0 0 4px var(--borda);
-}
-
-.menu button {
-  padding: 9px 16px 10px;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-
-.menu button:hover,
-.menu button:focus-visible {
-  outline: none;
-  background: #4a3264;
-  color: var(--brilho);
 }
 
 .novidade {
@@ -1694,10 +1328,6 @@ button {
   pointer-events: none;
   transform: translateX(-50%);
   animation: chegar 4.6s ease-out both;
-}
-
-.mundo[data-lutando="true"] .letreiro-da-regiao {
-  display: none;
 }
 
 .letreiro-da-regiao strong {
@@ -2209,47 +1839,11 @@ button {
   gap: 14px;
 }
 
-@media (max-width: 380px) {
-  .botoes button {
-    padding-inline: 5px;
-    font-size: 15px !important;
-  }
-}
-
 @media (max-width: 640px) {
-  .onde {
-    font-size: 18px;
-  }
-  .latencia {
-    display: none;
-  }
   .conversa[data-aberta="true"] {
     z-index: 1;
   }
-  .botoes {
-    gap: 8px;
-  }
-  .botoes button {
-    position: relative;
-    padding: 5px 7px 6px;
-    font-size: 17px;
-  }
   /* No canto, para os cinco menus continuarem numa linha só. */
-  .botoes .novidade {
-    position: absolute;
-    top: -9px;
-    right: -7px;
-    margin: 0;
-    padding: 0 4px 1px;
-    font-size: 15px;
-    line-height: 1;
-  }
-  .vitais {
-    top: 108px;
-    bottom: auto;
-    left: 76px;
-    transform: none;
-  }
   .alvo {
     top: 156px;
   }
@@ -2260,10 +1854,6 @@ button {
   .letreiro {
     top: 236px;
     font-size: 32px;
-  }
-  .menu {
-    top: 104px;
-    right: 8px;
   }
   .painel.mapa:not(.porta) {
     transform: none;
@@ -2391,38 +1981,10 @@ button {
   font-size: 16px;
 }
 
-@media (pointer: coarse) {
-  .rumo {
-    top: 204px;
-    left: 12px;
-    width: 190px;
-    font-size: 18px;
-  }
-  .rumo-objetivo {
-    font-size: 16px;
-  }
-  .rumo-objetivo .quieto {
-    display: none;
-  }
-  .rumo-objetivo strong {
-    font-size: 18px;
-  }
-  .chamado {
-    bottom: 264px;
-  }
-  .prosa {
-    width: calc(100% - 24px);
-    max-height: 62vh;
-  }
-}
-
 @media (max-width: 640px) {
   .balcao li {
     gap: 8px;
     padding: 8px;
-  }
-  .prosa-trato .entrar {
-    margin-left: 0;
   }
 }
 

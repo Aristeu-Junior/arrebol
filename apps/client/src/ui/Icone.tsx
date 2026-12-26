@@ -1,6 +1,7 @@
 import type { Aparencia, Peca } from "@arrebol/shared";
 import { useEffect, useRef } from "react";
 import type { Gravura } from "../arte/gravura.ts";
+import { gravarMenu, type IconeDeMenu, LADO_DO_MENU } from "../arte/iconesDeMenu.ts";
 import { gravarPeca } from "../arte/iconesDePeca.ts";
 import { gravarArma, gravarCoisa, gravarIcone, gravarReforco, LADO_DA_COISA, LADO_DO_ICONE, type NomeDeCoisa, type NomeDeIcone } from "../arte/icones.ts";
 
@@ -13,6 +14,7 @@ function Quadro({ chave, gravar, lado = LADO_DO_ICONE, classe = "icone" }: { cha
   return <canvas ref={tela} className={classe} width={lado} height={lado} aria-hidden="true" />;
 }
 
+export const IconeDoMenu = ({ nome }: { nome: IconeDeMenu }) => <Quadro chave={nome} classe="icone-de-menu" lado={LADO_DO_MENU} gravar={() => gravarMenu(nome)} />;
 export const Icone = ({ nome }: { nome: NomeDeIcone }) => <Quadro chave={nome} gravar={() => gravarIcone(nome)} />;
 export const IconeDeNo = ({ nome }: { nome: string }) => <Quadro chave={nome} classe="coisa" lado={LADO_DA_COISA} gravar={() => gravarReforco(nome)} />;
 export const IconeDeArma = ({ arma }: { arma: Aparencia["arma"] }) => <Quadro chave={arma} gravar={() => gravarArma(arma)} />;

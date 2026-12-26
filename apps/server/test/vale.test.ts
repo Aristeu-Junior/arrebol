@@ -112,7 +112,7 @@ describe("ver só quem está perto", () => {
     const [ana, beto] = [await entrar(), await entrar()];
     await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1", "Visitante 2"]), 3000);
     const { x, y } = eu(beto);
-    levar(beto, 200, 1700);
+    levar(beto, 200, 4000);
     await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1"]), 3000);
     expect(nomes(beto)).toEqual(["Visitante 2"]);
     expect(ana.state.pessoas).toBe(2);
@@ -132,7 +132,7 @@ describe("ver só quem está perto", () => {
 describe("conversa e roupa", () => {
   it("a fala chega limpa a quem está perto, e só a eles", async () => {
     const [ana, beto, caio] = [await entrar(), await entrar(), await entrar()];
-    levar(caio, 200, 1700);
+    levar(caio, 200, 4000);
     await vi.waitFor(() => expect(nomes(ana)).toEqual(["Visitante 1", "Visitante 2"]), 3000);
     const [emAna, emBeto, emCaio] = [ana, beto, caio].map((s) => ouvir(s, Mensagem.Falar)) as [Fala[], Fala[], Fala[]];
     ana.send(Mensagem.Falar, "  oi,\n gente  ");

@@ -34,11 +34,10 @@ describe("moradores", () => {
       }
     }
   });
-  it("têm aparência válida e algo a dizer", () => {
+  it("têm aparência válida", () => {
     for (const nome of NOMES_DE_MORADOR) {
-      const { aparencia, falas } = MORADORES[nome];
+      const { aparencia } = MORADORES[nome];
       expect(limparAparencia(aparencia), nome).toEqual(aparencia);
-      expect(falas.length).toBeGreaterThan(1);
     }
   });
 });

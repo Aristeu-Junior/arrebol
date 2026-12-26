@@ -1,6 +1,7 @@
 import "@fontsource/jersey-10/latin-400.css";
 import "@fontsource/jersey-15/latin-400.css";
 import "./estilo.css";
+import "./tela.css";
 import { createRoot } from "react-dom/client";
 import { abrirCenario } from "./cena/jogo.ts";
 import { jogo } from "./jogo/estado.ts";

@@ -3,7 +3,7 @@ import { type SchemaType, schema, StateView, t } from "@colyseus/schema";
 import {
   type Aparencia, ALCANCE_DA_VOZ, alcancavel, type Bolsa, bolsaNova, BATIDA_MS, cabe, codificarAparencia, covisDoPousoAlto, ehClasse, type Ficha as FichaDeJogo, fichaNova, criarPousoAlto, decodificarAparencia, ERRO_PASSE, ERRO_VERSAO, type Evento, refugioDoPousoAlto, vestirClasse,
   type Fala, lerEntradas, limparFala, Limite, type Mapa, Mensagem, PESSOAS_POR_VALE, type Ponto, protocoloCompativel,
-  SUBSTITUIDO,
+  SUBSTITUIDO, VISTA,
 } from "@arrebol/shared";
 import type { Contas, PersonagemAberto } from "../contas/Contas.ts";
 import type { Passe, Passes } from "../contas/Passes.ts";
@@ -105,8 +105,6 @@ export interface ServicosDoVale {
   guardarACadaMs: number;
 }
 
-/** Metade da área enviada a cada um: a maior tela comum, com folga para ninguém surgir do nada. */
-const PERTO = { x: 600, y: 460 };
 /** Só some um pouco depois do limite, para não piscar quem anda bem na beirada. */
 const FOLGA = 64;
 /** A cada quantas batidas se refaz a lista de quem está perto. */
@@ -119,7 +117,7 @@ const TENTATIVAS_DE_GUARDAR = 3;
 function acertarVista(visao: StateView, vendo: Set<string>, id: string, aqui: Ponto, la: Ponto, ficha: Jogador | BichoVisto) {
   const via = vendo.has(id);
   const folga = via ? FOLGA : 0;
-  const ve = Math.abs(aqui.x - la.x) <= PERTO.x + folga && Math.abs(aqui.y - la.y) <= PERTO.y + folga;
+  const ve = Math.abs(aqui.x - la.x) <= VISTA.x + folga && Math.abs(aqui.y - la.y) <= VISTA.y + folga;
   if (ve === via) return;
   if (ve) {
     vendo.add(id);
@@ -169,7 +167,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     [Mensagem.Aprender]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
       if (!pessoa?.trocas.gastar(performance.now())) return;
-      if (this.luta.aprender(pessoa.id, bruto)) void this.guardar(pessoa);
+      if (this.luta.aprender(pessoa.id, bruto, this.convivio.bolsaDe(pessoa.id)?.feitos.length ?? 0)) void this.guardar(pessoa);
     },
     [Mensagem.Barra]: (cliente: Client, bruto: unknown) => {
       const pessoa = this.gente.get(cliente.sessionId);
@@ -441,7 +439,7 @@ export abstract class Vale extends Room<{ state: EstadoVale }> {
     for (const { id, cliente, corpo } of this.gente.values()) {
       if (!cliente) continue;
       const { x, y } = corpo.posicao;
-      const perto = redondos.filter((e) => Math.abs(e.x - x) <= PERTO.x && Math.abs(e.y - y) <= PERTO.y && ((e.t !== "experiencia" && e.t !== "achou") || e.em === id));
+      const perto = redondos.filter((e) => Math.abs(e.x - x) <= VISTA.x && Math.abs(e.y - y) <= VISTA.y && ((e.t !== "experiencia" && e.t !== "achou") || e.em === id));
       if (perto.length > 0) cliente.send(Mensagem.Eventos, perto);
     }
   }

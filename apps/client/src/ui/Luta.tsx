@@ -1,8 +1,8 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  bencao, type Elemento, ESQUIVA, experienciaPara, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_MAXIMO, habilidadeDe, MARCAS, NIVEL_DA_RACA, NIVEL_DO_ESPACO, POR_PAGINA, PULO, RACA, RACIAL, TAMANHO_DA_BARRA, vidaDoBicho,
+  type Elemento, ESQUIVA, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, habilidadeDe, NIVEL_DA_RACA, NIVEL_DO_ESPACO, POR_PAGINA, PULO, RACA, RACIAL, TAMANHO_DA_BARRA, vidaDoBicho,
 } from "@arrebol/shared";
-import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto, NOME_DO_ELEMENTO } from "../arte/elementos.ts";
+import { NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import type { NomeDeIcone } from "../arte/icones.ts";
 import { type AlvoNaTela, luta } from "../jogo/luta.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
@@ -116,19 +116,9 @@ function Ferida({ vida }: { vida: number }) {
   return vez > 0 ? <div key={vez} className="ferida" aria-hidden="true" /> : null;
 }
 
-/** Bênçãos e marcas de quem joga, com o tempo escorrendo. O tempo conta a partir de quando apareceram. */
-function Efeito({ nome, segundos, cor, ruim, descricao }: { nome: string; segundos: number; cor: string; ruim?: boolean; descricao: string }) {
-  return (
-    <li data-ruim={ruim} title={descricao} style={{ "--cor": cor, "--dura": `${segundos}s` } as CSSProperties}>
-      {nome}
-    </li>
-  );
-}
-
-/** Vida, fôlego, habilidades e alvo. */
+/** Habilidades e alvo. A vida e o fôlego ficam em `Eu`. */
 export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) => void }) {
-  const { vida, vidaMaxima, escudo, folego, nivel, abertos, presteza, recargas, marcas, bencaos, alvo, levantaEm, derrubadoPor, pagina } = useSyncExternalStore(luta.ouvir, luta.ler);
-  const falta = experienciaPara(ficha.nivel);
+  const { vida, folego, nivel, abertos, presteza, recargas, alvo, levantaEm, derrubadoPor, pagina } = useSyncExternalStore(luta.ouvir, luta.ler);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const tecla = (qual: number) => (qual === 0 ? "Clique" : teclaDe(ACAO_DO_ESPACO[qual] ?? "golpe", atuais));
   // Com as fileiras trocadas, as teclas de uma valem pela outra.
@@ -150,56 +140,6 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
     <>
       <Ferida vida={vida} />
       {alvo && <Alvo alvo={alvo} />}
-      <div className="vitais" data-fraca={vida <= vidaMaxima * 0.3}>
-        <b className="nivel" aria-label={`Nível ${nivel}`}>
-          {nivel}
-        </b>
-        <div
-          className="barra barra-vida"
-          role="meter"
-          aria-label="Vida"
-          aria-valuenow={vida}
-          aria-valuemin={0}
-          aria-valuemax={vidaMaxima}
-          style={{ "--parte": `${(vida / vidaMaxima) * 100}%` } as CSSProperties}
-        >
-          {escudo > 0 && <i className="escudo" style={{ width: `${Math.min(100, (escudo / vidaMaxima) * 100)}%` }} />}
-          <span>
-            <b data-testid="vida">{vida}</b>
-            {escudo > 0 && ` +${escudo}`} / {vidaMaxima}
-          </span>
-        </div>
-        <div
-          className="barra barra-folego"
-          role="meter"
-          aria-label="Fôlego"
-          aria-valuenow={folego}
-          aria-valuemin={0}
-          aria-valuemax={FOLEGO_MAXIMO}
-          style={{ "--parte": `${(folego / FOLEGO_MAXIMO) * 100}%` } as CSSProperties}
-        />
-        <div
-          className="barra barra-experiencia"
-          role="meter"
-          aria-label="Experiência"
-          aria-valuenow={ficha.experiencia}
-          aria-valuemin={0}
-          aria-valuemax={Number.isFinite(falta) ? falta : 0}
-          style={{ "--parte": `${Number.isFinite(falta) ? (ficha.experiencia / falta) * 100 : 100}%` } as CSSProperties}
-        />
-        {marcas.length + bencaos.length > 0 && (
-          <ul className="efeitos" aria-label="Efeitos em você">
-            {bencaos.map((qual) => {
-              const { nome, descricao, segundos } = bencao(qual);
-              return <Efeito key={qual} nome={nome} descricao={descricao} segundos={qual === "furia" ? 0 : segundos} cor={emTexto(COR_DA_BENCAO[qual])} />;
-            })}
-            {marcas.map((elemento) => {
-              const marca = MARCAS[elemento];
-              return marca && <Efeito key={elemento} ruim nome={marca.nome} descricao={marca.nome} segundos={marca.segundos} cor={emTexto(COR_DO_ELEMENTO[elemento])} />;
-            })}
-          </ul>
-        )}
-      </div>
       <div className="casas" role="toolbar" aria-label="Golpes" data-caido={levantaEm !== null}>
         {espacos.filter(naFrente).map((qual, i) => casa(qual, i))}
         {casa(RACIAL, RACIAL)}

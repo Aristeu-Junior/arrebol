@@ -4,7 +4,7 @@ import { caminharAte, chegar as chegarNoVale, comPersonagem } from "./ajuda.ts";
 import { abrirTunel } from "../apps/server/robos/atraso.ts";
 
 const foto = (page: Page, nome: string) => page.screenshot({ path: `test-results/${nome}-${test.info().project.name}.png` });
-const bloco = async (page: Page) => (await page.getByTestId("bloco").innerText()).split(",").map(Number) as [number, number];
+const bloco = async (page: Page) => (await page.getByTestId("bloco").textContent() ?? "").split(",").map(Number) as [number, number];
 
 /** Conta, personagem e mundo, já andando. */
 async function chegar(browser: Browser, nome: string, endereco = "") {
@@ -20,7 +20,7 @@ async function despedir({ page, contexto }: { page: Page; contexto: BrowserConte
 }
 
 async function dizer(page: Page, texto: string) {
-  await page.getByRole("button", { name: "Conversar" }).click();
+  await page.getByRole("button", { name: "Conversa", exact: true }).click();
   await page.getByLabel("Sua fala").fill(texto);
   await page.getByRole("button", { name: "Falar" }).click();
 }

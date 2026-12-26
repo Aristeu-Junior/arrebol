@@ -7,6 +7,7 @@ import { COR_DA_CLASSE } from "../arte/elementos.ts";
 import { EscolhaDeClasse } from "./EscolhaDeClasse.tsx";
 import { DaRaca } from "./DaRaca.tsx";
 import { Retrato } from "./Retrato.tsx";
+import { Fechar } from "./Fechar.tsx";
 
 const porcento = (n: number) => `${(n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 /** O que a ficha mostra, e como cada número é lido. */
@@ -24,10 +25,11 @@ const LINHAS: readonly { nome: string; ler: (n: Numeros) => string }[] = [
   { nome: "Duração das marcas", ler: (n) => porcento(n.marcas) },
 ];
 
-export function Ficha({ ficha, aparencia, visitante, aoDistribuir, aoRedistribuir, aoTrocarClasse, aoFechar }: {
+export function Ficha({ ficha, aparencia, visitante, aoVerAparencia, aoDistribuir, aoRedistribuir, aoTrocarClasse, aoFechar }: {
   ficha: DadosDaFicha;
   aparencia: Aparencia;
   visitante: boolean;
+  aoVerAparencia: () => void;
   aoDistribuir: (pontos: Partial<Atributos>) => void;
   aoRedistribuir: () => void;
   aoTrocarClasse: (classe: Classe) => void;
@@ -47,12 +49,10 @@ export function Ficha({ ficha, aparencia, visitante, aoDistribuir, aoRedistribui
   const mexer = (atributo: Atributo, passo: number) => setRascunho({ de: ficha, pontos: { ...novos, [atributo]: novos[atributo] + passo } });
 
   return (
-    <aside className="painel painel-largo ficha" aria-label="Ficha">
+    <aside className="painel painel-largo ficha" aria-label="Personagem">
       <header>
-        <h2>Ficha</h2>
-        <button type="button" className="fechar" onClick={aoFechar}>
-          Fechar
-        </button>
+        <h2>Personagem</h2>
+        <Fechar ao={aoFechar} />
       </header>
       <div className="painel-corpo">
         <div className="ficha-topo">
@@ -70,6 +70,9 @@ export function Ficha({ ficha, aparencia, visitante, aoDistribuir, aoRedistribui
             <span className="quieto">{ficha.nivel >= NIVEL_MAXIMO ? "Nível máximo por enquanto" : `${ficha.experiencia} de ${falta} de experiência`}</span>
           </div>
         </div>
+        <button type="button" className="simples" onClick={aoVerAparencia}>
+          Mudar a aparência
+        </button>
         <DaRaca raca={ficha.raca} nivel={ficha.nivel} />
 
         <h3>
@@ -113,9 +116,14 @@ export function Ficha({ ficha, aparencia, visitante, aoDistribuir, aoRedistribui
           </button>
         )}
         {import.meta.env.MODE === "amostra" && ficha.nivel < NIVEL_MAXIMO && (
-          <button type="button" className="simples" onClick={() => window.dispatchEvent(new Event("arrebol:subir-de-nivel"))}>
-            Subir um nível (só na versão de teste)
-          </button>
+          <>
+            <button type="button" className="simples" onClick={() => window.dispatchEvent(new CustomEvent("arrebol:subir-de-nivel", { detail: ficha.nivel + 1 }))}>
+              Subir um nível (só na versão de teste)
+            </button>
+            <button type="button" className="simples" onClick={() => window.dispatchEvent(new CustomEvent("arrebol:subir-de-nivel", { detail: NIVEL_MAXIMO }))}>
+              Ir ao nível {NIVEL_MAXIMO} e provar as roupas da mochila
+            </button>
+          </>
         )}
         {visitante && (
           <>

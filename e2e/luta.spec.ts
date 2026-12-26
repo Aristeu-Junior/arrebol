@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { PNG } from "pngjs";
+import { enquadrarMundo } from "../apps/client/src/cena/zoom.ts";
 import { aparelhoNovo, bloco, foto, noMenu, visitar } from "./ajuda.ts";
 
 const vida = async (page: Page) => Number(await page.getByTestId("vida").innerText());
@@ -7,12 +8,13 @@ const vida = async (page: Page) => Number(await page.getByTestId("vida").innerTe
 /** Vai clicando na direção de um bloco distante; o jogo acha o caminho. */
 async function viajar(page: Page, x: number, y: number, chegar: (onde: [number, number]) => boolean | Promise<boolean>) {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const lado = 32 * enquadrarMundo(width, height, await page.evaluate(() => devicePixelRatio)).zoom;
   for (let vez = 0; vez < 60; vez++) {
     const onde = await bloco(page);
     if (await chegar(onde)) return onde;
     const [dx, dy] = [x - onde[0], y - onde[1]];
     const passo = Math.min(1, 4 / Math.max(Math.abs(dx), Math.abs(dy), 1));
-    await page.mouse.click(width / 2 + dx * passo * width * 0.09, height * 0.48 + dy * passo * height * 0.055);
+    await page.mouse.click(width / 2 + dx * passo * lado, height / 2 + dy * passo * lado);
     await page.waitForTimeout(650);
   }
   throw new Error(`Não cheguei a ${x}, ${y}; parei em ${await bloco(page)}.`);
@@ -61,7 +63,7 @@ test("as teclas mudam na hora e continuam depois de recarregar", async ({ browse
   test.skip(test.info().project.name === "celular", "Celular não tem teclado para configurar.");
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  await noMenu(page, "Teclas");
+  await noMenu(page, "Controles");
   await page.getByRole("button", { name: "Esquivar, principal: Shift" }).click();
   await page.keyboard.press("ControlLeft");
   await expect(page.getByRole("alert")).toContainText("fecharia o jogo");
@@ -79,7 +81,7 @@ test("as teclas mudam na hora e continuam depois de recarregar", async ({ browse
 test("dá para escolher quanto a luta mostra, e a escolha fica guardada", async ({ browser }) => {
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  await noMenu(page, "Luta na tela");
+  await noMenu(page, "Tela e luta");
   const tremor = page.getByRole("group", { name: "Tremor da tela" });
   await expect(tremor.getByRole("button", { name: "Inteiro" })).toHaveAttribute("aria-pressed", "true");
   await tremor.getByRole("button", { name: "Nenhum" }).click();
@@ -87,7 +89,7 @@ test("dá para escolher quanto a luta mostra, e a escolha fica guardada", async 
   await page.waitForTimeout(400);
   await foto(page, "ajustes");
   await visitar(page);
-  await noMenu(page, "Luta na tela");
+  await noMenu(page, "Tela e luta");
   await expect(tremor.getByRole("button", { name: "Nenhum" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: "Números de dano" }).getByRole("button", { name: "Importantes" })).toHaveAttribute("aria-pressed", "true");
   expect(erros).toEqual([]);
@@ -117,16 +119,15 @@ test("cada classe tem golpe, habilidades e alcance próprios", async ({ browser 
   await page.waitForTimeout(500);
   await foto(page, "floco");
   await expect(page.getByText("Falta 1 centelha.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Botões da luta" }).click();
+  await page.getByRole("button", { name: "Barra de ação" }).click();
   await expect(page.locator(".habilidades li")).toHaveCount(7);
   await page.waitForTimeout(500);
   await foto(page, "habilidades");
-  // Os dois botões do alto têm a mesma cara: sem estilo, o da árvore ficava claro sobre claro.
-  const fundos = await page.locator(".painel header button").evaluateAll((botoes) => botoes.map((b) => getComputedStyle(b).backgroundColor));
-  expect(fundos).toHaveLength(2);
-  expect(new Set(fundos).size).toBe(1);
+  // Sem estilo, o botão da árvore ficava claro sobre claro: o fundo tem de ser escuro.
+  const fundo = await page.getByRole("button", { name: /^Árvore/ }).evaluate((b) => getComputedStyle(b).backgroundColor);
+  expect((fundo.match(/\d+/g) ?? []).slice(0, 3).reduce((soma, v) => soma + Number(v), 0)).toBeLessThan(300);
   await page.getByRole("button", { name: "Fechar" }).click();
-  await page.getByRole("button", { name: "Ficha" }).click();
+  await page.getByRole("button", { name: "Personagem", exact: true }).click();
   await page.waitForTimeout(500);
   await foto(page, "ficha");
   expect(erros).toEqual([]);
@@ -209,7 +210,7 @@ test("os botões da tela usam as habilidades sem fazer o personagem andar", asyn
   await page.waitForTimeout(600);
   expect(await bloco(page)).toEqual(antes);
   // Escrevendo na conversa, as letras das habilidades são só letras.
-  await page.getByRole("button", { name: "Conversar" }).click();
+  await page.getByRole("button", { name: "Conversa", exact: true }).click();
   await page.keyboard.type("quero remar");
   await expect(page.getByLabel("Sua fala")).toHaveValue("quero remar");
   await expect(page.locator('.casa[data-qual="1"]')).toHaveAttribute("data-pronta", "true");

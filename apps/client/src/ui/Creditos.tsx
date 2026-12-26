@@ -1,4 +1,5 @@
 import creditos from "../arte/gerado/creditos.json";
+import { Fechar } from "./Fechar.tsx";
 
 const REPOSITORIO = "https://github.com/Aristeu-Junior/arrebol/blob/main/CREDITOS.md";
 
@@ -7,9 +8,7 @@ export function Creditos({ aoFechar }: { aoFechar: () => void }) {
     <aside className="painel painel-largo" aria-label="Créditos">
       <header>
         <h2>Créditos</h2>
-        <button type="button" className="fechar" onClick={aoFechar}>
-          Fechar
-        </button>
+        <Fechar ao={aoFechar} />
       </header>
       <div className="painel-corpo texto">
         <p>

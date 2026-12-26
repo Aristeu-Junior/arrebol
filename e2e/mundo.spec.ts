@@ -41,7 +41,7 @@ test("anda até onde se clica ou toca", async ({ page }) => {
 test("troca de classe e de roupa na hora e lembra depois de recarregar", async ({ page }) => {
   const erros = vigiarErros(page);
   await visitar(page);
-  await page.getByRole("button", { name: "Ficha" }).click();
+  await page.getByRole("button", { name: "Personagem", exact: true }).click();
   await page.getByRole("button", { name: "Experimentar outra classe" }).click();
   await page.getByRole("group", { name: "Classe" }).getByRole("button", { name: "Mago" }).click();
   await expect(page.locator(".ficha-topo strong")).toHaveText("Mago");
@@ -60,7 +60,7 @@ test("troca de classe e de roupa na hora e lembra depois de recarregar", async (
   await page.waitForTimeout(600);
   await foto(page, "visitante");
   await page.getByRole("button", { name: "Entrar no vale" }).click();
-  await page.getByRole("button", { name: "Ficha" }).click();
+  await page.getByRole("button", { name: "Personagem", exact: true }).click();
   await expect(page.locator(".ficha-topo")).toContainText("Elfo · Nível 1");
   expect(erros).toEqual([]);
 });
@@ -68,7 +68,7 @@ test("troca de classe e de roupa na hora e lembra depois de recarregar", async (
 test("o mapa mostra onde a pessoa está e o nível dos bichos", async ({ page }) => {
   const erros = vigiarErros(page);
   await visitar(page);
-  await page.getByRole("button", { name: "Mapa" }).click();
+  await page.getByRole("button", { name: "Mapa", exact: true }).click();
   const mapa = page.getByLabel("Mapa", { exact: true }).last();
   await expect(mapa.getByRole("img")).toHaveAccessibleName("Você está em Vila de Pouso Alto");
   await expect(mapa.locator('span[data-aqui="true"]')).toHaveText("Vila de Pouso Alto");

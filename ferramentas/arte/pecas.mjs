@@ -91,12 +91,36 @@ export const PECAS = {
 
   "tronco-legiao": [camada(35, "torso/clothes/longsleeve/longsleeve2/{c}", "tecido"), camada(60, "torso/armour/legion/{c}", "metal")],
   "tronco-fraque": [camada(35, "torso/clothes/longsleeve/longsleeve2/{c}"), camada(60, "torso/clothes/longsleeve/longsleeve2_cardigan/{c}", "tecido")],
-  "tronco-quimono": [camada(35, "torso/clothes/longsleeve/longsleeve2_vneck/{c}", "tecido"), camada(70, "torso/waist/obi/{t}", "metal", { paleta: "tecido" })],
+  "tronco-quimono": [camada(35, "torso/clothes/longsleeve/longsleeve2_vneck/{c}", "tecido"), camada(70, "torso/waist/obi/{t}", "metal", { paleta: "tecido", base: "brown" })],
+  "tronco-regata": [camada(35, "torso/clothes/sleeveless/sleeveless2/{c}", "tecido")],
+  "tronco-decote": [camada(35, "torso/clothes/sleeveless/sleeveless2_vneck/{c}", "tecido")],
+  "tronco-gibao": [camada(35, "torso/clothes/sleeveless/sleeveless2/{c}", "tecido"), camada(60, "torso/armour/leather/{c}", "couro", { base: "leather" })],
+  "tronco-colete": [camada(35, "torso/clothes/longsleeve/longsleeve2/{c}"), camada(60, "torso/clothes/sleeveless/sleeveless2_buttoned/{c}", "tecido")],
+  "tronco-blusa": [camada(35, "torso/clothes/shortsleeve/shortsleeves2/{c}", "tecido")],
+  "tronco-lorigao": [camada(35, "torso/clothes/sleeveless/sleeveless2/{c}", "tecido"), camada(60, "torso/armour/legion/{c}", "metal")],
+  "tronco-meia-placa": [camada(50, "torso/chainmail/{c}", "metal"), camada(60, "torso/armour/plate/{c}", "metal")],
+  "tronco-avental": [camada(35, "torso/clothes/longsleeve/longsleeves_cuffed/{c}"), camada(60, "torso/aprons/overalls/{c}", "tecido")],
+
+  "pernas-bombacha": [camada(20, "legs/pantaloons/{t}", "tecido")],
+  "pernas-justa": [camada(20, "legs/hose/{t}", "tecido-escuro")],
+  "pernas-listrada": [camada(20, "legs/formal_striped/{t}", "tecido")],
+  "pernas-calcao": [camada(20, "legs/shorts/shorts/{t}", "tecido")],
+
+  // Pequenas peças que se somam a uma armadura.
+  "extra-bracadeiras": [camada(68, "arms/bracers/{t}", "metal")],
+  "extra-bracos": [camada(61, "arms/armour/plate/{t}", "metal")],
+  "extra-luvas": [camada(70, "arms/hands/gloves/{t}", "couro")],
+  "extra-punhos": [camada(68, "arms/wrists/lace/{t}")],
+  "extra-faixa": [camada(70, "torso/waist/obi/{t}", "metal", { paleta: "tecido", base: "brown" })],
+  "extra-laco": [camada(70, "torso/waist/obi/{t}", "metal", { paleta: "tecido", base: "brown" }), camada(71, "torso/waist/obi/knot/left/{t}", "metal", { paleta: "tecido", base: "brown" })],
+  "extra-colar": [camada(82, "neck/necklace/beaded_large/{t}", "metal")],
   "pernas-saiote": [camada(20, "legs/skirts/legion/{t}", "tecido")],
 
   "pes-sandalias": [camada(15, "feet/sandals/{t}", "couro")],
   "pes-sapatos": [camada(15, "feet/shoes/basic/{t}", "couro")],
   "pes-botas-de-pele": [camada(25, "feet/boots/rimmed/{t}", "couro")],
+  "pes-canos": [camada(25, "feet/boots/revised/{t}", "couro")],
+  "pes-bico": [camada(15, "feet/armour/plate/{t}", "metal"), camada(26, "feet/accessory/plate_toe_thick/{t}", "metal")],
   "pes-tabi": [camada(15, "feet/socks/tabi/{t}", "couro", { base: "brown" })],
 
   "capa-debruada": [camada(85, "cape/solid/fg", "tecido"), camada(5, "cape/solid/bg", "tecido"), camada(86, "cape/trim", "metal", { paleta: "tecido", base: "brown" })],
@@ -116,7 +140,7 @@ export const PECAS = {
   "tronco-camisa": [camada(35, "torso/clothes/longsleeve/longsleeve2/{c}", "tecido")],
   "tronco-couro": [
     camada(35, "torso/clothes/longsleeve/longsleeve2/{c}", "tecido"),
-    camada(60, "torso/armour/leather/{c}", "couro"),
+    camada(60, "torso/armour/leather/{c}", "couro", { base: "leather" }),
   ],
   "tronco-malha": [camada(50, "torso/chainmail/{c}", "metal")],
   "tronco-placas": [

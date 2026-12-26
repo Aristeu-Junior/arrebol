@@ -1,6 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { sons } from "../arte/som.ts";
-import { type Atributos, type Barra, centelhasLivres, type Classe, type NomeDeItem, type Pedido, pontosLivres, TRAJES, type Troca } from "@arrebol/shared";
+import { type Atributos, type Barra, centelhasLivres, type Classe, cumprido, emAndamento, type NomeDeItem, objetivo, type Pedido, pontosLivres, TRAJES, type Troca } from "@arrebol/shared";
 import { comidaDe, comoAparece, type EstadoDoJogo, guardarVisitante, jogo, seguindo, vestir, type Painel } from "../jogo/estado.ts";
 import { luta } from "../jogo/luta.ts";
 import { acaoDa, teclaDe, teclas } from "../jogo/teclas.ts";
@@ -9,15 +8,20 @@ import { Ajustes } from "./Ajustes.tsx";
 import { Chegada, regiaoDo } from "./Chegada.tsx";
 import { Conversa } from "./Conversa.tsx";
 import { Creditos } from "./Creditos.tsx";
+import { Diario } from "./Diario.tsx";
+import { Doca } from "./Doca.tsx";
 import { Espelho } from "./Espelho.tsx";
+import { Eu } from "./Eu.tsx";
 import { Ficha } from "./Ficha.tsx";
 import { Floco } from "./Floco.tsx";
 import { Habilidades } from "./Habilidades.tsx";
 import { Luta } from "./Luta.tsx";
 import { Mapa } from "./Mapa.tsx";
+import { Minimapa } from "./Minimapa.tsx";
 import { Mochila } from "./Mochila.tsx";
+import { Opcoes } from "./Opcoes.tsx";
 import { Prosa } from "./Prosa.tsx";
-import { Chamado, Rumo } from "./Rumo.tsx";
+import { Bolso, Chamado, Rumo } from "./Rumo.tsx";
 import { Teclas } from "./Teclas.tsx";
 
 const TEMPO_DO_LETREIRO = 2800;
@@ -72,7 +76,6 @@ function comerCom(usar: AcoesNoVale["usar"]) {
 /** Abre a conversa com quem está ao alcance da voz, ou fecha a que está aberta. */
 const falarComQuemEstaPerto = () => jogo.mudar({ prosa: jogo.ler().prosa ? null : jogo.ler().perto, painel: "nenhum" });
 
-const PRINCIPAIS = [["ficha", "Ficha"], ["habilidades", "Habilidades"], ["mapa", "Mapa"]] as const;
 
 export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; portal: ConexaoDoPortal; acoes: AcoesNoVale }) {
   const { painel, lugar, bloco, jaAndou, jaLutou, aparencia, erro, conversa, pessoas, voltando, ficha, visitante, bolsa, perto, prosa } = estado;
@@ -80,9 +83,8 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   const comida = comidaDe(bolsa);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const { lutando } = useSyncExternalStore(luta.ouvir, luta.ler);
-  const novidades: Partial<Record<Painel, number>> = { ficha: pontosLivres(ficha), habilidades: centelhasLivres(ficha) };
+  const novidades: Partial<Record<Painel, number>> = { ficha: pontosLivres(ficha), habilidades: centelhasLivres(ficha), diario: emAndamento(bolsa).filter((o) => objetivo(o).meta.tipo !== "falar" && cumprido(bolsa, o)).length };
   const [falando, setFalando] = useState(false);
-  const [comSom, setComSom] = useState(sons.ligado);
   const alternar = (qual: Painel) => jogo.mudar({ painel: jogo.ler().painel === qual ? "nenhum" : qual });
   const fechar = () => jogo.mudar({ painel: "nenhum" });
   const { usar } = acoes;
@@ -97,9 +99,13 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
         evento.preventDefault();
         setFalando(true);
       }
-      if (evento.key === "Escape") jogo.mudar({ painel: "nenhum", prosa: null });
+      if (evento.key === "Escape") {
+        // Fecha o que estiver aberto; sem nada aberto, é a pausa.
+        const { painel: aberto, prosa: comQuem } = jogo.ler();
+        jogo.mudar({ painel: aberto === "nenhum" && !comQuem ? "menu" : "nenhum", prosa: null });
+      }
       const acao = acaoDa(evento.code);
-      if (acao === "ficha" || acao === "habilidades" || acao === "mapa" || acao === "mochila") jogo.mudar({ painel: jogo.ler().painel === acao ? "nenhum" : acao });
+      if (acao === "ficha" || acao === "habilidades" || acao === "mapa" || acao === "mochila" || acao === "diario") jogo.mudar({ painel: jogo.ler().painel === acao ? "nenhum" : acao });
       if (acao === "conversar") falarComQuemEstaPerto();
       if (acao === "comer") comerCom(usar);
     };
@@ -116,55 +122,26 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
   }, [usar]);
 
   return (
-    <div className="mundo" data-floco={painel === "habilidades"} data-lutando={lutando && painel === "nenhum" && !falando && !prosa}>
-      <div className="canto">
+    <div className="mundo" data-floco={painel === "habilidades"} data-painel={painel !== "nenhum" && painel !== "menu"} data-prosa={prosa !== null && painel === "nenhum"} data-lutando={lutando && painel === "nenhum" && !falando && !prosa}>
+      <Eu nome={estado.nome} ficha={ficha} aparencia={comoAparece(estado)} aoAbrir={() => alternar("ficha")} />
+      <Bolso bolsa={bolsa} comida={comida} tecla={teclaDe("comer", atuais)} aoAbrir={() => alternar("mochila")} aoComer={comer} />
+      <div className="lugar">
         <p className="onde">
           <strong>{lugar ?? (bloco.x < 80 && bloco.y < 59 ? "Vale do Arrebol" : "Estrada")}</strong>
+        </p>
+        <Minimapa bloco={bloco} bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} aoAbrir={() => alternar("mapa")} />
+        <p className="onde-exato">
           <span data-testid="bloco">
             {bloco.x}, {bloco.y}
           </span>
           <Companhia portal={portal} pessoas={pessoas} />
         </p>
-        <nav className="botoes" aria-label="Menus">
-          {PRINCIPAIS.map(([qual, nome]) => (
-            <button key={qual} type="button" aria-pressed={painel === qual} aria-label={nome} title={`${nome} (${teclaDe(qual, atuais)})`} onClick={() => alternar(qual)}>
-              {nome}
-              {(novidades[qual] ?? 0) > 0 && <span className="novidade">{novidades[qual]}</span>}
-            </button>
-          ))}
-          <button type="button" aria-pressed={falando} onClick={() => setFalando(!falando)}>
-            Conversar
-          </button>
-          <button type="button" aria-pressed={painel === "menu"} aria-expanded={painel === "menu"} onClick={() => alternar("menu")}>
-            Menu
-          </button>
-        </nav>
+        <Rumo bolsa={bolsa} seguindo={alvo} bloco={bloco} aoAbrir={() => alternar("diario")} />
       </div>
-      {painel === "menu" && (
-        <div className="menu" role="group" aria-label="Menu">
-          <button type="button" onClick={() => alternar("espelho")}>
-            Aparência
-          </button>
-          <button type="button" onClick={() => alternar("ajustes")}>
-            Luta na tela
-          </button>
-          <button type="button" className="so-com-mouse" onClick={() => alternar("teclas")}>
-            Teclas
-          </button>
-          <button type="button" aria-pressed={comSom} aria-label="Som" onClick={() => setComSom(sons.alternar())}>
-            {comSom ? "Som ligado" : "Som desligado"}
-          </button>
-          <button type="button" onClick={() => alternar("creditos")}>
-            Créditos
-          </button>
-          <button type="button" onClick={acoes.sair}>
-            Sair
-          </button>
-        </div>
-      )}
+      <Doca painel={painel} novidades={novidades} falando={falando} aoAbrir={alternar} aoFalar={() => setFalando(!falando)} />
+      {painel === "menu" && <Opcoes aoAbrir={alternar} aoSair={acoes.sair} aoFechar={fechar} />}
       {lugar && lugar !== regiaoDo(bloco)?.nome && <Letreiro key={lugar} lugar={lugar} />}
       {painel === "nenhum" && !prosa && <Chegada bloco={bloco} nivel={ficha.nivel} marcos={bolsa.marcos} />}
-      <Rumo bolsa={bolsa} seguindo={alvo} bloco={bloco} comida={comida} tecla={teclaDe("comer", atuais)} aoAbrir={() => alternar("mochila")} aoComer={comer} />
       {perto && !prosa && painel === "nenhum" && !falando && <Chamado quem={perto} tecla={teclaDe("conversar", atuais)} aoFalar={falarComQuemEstaPerto} />}
       <Luta ficha={ficha} aoAgir={acoes.agir} />
       <Conversa linhas={conversa} aberta={falando} aoAbrir={setFalando} aoFalar={acoes.falar} />
@@ -197,19 +174,21 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       {painel === "ajustes" && <Ajustes aoFechar={fechar} />}
       {painel === "teclas" && <Teclas aoFechar={fechar} />}
       {painel === "mochila" && (
-        <Mochila aparencia={comoAparece(estado)} bolsa={bolsa} ficha={ficha} aoTrocar={acoes.equipar} seguindo={alvo} aoUsar={acoes.usar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={fechar} />
+        <Mochila aparencia={comoAparece(estado)} bolsa={bolsa} ficha={ficha} aoTrocar={acoes.equipar} aoUsar={acoes.usar} aoFechar={fechar} />
       )}
+      {painel === "diario" && <Diario bolsa={bolsa} seguindo={alvo} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={fechar} />}
       {prosa && painel === "nenhum" && (
-        <Prosa com={prosa} bolsa={bolsa} ficha={ficha} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
+        <Prosa key={prosa} com={prosa} bolsa={bolsa} ficha={ficha} aoTratar={acoes.tratar} aoSeguir={(escolhido) => jogo.mudar({ escolhido })} aoFechar={() => jogo.mudar({ prosa: null })} />
       )}
       {painel === "mapa" && <Mapa bolsa={bolsa} nivel={ficha.nivel} seguindo={alvo} bloco={bloco} lugar={lugar} aoViajar={acoes.viajar} aoFechar={fechar} />}
-      {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}
+      {painel === "habilidades" && <Floco key={ficha.classe} ficha={ficha} feitos={bolsa.feitos.length} aoAprender={acoes.aprender} aoVerBotoes={() => jogo.mudar({ painel: "botoes" })} aoFechar={fechar} />}
       {painel === "botoes" && <Habilidades ficha={ficha} aoVerArvore={() => jogo.mudar({ painel: "habilidades" })} aoMontarBarra={acoes.montarBarra} aoFechar={fechar} />}
       {painel === "ficha" && (
         <Ficha
           ficha={ficha}
           aparencia={comoAparece(estado)}
           visitante={visitante}
+          aoVerAparencia={() => alternar("espelho")}
           aoDistribuir={acoes.distribuir}
           aoRedistribuir={acoes.redistribuir}
           aoTrocarClasse={(classe) => {

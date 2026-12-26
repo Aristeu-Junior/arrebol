@@ -22,7 +22,7 @@ export interface LinhaDaConversa {
   minha: boolean;
 }
 
-export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "botoes" | "mapa" | "teclas" | "ajustes" | "mochila";
+export type Painel = "nenhum" | "menu" | "espelho" | "creditos" | "ficha" | "habilidades" | "botoes" | "mapa" | "teclas" | "ajustes" | "mochila" | "diario";
 
 /** Uma habilidade, ou as duas de um combo, para o personagem mostrar sem lutar de verdade. */
 export interface Demonstracao {
@@ -38,6 +38,8 @@ export interface EstadoDoJogo {
   codigo: string | null;
   /** Está no vale sem conta: nada fica guardado no servidor. */
   visitante: boolean;
+  /** Nome do personagem, ou null para visitante. */
+  nome: string | null;
   aparencia: Aparencia;
   conversa: readonly LinhaDaConversa[];
   /** Quantas pessoas estão neste vale. */
@@ -70,6 +72,7 @@ export const jogo = criarLoja<EstadoDoJogo>({
   conta: null,
   codigo: null,
   visitante: true,
+  nome: null,
   aparencia: lerAparencia(),
   ficha: fichaNova("guardiao", "humano"),
   conversa: [],

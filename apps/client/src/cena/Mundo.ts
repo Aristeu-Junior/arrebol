@@ -15,7 +15,7 @@ import { type Abencoado, Efeitos } from "./Efeitos.ts";
 import { Ambiente } from "./Ambiente.ts";
 import { Clima } from "./Clima.ts";
 import { Perto } from "./perto.ts";
-import { ajustes } from "../jogo/ajustes.ts";
+import { ajustes, andarComACamera } from "../jogo/ajustes.ts";
 import { Moradores } from "./Moradores.ts";
 import { Gente } from "./Gente.ts";
 import { type Luz, Penumbra } from "./Penumbra.ts";
@@ -34,6 +34,9 @@ const ANIMADOS: Readonly<Record<string, number>> = { fogueira: 9, cachoeira: 7 }
 export function aquecer() {
   for (const endereco of [enderecoDoCenario, ...Object.values(enderecosDoChao)]) if (!endereco.startsWith("blob:")) void fetch(endereco).catch(() => undefined);
 }
+
+/** Quando a roda do mouse mexeu na câmera. Fica fora da cena, que é recriada a cada mudança. */
+let rodou = -Infinity;
 
 export class Mundo extends Phaser.Scene {
   private vale!: ConexaoDoVale;
@@ -130,6 +133,13 @@ export class Mundo extends Phaser.Scene {
     this.controles = new Controles(this, this.mapa, arena, (p) => this.mostrarMarca(p));
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => sons.acordar());
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, () => sons.acordar());
+    this.input.on(Phaser.Input.Events.POINTER_WHEEL, (_: unknown, __: unknown, ___: number, dy: number) => {
+      // Um giro da roda manda vários avisos: vale um passo de cada vez.
+      const agora = performance.now();
+      if (dy === 0 || agora - rodou < 450) return;
+      rodou = agora;
+      andarComACamera(dy > 0 ? 1 : -1);
+    });
     const pedir = (qual: number) => {
       sons.acordar();
       this.controles.pedir(qual);

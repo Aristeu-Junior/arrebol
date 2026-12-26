@@ -1,6 +1,6 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ARVORES, centelhasGastas, centelhasLivres, CUSTO_DO_FLOCO, type Ficha, FICHAS, floco, habilidade, impedimento, MAESTRIA_MAXIMA, NIVEL_MAXIMO, type No, type NomeDeHabilidade, nosDe, type Passivas, PONTAS_PARA_O_CENTRO, sabeNo,
+  ARVORES, centelhasGastas, centelhasLivres, CUSTO_DO_FLOCO, type Ficha, FICHAS, floco, habilidade, impedimento, MAESTRIA_MAXIMA, NIVEL_MAXIMO, type No, type NomeDeHabilidade, nosDe, type Passivas, PONTAS_PARA_O_CENTRO, provaDe, sabeNo,
 } from "@arrebol/shared";
 import { COR_DO_ELEMENTO, emTexto } from "../arte/elementos.ts";
 import type { NomeDeIcone, NomeDeTalento } from "../arte/icones.ts";
@@ -10,6 +10,7 @@ import { teclaDe, teclas } from "../jogo/teclas.ts";
 import { ESPACO_NA_BARRA } from "./Habilidades.tsx";
 import { Icone, IconeDeNo } from "./Icone.tsx";
 import { Magia } from "./Magia.ts";
+import { Fechar } from "./Fechar.tsx";
 
 /** Quanto se segura para aprender. */
 const CARGA_MS = 1100;
@@ -42,11 +43,15 @@ function useRaio() {
   return raio;
 }
 
-function porque(ficha: Ficha, no: No): string {
-  const motivo = impedimento(ficha.classe, ficha.caminhos, no.id, ficha.nivel, centelhasLivres(ficha));
+function porque(ficha: Ficha, no: No, feitos: number): string {
+  const motivo = impedimento(ficha.classe, ficha.caminhos, no.id, ficha.nivel, centelhasLivres(ficha), feitos);
   if (motivo === "sabe") return "Você já sabe. É seu para sempre.";
   if (motivo === "longe") return no.caminho === null ? `Complete ${PONTAS_PARA_O_CENTRO} pontas do floco para acender o centro.` : "Aprenda antes um nó ligado a este.";
   if (motivo === "nivel") return `Pede nível ${no.nivel}.`;
+  if (motivo === "prova") {
+    const pede = provaDe(ficha.classe, ficha.caminhos, no.id);
+    return `Os moradores ainda não confiam em você: cumpra ${pede} objetivos (${feitos} de ${pede}).`;
+  }
   if (motivo === "centelhas") {
     const faltam = no.custo - centelhasLivres(ficha);
     return faltam === 1 ? "Falta 1 centelha." : `Faltam ${faltam} centelhas.`;
@@ -119,7 +124,7 @@ function Mostra({ mostra, ficha, aoContinuar }: { mostra: Demonstracao; ficha: F
         <span className="mostra-tipo">{mostra.combo ? "Combo novo" : "Você aprendeu"}</span>
         <strong>{mostra.combo ?? h.nome}</strong>
         <p>{mostra.combo ? `${habilidade(mostra.nomes[0] ?? "soco").nome} e, logo depois, ${h.nome}.` : h.descricao}</p>
-        {!mostra.combo && <p className="quieto">{espaco > 0 && acao ? <>Já está num botão<span className="so-com-mouse">: <kbd>{teclaDe(acao, atuais)}</kbd></span><span className="so-com-toque">.</span></> : "Ponha num botão em Botões da luta."}</p>}
+        {!mostra.combo && <p className="quieto">{espaco > 0 && acao ? <>Já está num botão<span className="so-com-mouse">: <kbd>{teclaDe(acao, atuais)}</kbd></span><span className="so-com-toque">.</span></> : "Ponha num botão em Barra de ação."}</p>}
       </div>
       <button type="button" className="segurar" onClick={aoContinuar}>
         <span>Continuar</span>
@@ -129,15 +134,15 @@ function Mostra({ mostra, ficha, aoContinuar }: { mostra: Demonstracao; ficha: F
 }
 
 /** A árvore de habilidades em forma de floco de neve. */
-export function Floco({ ficha, aoAprender, aoVerBotoes, aoFechar }: { ficha: Ficha; aoAprender: (no: number) => void; aoVerBotoes: () => void; aoFechar: () => void }) {
+export function Floco({ ficha, feitos, aoAprender, aoVerBotoes, aoFechar }: { ficha: Ficha; feitos: number; aoAprender: (no: number) => void; aoVerBotoes: () => void; aoFechar: () => void }) {
   const { classe, caminhos, nivel } = ficha;
   const nos = floco(classe);
   const livres = centelhasLivres(ficha);
   const r = useRaio();
   const lado = r * 2 + 130;
   const meio = lado / 2;
-  const pode = (no: No) => impedimento(classe, caminhos, no.id, nivel, livres) === null;
-  const [escolhido, setEscolhido] = useState<number>(() => (nos.find(pode) ?? nos.find((n) => impedimento(classe, caminhos, n.id, nivel, livres) !== "sabe") ?? nos[0])?.id ?? 0);
+  const pode = (no: No) => impedimento(classe, caminhos, no.id, nivel, livres, feitos) === null;
+  const [escolhido, setEscolhido] = useState<number>(() => (nos.find(pode) ?? nos.find((n) => impedimento(classe, caminhos, n.id, nivel, livres, feitos) !== "sabe") ?? nos[0])?.id ?? 0);
   const [mostra, setMostra] = useState<Demonstracao | null>(null);
   const [recente, setRecente] = useState<number | null>(null);
   const esperando = useRef<number | null>(null);
@@ -197,7 +202,7 @@ export function Floco({ ficha, aoAprender, aoVerBotoes, aoFechar }: { ficha: Fic
   };
   if (!no) return null;
   const cor = corDe(ficha, no);
-  const motivo = porque(ficha, no);
+  const motivo = porque(ficha, no, feitos);
   const gastas = centelhasGastas(classe, caminhos);
   return (
     <section className="floco" aria-label="Árvore de habilidades" data-mostrando={mostra !== null}>
@@ -208,11 +213,9 @@ export function Floco({ ficha, aoAprender, aoVerBotoes, aoFechar }: { ficha: Fic
           <span className="so-largo quieto"> · {saldo(ficha)}</span>
         </p>
         <button type="button" onClick={aoVerBotoes}>
-          Botões da luta
+          Barra de ação
         </button>
-        <button type="button" className="fechar" onClick={aoFechar}>
-          Fechar
-        </button>
+        <Fechar ao={aoFechar} />
       </header>
       <div className="floco-janela" ref={janela}>
         <div className="floco-campo" style={{ width: lado, height: lado }}>
@@ -233,7 +236,7 @@ export function Floco({ ficha, aoAprender, aoVerBotoes, aoFechar }: { ficha: Fic
           {nos.map((n) => {
             const { x, y } = ondeFica(n);
             const sabe = sabeNo(caminhos, n.id);
-            const estado = sabe ? "feito" : pode(n) ? "pode" : impedimento(classe, caminhos, n.id, nivel, livres) === "longe" ? "longe" : "quase";
+            const estado = sabe ? "feito" : pode(n) ? "pode" : impedimento(classe, caminhos, n.id, nivel, livres, feitos) === "longe" ? "longe" : "quase";
             return (
               <button key={n.id} type="button" className="no" data-tamanho={n.tamanho} data-estado={estado} data-recente={recente === n.id} aria-pressed={escolhido === n.id} aria-label={`${n.talento.nome}. ${TIPO[n.tamanho]}${sabe ? ", aprendido" : ""}`}
                 style={{ left: x, top: y, "--cor": emTexto(corDe(ficha, n)) } as CSSProperties} onClick={() => setEscolhido(n.id)}>
@@ -259,6 +262,7 @@ export function Floco({ ficha, aoAprender, aoVerBotoes, aoFechar }: { ficha: Fic
         <p>{no.talento.descricao}</p>
         <p className="quieto">
           Custa {no.custo} {no.custo === 1 ? "centelha" : "centelhas"} · nível {no.nivel}
+          {no.tamanho === "ponta" && !sabeNo(caminhos, no.id) && ` · ${provaDe(classe, caminhos, no.id)} objetivos cumpridos`}
         </p>
         {motivo ? (
           <p className="floco-motivo" data-sabe={sabeNo(caminhos, no.id)}>

@@ -1,7 +1,10 @@
+import { DISTANCIAS, type Distancia } from "../cena/zoom.ts";
 import { criarLoja } from "./loja.ts";
 
 /** Gostos de cada um sobre como a luta aparece. Ficam só neste navegador. */
 export interface Ajustes {
+  /** De quão longe a câmera olha o mundo. */
+  distancia: Distancia;
   /** Tremor da câmera, de 0 (nenhum) a 2 (inteiro). */
   tremor: 0 | 1 | 2;
   /** Pausa curtinha quando um golpe forte acerta. */
@@ -17,6 +20,7 @@ export interface Ajustes {
 
 const CHAVE = "arrebol.ajustes";
 export const OPCOES_DOS_AJUSTES = {
+  distancia: DISTANCIAS,
   tremor: [2, 1, 0],
   pausa: [true, false],
   numeros: ["todos", "importantes", "nenhum"],
@@ -26,7 +30,7 @@ export const OPCOES_DOS_AJUSTES = {
 } as const satisfies { [K in keyof Ajustes]: readonly Ajustes[K][] };
 
 /** Quem pediu menos movimento ao sistema começa sem tremor e sem pausa. */
-export const padraoDosAjustes = (calmo: boolean): Ajustes => ({ tremor: calmo ? 0 : 2, pausa: !calmo, numeros: "todos", particulas: 2, outros: "apagados", telaLimpa: true });
+export const padraoDosAjustes = (calmo: boolean): Ajustes => ({ distancia: "normal", tremor: calmo ? 0 : 2, pausa: !calmo, numeros: "todos", particulas: 2, outros: "apagados", telaLimpa: true });
 
 export function limparAjustes(bruto: unknown, calmo: boolean): Ajustes {
   const dado = (typeof bruto === "object" && bruto !== null ? bruto : {}) as Record<string, unknown>;
@@ -47,6 +51,12 @@ function lerGuardados(): Ajustes {
 }
 
 export const ajustes = criarLoja<Ajustes>(typeof localStorage === "undefined" ? padraoDosAjustes(false) : lerGuardados());
+
+/** Um passo da câmera: para mais perto (-1) ou para mais longe (1). */
+export function andarComACamera(passo: 1 | -1) {
+  const nova = DISTANCIAS[DISTANCIAS.indexOf(ajustes.ler().distancia) + passo];
+  if (nova) ajustar({ distancia: nova });
+}
 
 export function ajustar(mudanca: Partial<Ajustes>) {
   ajustes.mudar(mudanca);

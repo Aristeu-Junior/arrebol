@@ -29,8 +29,9 @@ export const ACOES = {
   conversar: { nome: "Falar com morador", padrao: ["KeyX", ""] },
   comer: { nome: "Comer", padrao: ["KeyH", ""] },
   mochila: { nome: "Mochila", padrao: ["KeyB", "KeyI"] },
-  ficha: { nome: "Ficha", padrao: ["KeyC", ""] },
+  ficha: { nome: "Personagem", padrao: ["KeyC", ""] },
   habilidades: { nome: "Habilidades", padrao: ["KeyK", ""] },
+  diario: { nome: "Diário", padrao: ["KeyL", ""] },
   mapa: { nome: "Mapa", padrao: ["KeyM", ""] },
 } as const satisfies Record<string, { nome: string; padrao: readonly [string, string] }>;
 

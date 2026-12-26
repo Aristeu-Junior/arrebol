@@ -1,3 +1,5 @@
+import { VISTA } from "@arrebol/shared";
+
 export interface Enquadramento {
   largura: number;
   altura: number;
@@ -13,8 +15,12 @@ export interface Medida {
 }
 
 export const NO_TITULO: Medida = { altura: 270, larguraMinima: 236 };
-/** No mundo a câmera fica mais longe: cerca de onze blocos de altura. */
-export const NO_MUNDO: Medida = { altura: 360, larguraMinima: 270 };
+/** No mundo a câmera fica mais longe: cerca de quinze blocos de altura. */
+export const NO_MUNDO: Medida = { altura: 480, larguraMinima: 350 };
+
+export type Distancia = "perto" | "normal" | "longe";
+export const DISTANCIAS = ["perto", "normal", "longe"] as const satisfies readonly Distancia[];
+const PASSO_DA_DISTANCIA: Record<Distancia, number> = { perto: 1, normal: 0, longe: -1 };
 
 /** Espaço que o nome, a placa e o rodapé ocupam no pé da tela, em pixels de CSS. */
 const INTERFACE_NO_PE = 205;
@@ -35,6 +41,18 @@ export function enquadrar(larguraCss: number, alturaCss: number, densidade: numb
     altura: Math.ceil(altura / inteiro),
     zoom: inteiro / densidade,
   };
+}
+
+/**
+ * O mundo na distância que a pessoa escolheu. Cada distância é um zoom inteiro a mais ou a menos,
+ * e a tela nunca mostra além do que o servidor conta: lá fora os inimigos surgiriam do nada.
+ */
+export function enquadrarMundo(larguraCss: number, alturaCss: number, densidade: number, distancia: Distancia = "normal"): Enquadramento {
+  const normal = enquadrar(larguraCss, alturaCss, densidade, NO_MUNDO);
+  const [largura, altura] = [Math.max(1, larguraCss * densidade), Math.max(1, alturaCss * densidade)];
+  const menor = Math.max(1, Math.ceil(largura / (VISTA.x * 2)), Math.ceil(altura / (VISTA.y * 2)));
+  const inteiro = Math.max(menor, Math.round(normal.zoom * densidade) + PASSO_DA_DISTANCIA[distancia]);
+  return { largura: Math.ceil(largura / inteiro), altura: Math.ceil(altura / inteiro), zoom: inteiro / densidade };
 }
 
 /** O chão sobe em telas pequenas para a interface não cobrir os personagens. */

@@ -9,6 +9,7 @@ import { moldeDe } from "../../packages/shared/src/index.ts";
 import { BESTAS, ENFEITES } from "./bestas.ts";
 import { LUGARES } from "./lugares.ts";
 import { PROPRIAS } from "./proprias.ts";
+import { darVolume, VOLUMES } from "./volume.ts";
 import { gravarEnxuto } from "./enxuto.mjs";
 import { existe, FONTES, lerImagem, lerTexto, preparar } from "./fontes.mjs";
 import { BICHOS, GOLPES, PECAS } from "./pecas.mjs";
@@ -180,6 +181,20 @@ for (const { creditos } of Object.values(POSES)) {
 }
 gravarJson("gente.json", gente);
 writeFileSync(path.join(SAIDA, "maos.json"), JSON.stringify(posesDasMaos()));
+
+/** O alto e o meio da cabeça em cada quadro: é nela que os adornos da roupa se orientam. */
+const ondeFicaACabeca = (arquivo, linhas, colunas) => {
+  const png = lerImagem("gente", `spritesheets/head/heads/human/male/${arquivo}.png`);
+  return Array.from({ length: linhas }, (_, l) => Array.from({ length: colunas }, (_, q) => {
+    let [x0, x1, y0] = [64, -1, 64];
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (png.data[((l * 64 + y) * png.width + q * 64 + x) * 4 + 3]) [x0, x1, y0] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y)];
+    return x1 < 0 ? null : [(x0 + x1 + 1) / 2, y0];
+  }));
+};
+const parada = ondeFicaACabeca("idle", DIRECOES, COLUNAS_PARADO);
+const cabecas = { andar: ondeFicaACabeca("walk", DIRECOES, COLUNAS_ANDAR).map((linha, l) => [...linha, ...parada[l]]) };
+for (const [golpe, { arquivo, quadros, linhas }] of Object.entries(GOLPES)) cabecas[golpe] = ondeFicaACabeca(arquivo, linhas, quadros);
+writeFileSync(path.join(SAIDA, "cabecas.json"), JSON.stringify(cabecas));
 
 // Só agora: ele lê as poses que acabaram de ser gravadas.
 const { pintarNaMao } = await import("../../apps/client/src/arte/naMao.ts");
@@ -544,7 +559,7 @@ for (const [nome, { lado, desenhar, colar: colagens = [], porCima }] of Object.e
   const [x, y, l, a] = aparar(png, [0, 0, lado, lado]);
   const aparado = nova(l, a);
   copiar(png, aparado, x, y, l, a, 0, 0);
-  recortes.push({ nome, png: aparado });
+  recortes.push({ nome, png: VOLUMES[nome] ? darVolume(aparado, VOLUMES[nome], nova) : aparado });
 }
 
 /** Desce a faixa de cima de um recorte, por cima do que já está lá. */
