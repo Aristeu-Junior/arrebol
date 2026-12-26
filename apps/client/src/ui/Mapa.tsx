@@ -2,7 +2,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 import { BIOMAS, type Bioma, type Bolsa, destinoDe, entradaDe, disponiveis, entregaveis, morador, type NomeDeObjetivo, NOMES_DE_MORADOR, REGIOES, BLOCO, covisDoPousoAlto, criarPousoAlto, fichaDe, type Ponto, Terreno, type TipoDeBicho, tipoDe } from "@arrebol/shared";
 
 /** Pixels de mapa por bloco. */
-const ESCALA = 5;
+export const ESCALA = 5;
 const mapa = criarPousoAlto();
 const covis = covisDoPousoAlto(mapa).filter((c) => c.tipo !== "boneco");
 /** Chefes que ninguém marcou no mapa: descobrir onde estão é parte da graça. */
@@ -36,7 +36,7 @@ const faixa = (de: number, ate: number) => (de === ate ? `nível ${de}` : `níve
 
 const prontos: Partial<Record<"longe" | "perto", HTMLCanvasElement>> = {};
 /** O desenho do mundo é sempre o mesmo: feito uma vez de cada jeito. De longe, só o que ainda se lê: chão, construções e chefes. */
-function desenharMundo(perto: boolean): HTMLCanvasElement {
+export function desenharMundo(perto: boolean): HTMLCanvasElement {
   const pronto = prontos[perto ? "perto" : "longe"];
   if (pronto) return pronto;
   const tela = document.createElement("canvas");
