@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { type Ajustes as Gostos, ajustar, ajustes, OPCOES_DOS_AJUSTES } from "../jogo/ajustes.ts";
 
 const ROTULOS: { [K in keyof Gostos]: { nome: string; explica: string; opcoes: Record<string, string> } } = {
+  distancia: { nome: "Câmera", explica: "De quão longe você vê o mundo. A roda do mouse também muda.", opcoes: { perto: "Perto", normal: "Normal", longe: "Longe" } },
   numeros: { nome: "Números de dano", explica: "Importantes são os críticos, os pontos fracos e o que você sofre.", opcoes: { todos: "Todos", importantes: "Importantes", nenhum: "Nenhum" } },
   particulas: { nome: "Partículas", explica: "Faíscas, fumaça e brilho. Menos partículas deixam o jogo mais leve.", opcoes: { 2: "Todas", 1: "Metade", 0: "Nenhuma" } },
   outros: { nome: "Golpes dos outros", explica: "Os avisos em vermelho no chão aparecem sempre.", opcoes: { apagados: "Apagados", inteiros: "Inteiros", escondidos: "Escondidos" } },
@@ -10,13 +11,13 @@ const ROTULOS: { [K in keyof Gostos]: { nome: string; explica: string; opcoes: R
   pausa: { nome: "Pausa no impacto", explica: "O gesto trava um instante num golpe forte.", opcoes: { true: "Sim", false: "Não" } },
 };
 
-/** Como a luta aparece. Vale na hora. */
+/** A câmera e como a luta aparece. Vale na hora. */
 export function Ajustes({ aoFechar }: { aoFechar: () => void }) {
   const atuais = useSyncExternalStore(ajustes.ouvir, ajustes.ler);
   return (
-    <aside className="painel painel-largo" aria-label="Luta na tela">
+    <aside className="painel painel-largo" aria-label="Tela e luta">
       <header>
-        <h2>Luta na tela</h2>
+        <h2>Tela e luta</h2>
         <button type="button" className="fechar" onClick={aoFechar}>
           Fechar
         </button>

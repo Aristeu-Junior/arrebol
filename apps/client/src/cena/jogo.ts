@@ -5,13 +5,17 @@ import { atualizarConta } from "../rede/conta.ts";
 import type { ConexaoDoVale, Ingresso } from "../rede/vale.ts";
 import { aquecer, Mundo } from "./Mundo.ts";
 import { COR_DE_FUNDO, TelaDeTitulo } from "./TelaDeTitulo.ts";
-import { enquadrar, type Medida, NO_MUNDO, NO_TITULO } from "./zoom.ts";
+import { ajustes } from "../jogo/ajustes.ts";
+import { enquadrar, enquadrarMundo } from "./zoom.ts";
 
-const medir = (medida: Medida) => enquadrar(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, medida);
+const medir = (noMundo: boolean) => {
+  const janela = [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1] as const;
+  return noMundo ? enquadrarMundo(...janela, ajustes.ler().distancia) : enquadrar(...janela);
+};
 
 export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
-  let medida = NO_TITULO;
-  const quadro = medir(medida);
+  let noMundo = false;
+  const quadro = medir(noMundo);
   const phaser = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: elemento,
@@ -30,7 +34,7 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
   phaser.events.once(Phaser.Core.Events.READY, () => setTimeout(aquecer, 400));
 
   const ajustar = (): boolean => {
-    const novo = medir(medida);
+    const novo = medir(noMundo);
     const { width, height, zoom } = phaser.scale;
     if (novo.largura === width && novo.altura === height && novo.zoom === zoom) return false;
     // Nesta ordem: com zoom 1, o resize do Phaser deixa no canvas o tamanho antigo, e o setZoom corrige.
@@ -54,9 +58,16 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
     }, 150);
   });
 
+  let distancia = ajustes.ler().distancia;
+  ajustes.ouvir(() => {
+    if (ajustes.ler().distancia === distancia) return;
+    distancia = ajustes.ler().distancia;
+    if (ajustar() && phaser.scene.isActive("mundo")) phaser.scene.getScene("mundo").scene.restart({ vale });
+  });
+
   const mostrarTitulo = (erro: string | null) => {
-    if (medida !== NO_TITULO) {
-      medida = NO_TITULO;
+    if (noMundo) {
+      noMundo = false;
       ajustar();
       phaser.scene.stop("mundo");
       phaser.scene.start("titulo");
@@ -103,7 +114,7 @@ export function abrirCenario(elemento: HTMLElement, vale: ConexaoDoVale) {
       }
       if (!visitante) estado.mudar({ aparencia: decodificarAparencia(vale.aparencia) });
       estado.mudar({ ficha: vale.ficha });
-      medida = NO_MUNDO;
+      noMundo = true;
       ajustar();
       phaser.scene.stop("titulo");
       phaser.scene.start("mundo", { vale });

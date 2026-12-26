@@ -7,6 +7,12 @@ export const NOME_DO_JOGO = "Arrebol";
  * converse com o servidor novo. Quem estiver com a versão velha aberta
  * recebe o aviso para recarregar a página.
  */
+/**
+ * Metade da área do mundo que o servidor conta a cada um, em pixels de arte.
+ * A câmera nunca mostra além disto: ninguém pode surgir do nada no meio da tela.
+ */
+export const VISTA = { x: 1000, y: 620 } as const;
+
 export const VERSAO_DO_PROTOCOLO = 13;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */

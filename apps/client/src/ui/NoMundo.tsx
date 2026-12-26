@@ -146,7 +146,7 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
             Aparência
           </button>
           <button type="button" onClick={() => alternar("ajustes")}>
-            Luta na tela
+            Tela e luta
           </button>
           <button type="button" className="so-com-mouse" onClick={() => alternar("teclas")}>
             Teclas

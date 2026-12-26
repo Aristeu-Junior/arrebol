@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { enquadrar, NO_MUNDO } from "../apps/client/src/cena/zoom.ts";
+import { enquadrarMundo } from "../apps/client/src/cena/zoom.ts";
 import { bloco, caminharAte, chegar, comPersonagem, foto, noMenu, servidorAlto } from "./ajuda.ts";
 
 const ENDERECO = servidorAlto(2592);
@@ -87,7 +87,7 @@ test("vai até a ferreira com um toque e amola a arma", async ({ browser }, { pr
   // Um clique, ou um toque, na própria Ingrid: a pessoa anda até ela e a conversa abre sozinha.
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   const densidade = await page.evaluate(() => devicePixelRatio);
-  const { zoom } = enquadrar(width, height, densidade, NO_MUNDO);
+  const { zoom } = enquadrarMundo(width, height, densidade);
   const [x, y] = await bloco(page);
   const em = { x: width / 2 + (45.7 - x - 0.5) * 32 * zoom, y: height / 2 + ((38.5 - y - 0.5) * 32 + 20 - 26) * zoom };
   await (noCelular ? page.touchscreen.tap(em.x, em.y) : page.mouse.click(em.x, em.y));

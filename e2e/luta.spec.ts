@@ -79,7 +79,7 @@ test("as teclas mudam na hora e continuam depois de recarregar", async ({ browse
 test("dá para escolher quanto a luta mostra, e a escolha fica guardada", async ({ browser }) => {
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  await noMenu(page, "Luta na tela");
+  await noMenu(page, "Tela e luta");
   const tremor = page.getByRole("group", { name: "Tremor da tela" });
   await expect(tremor.getByRole("button", { name: "Inteiro" })).toHaveAttribute("aria-pressed", "true");
   await tremor.getByRole("button", { name: "Nenhum" }).click();
@@ -87,7 +87,7 @@ test("dá para escolher quanto a luta mostra, e a escolha fica guardada", async 
   await page.waitForTimeout(400);
   await foto(page, "ajustes");
   await visitar(page);
-  await noMenu(page, "Luta na tela");
+  await noMenu(page, "Tela e luta");
   await expect(tremor.getByRole("button", { name: "Nenhum" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: "Números de dano" }).getByRole("button", { name: "Importantes" })).toHaveAttribute("aria-pressed", "true");
   expect(erros).toEqual([]);

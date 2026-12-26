@@ -4,7 +4,7 @@
  */
 import {
   pontoAlcancavel, type Ponto, BATIDA_MS, bolsaNova, codificarAparencia, covisDoPousoAlto, criarPousoAlto, decodificarAparencia, ehClasse, type EstadoDoVale, experienciaPara, fichaNova, lerEntradas, limparFala, Mensagem, type NomeDeHabilidade,
-  type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse,
+  type OpcoesDoVale, refugioDoPousoAlto, SALA_PORTAL, vestirClasse, VISTA,
 } from "@arrebol/shared";
 import { Andarilho } from "../../../server/src/mundo/Andarilho.ts";
 import { Convivio } from "../../../server/src/mundo/Convivio.ts";
@@ -12,7 +12,6 @@ import { type Heroi, Luta } from "../../../server/src/mundo/Luta.ts";
 import { retratarBicho, retratarHeroi } from "../../../server/src/mundo/retrato.ts";
 import { jogo } from "../jogo/estado.ts";
 
-const PERTO = { x: 600, y: 460 };
 const EU = "eu";
 
 // Sem servidor não há contas: a tela inicial oferece só entrar como visitante.
@@ -158,7 +157,7 @@ class ValeLocal extends SalaBase {
 
   private perto({ x, y }: { x: number; y: number }) {
     const aqui = this.corpo.posicao;
-    return Math.abs(x - aqui.x) <= PERTO.x && Math.abs(y - aqui.y) <= PERTO.y;
+    return Math.abs(x - aqui.x) <= VISTA.x && Math.abs(y - aqui.y) <= VISTA.y;
   }
 
   private retratar(tempo: number): EstadoDoVale {
