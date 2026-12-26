@@ -1,0 +1,46 @@
+name: Cópia de segurança
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # todo dia, 4h23 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: copia
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: postgres:18
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SENHA_DA_COPIA: ${{ secrets.SENHA_DA_COPIA }}
+    steps:
+      - name: Ver se está configurada
+        id: ver
+        shell: bash
+        run: |
+          if [ -n "$DATABASE_URL" ] && [ -n "$SENHA_DA_COPIA" ]; then
+            echo "pronta=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Cópia desligada: faltam os segredos DATABASE_URL e SENHA_DA_COPIA."
+          fi
+      - if: steps.ver.outputs.pronta
+        run: apt-get update -qq && apt-get install -yqq gnupg ca-certificates git >/dev/null
+      - if: steps.ver.outputs.pronta
+        uses: actions/checkout@v4
+      - name: Copiar e provar que restaura
+        if: steps.ver.outputs.pronta
+        shell: bash
+        run: ferramentas/copia/copiar.sh copias
+      # O repositório é público, e estes arquivos também: por isso só sobe o que já está criptografado.
+      - if: steps.ver.outputs.pronta
+        uses: actions/upload-artifact@v4
+        with:
+          name: copia-do-banco
+          path: copias/*.gpg
+          if-no-files-found: error
+          retention-days: 30
