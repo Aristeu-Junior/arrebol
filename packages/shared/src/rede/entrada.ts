@@ -17,12 +17,14 @@ const FORCA = 127;
 const MIRA_MAXIMA = 600;
 
 export interface Acao {
-  /** De 0 a 5, golpes da barra; depois, o da raça, a esquiva e o pulo. */
+  /** Golpes da barra; depois, o da raça, a esquiva, o pulo e o aparar. */
   qual: number;
   mx: number;
   my: number;
   /** Instante do servidor que estava na tela, para o golpe valer contra o que a pessoa via. */
   visto: number;
+  /** Golpe comum sem inimigo por perto: bate sem dar o passo à frente. Mentir aqui só faz andar menos, ou o mesmo de sempre. */
+  noVazio?: true;
 }
 
 export interface Entrada {
@@ -46,10 +48,10 @@ export function arredondar(intencao: Ponto): Ponto {
 }
 
 /** Deixa a ação do jeito que vai viajar. Mira no próprio pé vira um passo para baixo. */
-export function arredondarAcao({ qual, mx, my, visto }: Acao): Acao {
+export function arredondarAcao({ qual, mx, my, visto, noVazio }: Acao): Acao {
   const cabe = (n: number) => Math.round(Math.max(-MIRA_MAXIMA, Math.min(MIRA_MAXIMA, n)));
   const [x, y] = [cabe(mx), cabe(my)];
-  return { qual, mx: x, my: x === 0 && y === 0 ? 1 : y, visto: Math.max(0, Math.round(visto)) };
+  return { qual, mx: x, my: x === 0 && y === 0 ? 1 : y, visto: Math.max(0, Math.round(visto)), ...(noVazio ? { noVazio } : {}) };
 }
 
 /** Intenção com força de 0 a 1 a partir dos inteiros da rede. */
@@ -61,7 +63,7 @@ export function codificarEntradas({ entradas, tempo }: Lote): unknown[] {
     entradas[0]?.seq ?? 0,
     Math.max(0, Math.round(tempo)),
     entradas.flatMap(({ x, y }) => [x, y]),
-    ...entradas.flatMap(({ acao: a }, i) => (a ? [[i, a.qual, a.mx, a.my, a.visto]] : [])),
+    ...entradas.flatMap(({ acao: a }, i) => (a ? [[i, a.qual, a.mx, a.my, a.visto, ...(a.noVazio ? [1] : [])]] : [])),
   ];
 }
 
@@ -77,12 +79,12 @@ export function lerEntradas(bruto: unknown): Lote | null {
   const entradas: Entrada[] = [];
   for (let i = 0; i < pares.length; i += 2) entradas.push({ seq: primeiro + i / 2, x: pares[i] ?? 0, y: pares[i + 1] ?? 0 });
   for (const acao of acoes) {
-    if (!Array.isArray(acao) || acao.length !== 5) return null;
+    if (!Array.isArray(acao) || (acao.length !== 5 && !(acao.length === 6 && acao[5] === 1))) return null;
     const [onde, qual, mx, my, visto] = acao as unknown[];
     if (!inteiro(onde, 0, entradas.length - 1) || !inteiro(qual, 0, TOTAL_DE_ACOES - 1)) return null;
     if (!inteiro(mx, -MIRA_MAXIMA, MIRA_MAXIMA) || !inteiro(my, -MIRA_MAXIMA, MIRA_MAXIMA) || !inteiro(visto, 0, 0xffff_ffff)) return null;
     const entrada = entradas[onde];
-    if (entrada) entrada.acao = { qual, mx, my, visto };
+    if (entrada) entrada.acao = { qual, mx, my, visto, ...(acao.length === 6 ? { noVazio: true } : {}) };
   }
   return { entradas, tempo };
 }

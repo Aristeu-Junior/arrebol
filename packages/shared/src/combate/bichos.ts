@@ -26,6 +26,8 @@ export interface Ataque {
 export type JeitoDoGolpe = "corte" | "investida" | "area" | "tiro";
 export const jeitoDoAtaque = ({ projetil, avanca, forma }: Ataque): JeitoDoGolpe =>
   projetil ? "tiro" : avanca ? "investida" : forma.tipo === "circulo" ? "area" : "corte";
+/** Área no chão não se apara: só saindo dela. */
+export const daParaAparar = (jeito: JeitoDoGolpe): boolean => jeito !== "area";
 /** Dano a partir do qual vale largar tudo para sair da frente. */
 const PESADO = 18;
 export const ataquePesado = ({ dano }: Ataque): boolean => dano >= PESADO;

@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, biomaEm, BIOMAS, BLOCO, CEU, codificarAparencia, ESPACOS, type Evento, habilidade, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, type Objeto, PASSO, type Ponto, SEGUNDOS_CAIDO, tipoDe, type TipoDeObjeto, zonaEm } from "@arrebol/shared";
+import { ALCANCE_DA_PROSA, alcanceDaClasse, bencaosDe, biomaEm, BIOMAS, BLOCO, CEU, codificarAparencia, ESPACOS, ESPERA_DO_APARAR, type Evento, habilidade, habilidadeDoCorpo, fichaDe, invulneravel, MARCAS, type Mapa, morador, type NomeDeMorador, type Objeto, PASSO, type Ponto, SEGUNDOS_CAIDO, tipoDe, type TipoDeObjeto, zonaEm } from "@arrebol/shared";
 import { BLOCOS_POR_BIOMA, type Chao, montarChao } from "../arte/chao.ts";
 import recortes from "../arte/gerado/cenario.json";
 import enderecoDoCenario from "../arte/gerado/cenario.png?url";
@@ -124,10 +124,15 @@ export class Mundo extends Phaser.Scene {
       onde: (id: string) => this.bichos.onde(id),
       alcance: () => alcanceDaClasse(this.vale.minha.classe),
       agir: (qual: number, mira: Ponto) => this.vale.agir(qual, mira),
-      moradorEm: (ponto: Ponto) => {
-        this.procurado = this.moradores?.em(ponto) ?? null;
-        this.procuradoEm = performance.now();
-        return this.procurado && morador(this.procurado).onde;
+      moradorEm: (ponto: Ponto, soAoAlcance = false) => {
+        const quem = this.moradores?.em(ponto) ?? null;
+        if (!quem || (soAoAlcance && !this.aoAlcance(quem))) {
+          this.procurado = null;
+          return null;
+        }
+        this.procurado = quem;
+        this.procuradoEm = soAoAlcance ? -Infinity : performance.now();
+        return morador(quem).onde;
       },
     };
     this.controles = new Controles(this, this.mapa, arena, (p) => this.mostrarMarca(p));
@@ -380,7 +385,7 @@ export class Mundo extends Phaser.Scene {
     const visto = idDoAlvo ? this.bichos.ver(idDoAlvo) : null;
     const mesmoAlvo = antes.alvo?.id === idDoAlvo && antes.alvo?.vida === visto?.vida;
     luta.mudar({
-      vida: minha.vida, vidaMaxima: minha.vidaMaxima, escudo: minha.escudo, folego: Math.round(corpo.folego / 2) * 2, classe: corpo.classe, nivel: minha.nivel,
+      vida: minha.vida, vidaMaxima: minha.vidaMaxima, escudo: minha.escudo, folego: Math.round(corpo.folego / 2) * 2, esperaDaGuarda: Math.ceil((corpo.esperaDaGuarda / ESPERA_DO_APARAR) * 9) / 9, classe: corpo.classe, nivel: minha.nivel,
       lutando, abertos: corpo.abertos, presteza: corpo.presteza, levantaEm: this.levantaEm,
       ...(recargas.some((r, i) => r !== antes.recargas[i]) ? { recargas } : {}),
       ...(marcas.join() === antes.marcas.join() ? {} : { marcas }),

@@ -449,6 +449,13 @@ button {
   transform: translateX(-50%);
 }
 
+/* Em telas de notebook a barra chega perto dos menus do canto. */
+@media (max-width: 1500px) and (pointer: fine) {
+  .casas {
+    gap: 8px;
+  }
+}
+
 /* Sobrando largura, a segunda fileira continua a primeira, sem cobrir nada. */
 
 .casa[data-vazia="true"] canvas {
@@ -608,11 +615,11 @@ button {
 }
 
 /* A casa pisca quando a habilidade sai e quando volta a ficar pronta. */
-.casa[data-pronta="false"]:not([data-fechada="true"], [data-lugar="12"], [data-vazia="true"]) {
+.casa[data-pronta="false"]:not([data-fechada="true"], [data-lugar="12"], [data-lugar="14"], [data-vazia="true"]) {
   animation: usada 0.2s steps(3);
 }
 
-.casa[data-pronta="true"]:not([data-lugar="0"], [data-lugar="12"], [data-lugar="13"]) {
+.casa[data-pronta="true"]:not([data-lugar="0"], [data-lugar="12"], [data-lugar="13"], [data-lugar="14"]) {
   animation: voltou 0.35s steps(4);
 }
 
@@ -744,12 +751,18 @@ button {
   .casa[data-lugar="12"] {
     grid-area: 3 / 2;
   }
-  .casa[data-lugar="13"] {
+  /* O pulo é só gesto: sai do caminho do polegar, e o aparar fica colado na esquiva. */
+  .casa[data-lugar="14"] {
     grid-area: 3 / 1;
+  }
+  .casa[data-lugar="13"] {
+    position: absolute;
+    top: -69px;
+    left: 0;
   }
   .mundo .dica,
   .mundo .aviso {
-    bottom: 256px;
+    bottom: 325px;
   }
   .so-com-toque {
     display: inline;

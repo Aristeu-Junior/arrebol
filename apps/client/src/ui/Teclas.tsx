@@ -31,7 +31,7 @@ export function Teclas({ aoFechar }: { aoFechar: () => void }) {
         <Fechar ao={aoFechar} />
       </header>
       <div className="painel-corpo">
-        <p className="quieto">Clique numa tecla e aperte a nova. Botão esquerdo bate ou anda; o direito usa a habilidade 1.</p>
+        <p className="quieto">Clique numa tecla e aperte a nova. Botão esquerdo bate para onde o cursor aponta; o direito apara.</p>
         {recusa && (
           <p className="falha" role="alert">
             {recusa}

@@ -3,7 +3,7 @@ import { desenharArma as arma, type NomeDeArma } from "./armas.ts";
 import { ICONES_NOVOS } from "./iconesNovos.ts";
 import { arco, disco, estrela, type Forma, Gravura, juntas, menos, poligono, type Ponto, posta, traco } from "./gravura.ts";
 
-export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "pulo" | "talento" | "combo" | "vazio" | NomeDeTalento;
+export type NomeDeIcone = NomeDeHabilidade | "esquiva" | "aparar" | "pulo" | "talento" | "combo" | "vazio" | NomeDeTalento;
 /** Os talentos que não mexem em habilidade nenhuma, pelo que ligam. */
 export type NomeDeTalento =
   | "t-vida" | "t-dano" | "t-devolve" | "t-rouba" | "t-acuado" | "t-dor" | "t-acumula" | "t-comum" | "t-contra" | "t-critico" | "t-costas" | "t-esquivar" | "t-derrubar" | "t-finaliza"
@@ -587,6 +587,14 @@ const DESENHOS: Readonly<Record<NomeDeIcone, (g: Gravura) => void>> = {
     g.fundo("#8fe078", "#1c4038", "chao");
     g.forma(disco(20, 34, 10, 3), "#143028", { contorno: null });
     g.forma(poligono([20, 2], [33, 16], [25.5, 16], [25.5, 27], [14.5, 27], [14.5, 16], [7, 16]), "#e8ffd8", { relevo: 3 });
+  },
+  aparar(g) {
+    g.fundo("#ffe08a", "#5a2c18", "raios");
+    for (const lado of [-1, 1]) {
+      g.forma(posta(poligono([-2.6, 10], [-2.6, -17], [0, -21], [2.6, -17], [2.6, 10]), 20, 21, lado * 45), "#dfe8f8", { relevo: 2.4 });
+      g.forma(posta(juntas(poligono([-6.5, 9], [6.5, 9], [6.5, 12], [-6.5, 12]), poligono([-1.8, 12], [1.8, 12], [1.8, 18], [-1.8, 18])), 20, 21, lado * 45), OURO, { relevo: 1.8 });
+    }
+    g.faisca(20, 18, 10, "#ffffff");
   },
   esquiva(g) {
     g.fundo("#8fb8f0", "#1c2850", "riscos");

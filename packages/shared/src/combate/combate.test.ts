@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  APARAR, aparando, ESPERA_DO_APARAR, FOLEGO_DO_APARAR, JANELA_DO_APARAR, premiarGuarda,
   type Acao, BICHOS, codificarCorpo, Construtor, type Corpo, corpoNovo, darPasso, decodificarCorpo, dentro, ESQUIVA, type Entrada, HABILIDADES,
   CLASSES, inquieto, invulneravel, kitDaClasse, medirDano, PULO, PASSO, VELOCIDADE,
 } from "../index.ts";
@@ -115,6 +116,22 @@ describe("corpo", () => {
     expect(rodar(corpo, espera(60 * 6)).corpo.folego).toBe(100);
   });
 
+  it("aparar larga o golpe, dura pouco, não deixa fazer mais nada e demora a voltar", () => {
+    const antes = rodar(corpoNovo(inicio, "sacerdote"), [parado(acao(0)), ...espera(3)]).corpo;
+    const erguido = darPasso(mapa, antes, parado(acao(APARAR))).corpo;
+    expect(erguido.golpe).toBeNull();
+    expect(aparando(erguido)).toBe(true);
+    expect(erguido.folego).toBeCloseTo(100 - FOLEGO_DO_APARAR, 5);
+    expect(decodificarCorpo(codificarCorpo(erguido))).toEqual(erguido);
+    for (const outra of [0, 1, ESQUIVA, PULO, APARAR]) expect(darPasso(mapa, erguido, parado(acao(outra))).acertos).toHaveLength(0);
+    expect(aparando(rodar(erguido, espera(JANELA_DO_APARAR)).corpo)).toBe(false);
+    const vezes = rodar(corpoNovo(inicio, "sacerdote"), Array.from({ length: ESPERA_DO_APARAR * 2 }, () => parado(acao(APARAR)))).acertos;
+    expect(vezes).toHaveLength(2);
+    const premiado = premiarGuarda(rodar(erguido, espera(JANELA_DO_APARAR)).corpo);
+    expect(premiado.folego).toBe(100);
+    expect(darPasso(mapa, premiado, parado(acao(APARAR))).acertos).toHaveLength(1);
+  });
+
   it("a investida leva para a frente e lembra de onde saiu; o salto do arco leva para trás", () => {
     const investida = rodar(corpoNovo(inicio, "guardiao"), [parado(acao(1, 60, 0)), ...espera(40)]);
     expect(investida.corpo.x - inicio.x).toBeGreaterThan(90);
@@ -137,6 +154,15 @@ describe("corpo", () => {
       corpo = darPasso(mapa, corpo, { seq: i, x: (i * 37) % 127, y: -((i * 53) % 127), ...(i % 9 === 0 ? { acao: acao(i % 8, 31, -77) } : {}) }).corpo;
       expect(decodificarCorpo(codificarCorpo(corpo))).toEqual(corpo);
     }
+  });
+
+  it("o golpe comum só dá o passo à frente quando há em quem bater", () => {
+    const [comAlvo, noVazio] = [{}, { noVazio: true as const }].map((extra) => rodar(corpoNovo(inicio, "guardiao"), [parado({ ...acao(0, 60, 0), ...extra }), ...espera(40)]));
+    expect(comAlvo?.corpo.x).toBeGreaterThan(inicio.x + 5);
+    expect(noVazio?.corpo.x).toBe(inicio.x);
+    expect(noVazio?.acertos).toHaveLength(2);
+    // Só o golpe comum: as habilidades de avançar continuam avançando.
+    expect(rodar(corpoNovo(inicio, "guardiao"), [parado({ ...acao(1, 60, 0), noVazio: true }), ...espera(40)]).corpo.x).toBeGreaterThan(inicio.x + 50);
   });
 
   it("ritmo alto bate mais vezes, e presteza faz a habilidade voltar antes", () => {

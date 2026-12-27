@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { type Direcao, type Elemento, ELEMENTOS, type Evento, fichaDe, type JeitoDoGolpe, type Ponto, rumo, vidaDoBicho } from "@arrebol/shared";
+import { daParaAparar, type Direcao, type Elemento, ELEMENTOS, type Evento, fichaDe, type JeitoDoGolpe, type Ponto, rumo, vidaDoBicho } from "@arrebol/shared";
 import { carimbarComBorda } from "../arte/carimbos.ts";
 import { COR_DO_ELEMENTO } from "../arte/elementos.ts";
 import { desenharBoneco, desenharFogoFatuo, FATUO, QUADROS_DO_FATUO } from "../arte/criaturas.ts";
@@ -26,6 +26,10 @@ const VOO_DA_QUEDA = { pixels: 26, dura: 320 } as const;
 /** Cor do sinal: contra você, ou contra outra pessoa. */
 const CONTRA_MIM = 0xff2f63;
 const CONTRA_OUTRO = 0xb98a78;
+
+/** Hora de aparar. Aparece um pouco antes da janela, para dar tempo de o dedo chegar. */
+const HORA_DE_APARAR = 0xffd84a;
+const AVISO_DO_APARAR_MS = 340;
 
 /** O golpe que um inimigo está preparando agora. */
 export interface Ameaca {
@@ -250,8 +254,11 @@ export class Bichos {
     const [cx, cy] = [Math.round(x), Math.round(y) - 4 - salto];
     const escala = contraMim ? 2 : 1;
     // Nos últimos instantes o sinal pisca: é a hora de sair.
-    const pisca = contraMim && fim - this.vale.agoraLa() < 220 && agora % 90 < 45;
-    carimbarComBorda(this.barras, jeito, cx, cy - 4 * escala, pisca ? 0xffffff : cor, contraMim ? 1 : 0.7, escala, 0xffe6ec);
+    const falta = fim - this.vale.agoraLa();
+    const pisca = contraMim && falta < 220 && agora % 90 < 45;
+    // Tiro se apara quando chega, e não quando sai.
+    const aparavel = contraMim && jeito !== "tiro" && daParaAparar(jeito) && falta < AVISO_DO_APARAR_MS;
+    carimbarComBorda(this.barras, jeito, cx, cy - 4 * escala, aparavel ? HORA_DE_APARAR : pisca ? 0xffffff : cor, contraMim ? 1 : 0.7, escala, aparavel ? 0xffffff : 0xffe6ec);
     const texto = comNome ? `${golpe}|${contraMim}` : "";
     if (d.sinal?.texto !== texto) {
       this.apagarSinal(d);

@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  type Elemento, ESQUIVA, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, habilidadeDe, NIVEL_DA_RACA, NIVEL_DO_ESPACO, POR_PAGINA, PULO, RACA, RACIAL, TAMANHO_DA_BARRA, vidaDoBicho,
+  APARAR, type Elemento, ESQUIVA, type Ficha, fichaDe, FOLEGO_DA_ESQUIVA, FOLEGO_DO_APARAR, habilidadeDe, NIVEL_DA_RACA, NIVEL_DO_ESPACO, POR_PAGINA, PULO, RACA, RACIAL, TAMANHO_DA_BARRA, vidaDoBicho,
 } from "@arrebol/shared";
 import { NOME_DO_ELEMENTO } from "../arte/elementos.ts";
 import type { NomeDeIcone } from "../arte/icones.ts";
@@ -8,7 +8,7 @@ import { type AlvoNaTela, luta } from "../jogo/luta.ts";
 import { type AcaoDeTecla, teclaDe, teclas } from "../jogo/teclas.ts";
 import { Icone } from "./Icone.tsx";
 
-const ACAO_DO_ESPACO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "raca", "esquiva", "pulo"];
+const ACAO_DO_ESPACO: readonly AcaoDeTecla[] = ["golpe", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "h10", "raca", "esquiva", "pulo", "aparar"];
 const REPETE_MS = 90;
 
 const nomes = (elementos: readonly Elemento[]) => elementos.map((e) => NOME_DO_ELEMENTO[e].toLowerCase()).join(" e ");
@@ -118,7 +118,7 @@ function Ferida({ vida }: { vida: number }) {
 
 /** Habilidades e alvo. A vida e o fôlego ficam em `Eu`. */
 export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) => void }) {
-  const { vida, folego, nivel, abertos, presteza, recargas, alvo, levantaEm, derrubadoPor, pagina } = useSyncExternalStore(luta.ouvir, luta.ler);
+  const { vida, folego, esperaDaGuarda, nivel, abertos, presteza, recargas, alvo, levantaEm, derrubadoPor, pagina } = useSyncExternalStore(luta.ouvir, luta.ler);
   const atuais = useSyncExternalStore(teclas.ouvir, teclas.ler);
   const tecla = (qual: number) => (qual === 0 ? "Clique" : teclaDe(ACAO_DO_ESPACO[qual] ?? "golpe", atuais));
   // Com as fileiras trocadas, as teclas de uma valem pela outra.
@@ -149,6 +149,15 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
           titulo="Esquiva. Gasta fôlego; no meio dela, nada acerta você."
           tecla={tecla(ESQUIVA)}
           falta={folego >= FOLEGO_DA_ESQUIVA ? 0 : 1 - folego / FOLEGO_DA_ESQUIVA}
+          segundos={0}
+          aoAgir={aoAgir}
+        />
+        <Casa
+          qual={APARAR}
+          nome="aparar"
+          titulo="Aparar. Botão direito do mouse, ou este botão, quando o sinal do inimigo ficar dourado: o golpe não fere e ele fica atordoado. Tiro aparado volta. Área no chão não se apara."
+          tecla={tecla(APARAR)}
+          falta={Math.max(esperaDaGuarda, folego >= FOLEGO_DO_APARAR ? 0 : 1 - folego / FOLEGO_DO_APARAR)}
           segundos={0}
           aoAgir={aoAgir}
         />

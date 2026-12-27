@@ -1124,6 +1124,26 @@ export const escapou = (segue: () => Ponto): Gesto =>
     for (const lado of [-1, 1]) lua(ar, { x: eu.x, y: eu.y - 22 }, 24 + 12 * rapido(t), lado * 0.6 + (lado < 0 ? Math.PI : 0), lado * 0.6 + (lado < 0 ? Math.PI : 0) + 1.4, 4, 0xa9f0ff, some(t, 0.2));
   });
 
+/** A arma erguida, enquanto o golpe ainda pode ser aparado. */
+export const erguido = (segue: () => Ponto, dura: number): Gesto =>
+  gesto(dura, ({ ar }, t) => {
+    const eu = segue();
+    const cheio = Math.PI * 0.35 + Math.PI * 0.3 * rapido(t);
+    for (const meio of [0, Math.PI]) lua(ar, { x: eu.x, y: eu.y - 22 }, 23, meio - cheio, meio + cheio, 3, OURO, 0.35 + 0.65 * some(t, 0.4));
+  });
+
+/** Aparou: um clarão no encontro das armas e um anel que se abre. */
+export const aparado = (onde: Ponto): Gesto =>
+  gesto(380, ({ chao, ar }, t) => {
+    const meio = { x: onde.x, y: onde.y - 24 };
+    anel(chao, onde, 12 + 44 * rapido(t), OURO, some(t, 0.2), 3);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + 0.2;
+      const [de, ate] = [6 + 22 * rapido(t), 16 + 30 * rapido(t)];
+      risco(ar, { x: meio.x + Math.cos(a) * de, y: meio.y + Math.sin(a) * de }, { x: meio.x + Math.cos(a) * ate, y: meio.y + Math.sin(a) * ate }, i % 2 ? 1.5 : 3, i % 2 ? OURO : 0xfffbe0, some(t, 0.3));
+    }
+  });
+
 /** Bênção que chega em alguém: sobe pelo corpo na cor dela. */
 export const abencoado = (segue: () => Ponto, cor: number): Gesto =>
   gesto(420, ({ chao, ar }, t) => {

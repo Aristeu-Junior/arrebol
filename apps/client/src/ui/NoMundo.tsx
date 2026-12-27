@@ -152,14 +152,14 @@ export function NoMundo({ estado, portal, acoes }: { estado: EstadoDoJogo; porta
       )}
       {!jaAndou && !falando && !prosa && painel === "nenhum" && (
         <p className="dica">
-          <span className="so-com-mouse">Ande com WASD, com as setas ou clicando no chão. {teclaDe("pulo", atuais)} pula, {teclaDe("mapa", atuais)} abre o mapa.</span>
+          <span className="so-com-mouse">Ande com WASD ou com as setas. {teclaDe("pulo", atuais)} pula, {teclaDe("mapa", atuais)} abre o mapa.</span>
           <span className="so-com-toque">Toque no chão para andar. Segure para continuar.</span>
         </p>
       )}
       {jaAndou && !jaLutou && !falando && !prosa && !perto && bolsa.ativos.javalis !== undefined && painel === "nenhum" && (
         <p className="dica">
-          <span className="so-com-mouse">Clique num inimigo para lutar. Habilidades em {teclaDe("h1", atuais)} a {teclaDe("h5", atuais)}, {teclaDe("esquiva", atuais)} esquiva. Saia do vermelho no chão.</span>
-          <span className="so-com-toque">Toque num inimigo para lutar. Saia do vermelho no chão.</span>
+          <span className="so-com-mouse">O botão esquerdo bate para onde o cursor aponta. Habilidades em {teclaDe("h1", atuais)} a {teclaDe("h5", atuais)}, {teclaDe("esquiva", atuais)} esquiva. Sinal dourado no inimigo: apare com o botão direito.</span>
+          <span className="so-com-toque">Toque num inimigo para lutar. Sinal dourado nele: apare com as espadas cruzadas.</span>
         </p>
       )}
       {erro && !voltando && (

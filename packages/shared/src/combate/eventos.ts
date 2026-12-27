@@ -28,6 +28,8 @@ export type Evento = Ponto &
     | { t: "cancela"; id: string; de: string; interrompido: boolean }
     /** O golpe pegaria nesta pessoa, mas ela saiu a tempo ou o atravessou. */
     | { t: "esquivou"; em: string; de: string; golpe: string }
+    /** Aparou no instante certo. `tiro`: o golpe era um tiro e voltou para quem atirou. */
+    | { t: "aparou"; em: string; de: string; golpe: string; tiro: boolean }
     | { t: "projetil"; id: string; de: string; vx: number; vy: number; distancia: number; elemento: Elemento; inicio: number; amigo: boolean; habilidade?: NomeDeHabilidade }
     | { t: "some"; id: string }
     | { t: "dano"; em: string; de: string; quanto: number; elemento: Elemento; critico: boolean; relacao: -1 | 0 | 1; continuo: boolean; golpe?: string }
