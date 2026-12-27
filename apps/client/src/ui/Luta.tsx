@@ -155,7 +155,7 @@ export function Luta({ ficha, aoAgir }: { ficha: Ficha; aoAgir: (qual: number) =
         <Casa
           qual={APARAR}
           nome="aparar"
-          titulo="Aparar. Aperte quando o sinal do inimigo ficar dourado: o golpe não fere e ele fica atordoado. Tiro aparado volta. Área no chão não se apara."
+          titulo="Aparar. Botão direito do mouse, ou este botão, quando o sinal do inimigo ficar dourado: o golpe não fere e ele fica atordoado. Tiro aparado volta. Área no chão não se apara."
           tecla={tecla(APARAR)}
           falta={Math.max(esperaDaGuarda, folego >= FOLEGO_DO_APARAR ? 0 : 1 - folego / FOLEGO_DO_APARAR)}
           segundos={0}

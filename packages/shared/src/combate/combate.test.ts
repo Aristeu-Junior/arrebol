@@ -156,6 +156,15 @@ describe("corpo", () => {
     }
   });
 
+  it("o golpe comum só dá o passo à frente quando há em quem bater", () => {
+    const [comAlvo, noVazio] = [{}, { noVazio: true as const }].map((extra) => rodar(corpoNovo(inicio, "guardiao"), [parado({ ...acao(0, 60, 0), ...extra }), ...espera(40)]));
+    expect(comAlvo?.corpo.x).toBeGreaterThan(inicio.x + 5);
+    expect(noVazio?.corpo.x).toBe(inicio.x);
+    expect(noVazio?.acertos).toHaveLength(2);
+    // Só o golpe comum: as habilidades de avançar continuam avançando.
+    expect(rodar(corpoNovo(inicio, "guardiao"), [parado({ ...acao(1, 60, 0), noVazio: true }), ...espera(40)]).corpo.x).toBeGreaterThan(inicio.x + 50);
+  });
+
   it("ritmo alto bate mais vezes, e presteza faz a habilidade voltar antes", () => {
     const vezes = (corpo: Corpo, qual: number) =>
       rodar(corpo, Array.from({ length: 1200 }, () => parado(acao(qual)))).acertos.filter((a) => a.fase === "acerto").length;

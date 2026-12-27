@@ -149,7 +149,7 @@ export function podeAgir(c: Corpo, qual: number): boolean {
   return (qual === RACIAL ? c.barra.length > RACIAL : qual < c.abertos && c.barra[qual] !== null) && !c.golpe && !c.impulso && c.recargas[qual] === 0;
 }
 
-function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto | null {
+function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto, noVazio }: Acao): Acerto | null {
   if (!podeAgir(c, qual)) return null;
   const mira = { x: mx, y: my };
   const acerto = { fase: "comeco", qual, habilidade: c.barra[qual] ?? null, mira, de: { x: c.x, y: c.y }, visto } as const;
@@ -191,7 +191,7 @@ function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto 
   const espera = Math.round(qual === 0 ? recarga / c.ritmo : recarga * c.presteza);
   c.recargas = c.recargas.map((r, i) => (i === qual ? espera : r));
   c.direcao = direcaoDaMira(mira, c.direcao);
-  if (avanco) {
+  if (avanco && !(qual === 0 && noVazio)) {
     const para = rumo(mira);
     c.impulso = { passos: avanco.passos, vx: para.x * avanco.velocidade, vy: para.y * avanco.velocidade, protege: avanco.protege ?? false };
   }

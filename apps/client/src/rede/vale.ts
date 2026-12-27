@@ -1,6 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
-  type Bolsa, bolsaNova, lerBolsa, type NomeDeItem, type Pedido, type Troca, type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
+  alcanceDaClasse, type Bolsa, bolsaNova, lerBolsa, type NomeDeItem, type Pedido, type Troca, type Acao, type Acerto, type Aparencia, type Atributos, type BichoNaRede, type Classe, CLASSES, decodificarAparencia, type Ficha, fichaNova, lerFicha, codificarAparencia, codificarEntradas, type Corpo, criarPousoAlto, decodificarCorpo, DIRECOES, type Direcao,
   type Entrada, ERRO_VERSAO, ESTADOS_DO_BICHO, type EstadoDoBicho, type Evento, TIPOS_DE_BICHO, type TipoDeBicho,
   ESCALA_DA_POSICAO, type EstadoDoVale, type Fala, inquieto, type JogadorNaRede, type Mapa, Mensagem, type Barra, type OpcoesDoVale, PASSOS_POR_LOTE, type Ponto, type Pose,
   Previsao, RelogioDoServidor, SALA_VALE, SUBSTITUIDO, Trilha, VERSAO_DO_PROTOCOLO,
@@ -63,6 +63,8 @@ const ESPERA_PELO_ESTADO = 10_000;
 const PAUSAS = [250, 500, 1000, 2000, 3000, 5000, 10_000];
 /** A mesma folga do servidor: depois disso o lugar já foi perdido e se entra de novo. */
 const LUGAR_GUARDADO_MS = 20_000;
+/** Quanto além do alcance o golpe comum ainda avança para pegar alguém, em pixels. */
+const UM_PASSO_A_FRENTE = 36;
 /** Trocas rápidas de roupa viram um aviso só. */
 const ESPERA_DA_ROUPA = 300;
 
@@ -155,7 +157,20 @@ export class ConexaoDoVale {
   agir(qual: Acao["qual"], mira: Ponto) {
     if (!this.eu || this.situacao !== "dentro") return;
     const { x, y } = this.eu.posicao;
-    this.eu.pedirAcao({ qual, mx: mira.x - x, my: mira.y - y, visto: this.relogio.instante(performance.now()) });
+    const agora = performance.now();
+    const [mx, my] = [mira.x - x, mira.y - y];
+    this.eu.pedirAcao({ qual, mx, my, visto: this.relogio.instante(agora), ...(qual === 0 && !this.temEmQuemBater(mx, my, agora) ? { noVazio: true } : {}) });
+  }
+
+  /** Há inimigo na direção da mira, ao alcance do golpe comum ou a um passo dele? */
+  private temEmQuemBater(mx: number, my: number, agora: number): boolean {
+    if (!this.eu) return false;
+    const { x, y } = this.eu.posicao;
+    const alcance = alcanceDaClasse(this.minha.classe) + UM_PASSO_A_FRENTE;
+    return [...this.verBichos(agora).values()].some(({ pose, estado }) => {
+      const [dx, dy] = [pose.x - x, pose.y - y];
+      return estado !== "morto" && Math.hypot(dx, dy) <= alcance && dx * mx + dy * my >= 0;
+    });
   }
 
   /** Um quadro da tela: anda na hora e manda os passos ao servidor. */

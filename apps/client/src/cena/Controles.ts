@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { POR_PAGINA, TAMANHO_DA_BARRA, acharCaminho, type Direcao, type Mapa, type Ponto, RUMO_DA_DIRECAO } from "@arrebol/shared";
+import { APARAR, POR_PAGINA, TAMANHO_DA_BARRA, acharCaminho, type Direcao, type Mapa, type Ponto, RUMO_DA_DIRECAO } from "@arrebol/shared";
 import { luta } from "../jogo/luta.ts";
 import { acaoDa, type AcaoDeTecla, LUTA_DA_ACAO, teclas } from "../jogo/teclas.ts";
 
@@ -190,9 +190,9 @@ export class Controles {
         return;
       }
       if (direito) {
-        // Botão direito é a primeira habilidade, como em quase todo jogo do gênero.
+        // Esquerdo bate, direito apara: a defesa fica debaixo do outro dedo.
         this.atacando = false;
-        this.arena.agir(1, ponto);
+        this.arena.agir(APARAR, ponto);
       } else if (!toque) {
         // Com mouse, o botão esquerdo só bate para onde o cursor aponta; não anda nem persegue.
         this.atacando = true;

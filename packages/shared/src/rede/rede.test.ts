@@ -9,6 +9,13 @@ describe("entradas", () => {
     expect(lerEntradas(JSON.parse(JSON.stringify(codificarEntradas(lote))))).toEqual(lote);
   });
 
+  it("o golpe no vazio viaja, e só com o valor certo", () => {
+    const lote = { tempo: 10, entradas: [{ seq: 1, x: 0, y: 0, acao: { qual: 0, mx: 5, my: 5, visto: 9, noVazio: true as const } }] };
+    expect(lerEntradas(JSON.parse(JSON.stringify(codificarEntradas(lote))))).toEqual(lote);
+    expect(lerEntradas([1, 10, [1, 1], [0, 0, 1, 1, 1, 2]])).toBeNull();
+    expect(lerEntradas([1, 10, [1, 1], [0, 0, 1, 1, 1, 1, 1]])).toBeNull();
+  });
+
   const ok = [1, 10, [1, 1]];
   it.each([
     [null], ["1,2,3"], [[]], [[1, 10]], [[1, 10, []]], [[1, 10, [1]]], [[0, 10, [1, 1]]], [[1, -1, [1, 1]]], [[1, 10, [128, 0]]], [[1, 10, [0.5, 0]]],

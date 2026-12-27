@@ -42,13 +42,13 @@ test("anda até onde se toca", async ({ page }) => {
 test("o clique do mouse não faz andar", async ({ page }) => {
   test.skip(test.info().project.name !== "computador", "No celular se anda pelo toque.");
   const erros = vigiarErros(page);
-  // Mago atira de onde está; golpes corpo a corpo avançam um passo ao cortar.
-  await visitar(page, "Mago");
+  // A Lâmina é quem mais avança ao cortar: no vazio, nem ela sai do lugar.
+  await visitar(page, "Lâmina");
   const antes = await bloco(page);
   const tela = page.viewportSize() ?? { width: 0, height: 0 };
   await page.mouse.move(tela.width * 0.2, tela.height * 0.55);
   await page.mouse.down();
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(2500);
   await page.mouse.up();
   await page.waitForTimeout(600);
   expect(await bloco(page)).toEqual(antes);
