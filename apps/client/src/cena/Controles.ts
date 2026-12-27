@@ -4,7 +4,7 @@ import { luta } from "../jogo/luta.ts";
 import { acaoDa, type AcaoDeTecla, LUTA_DA_ACAO, teclas } from "../jogo/teclas.ts";
 
 const PERTO = 3;
-/** Depois de usar as teclas de andar, o clique no chão ataca em vez de andar, por este tempo. */
+/** Depois de usar as teclas de andar, o toque no chão ataca em vez de andar, por este tempo. */
 const MODO_TECLADO_MS = 6000;
 /** Distância em que a mira do toque e do teclado gruda num inimigo. */
 const ALCANCE_DA_AJUDA = 270;
@@ -26,8 +26,8 @@ export interface Arena {
   /** Até onde o golpe comum da arma chega. */
   alcance: () => number;
   agir: (qual: number, mira: Ponto) => void;
-  /** Morador debaixo de um ponto do mundo. */
-  moradorEm: (ponto: Ponto) => Ponto | null;
+  /** Morador debaixo de um ponto do mundo. Com `soAoAlcance`, só vale quem já está ao alcance da voz. */
+  moradorEm: (ponto: Ponto, soAoAlcance?: boolean) => Ponto | null;
 }
 
 /** Com as fileiras trocadas, as teclas de uma valem pela outra. */
@@ -46,8 +46,8 @@ export class Controles {
   private semAvancar = 0;
   private ultimoPedido = 0;
   private ultimaTecla = -Infinity;
-  private clicado: { ponto: Ponto; direito: boolean } | null = null;
-  /** O botão está preso num ataque, e não numa caminhada. */
+  private clicado: { ponto: Ponto; direito: boolean; toque: boolean } | null = null;
+  /** O botão ou o dedo está preso num ataque, e não numa caminhada. */
   private atacando = false;
   private direcao: Direcao = "baixo";
 
@@ -63,7 +63,7 @@ export class Controles {
     cena.input.addPointer(2);
     cena.input.on(Phaser.Input.Events.POINTER_DOWN, (ponteiro: Phaser.Input.Pointer) => {
       if (ponteiro.downElement !== cena.game.canvas) return;
-      this.clicado = { ponto: { x: ponteiro.worldX, y: ponteiro.worldY }, direito: ponteiro.rightButtonDown() };
+      this.clicado = { ponto: { x: ponteiro.worldX, y: ponteiro.worldY }, direito: ponteiro.rightButtonDown(), toque: ponteiro.wasTouch };
     });
     const aoApertar = (evento: KeyboardEvent) => {
       if (escrevendo() || evento.ctrlKey || evento.metaKey || evento.altKey) return;
@@ -114,7 +114,7 @@ export class Controles {
 
   /**
    * Com mouse, mira no cursor. Com toque ou só teclado, no inimigo escolhido ou no mais perto.
-   * Quem clicou num inimigo e não mexeu mais o mouse quer acertar o inimigo, mesmo que ele tenha andado.
+   * Quem tocou num inimigo e não mexeu o mouse quer acertar o inimigo, mesmo que ele tenha andado.
    */
   private mira(): Ponto {
     if (this.soMarcado && this.alvo) return this.miraNoMaisPerto();
@@ -175,34 +175,41 @@ export class Controles {
     const ponteiro = pointers.find((p) => p.isDown && p.downElement === canvas) ?? activePointer;
     const modoTeclado = tempo - this.ultimaTecla < MODO_TECLADO_MS;
     if (this.clicado) {
-      const { ponto, direito } = this.clicado;
+      const { ponto, direito, toque } = this.clicado;
       this.clicado = null;
       this.ultimoPedido = tempo;
       const inimigo = this.arena.inimigoEm(ponto);
-      const morador = inimigo || direito ? null : this.arena.moradorEm(ponto);
+      const morador = inimigo || direito ? null : this.arena.moradorEm(ponto, !toque);
       if (morador) {
-        // Conversa vale mais que golpe e que caminhada, mesmo para quem anda pelo teclado.
+        // Conversa vale mais que golpe e que caminhada.
         this.atacando = false;
-        this.soMarcado = false;
+        if (toque) this.soMarcado = false;
         this.parar();
-        this.irPara({ x: morador.x, y: morador.y + 34 });
+        if (toque) this.irPara({ x: morador.x, y: morador.y + 34 });
         this.ultimoPedido = Infinity;
         return;
       }
-      this.atacando = direito || modoTeclado || inimigo !== null;
       if (direito) {
         // Botão direito é a primeira habilidade, como em quase todo jogo do gênero.
         this.atacando = false;
         this.arena.agir(1, ponto);
+      } else if (!toque) {
+        // Com mouse, o botão esquerdo só bate para onde o cursor aponta; não anda nem persegue.
+        this.atacando = true;
+        this.parar();
+        this.arena.agir(0, ponto);
       } else if (modoTeclado) {
+        this.atacando = true;
         this.caminho = [];
         this.arena.agir(0, ponto);
       } else if (inimigo) {
+        this.atacando = true;
         this.caminho = [];
         this.soMarcado = false;
         this.alvo = inimigo;
         this.escolhidoEm = performance.now();
       } else {
+        this.atacando = false;
         this.soMarcado = false;
         this.parar();
         this.irPara(ponto);
@@ -218,8 +225,8 @@ export class Controles {
       // Segurar o botão continua batendo para onde o ponteiro estiver.
       ponteiro.updateWorldPoint(this.cena.cameras.main);
       this.arena.agir(0, { x: ponteiro.worldX, y: ponteiro.worldY });
-    } else if (tempo - this.ultimoPedido > 220) {
-      // Segurar o botão ou o dedo no chão faz o personagem seguir o ponteiro.
+    } else if (ponteiro.wasTouch && tempo - this.ultimoPedido > 220) {
+      // Segurar o dedo no chão faz o personagem seguir o toque.
       this.ultimoPedido = tempo;
       ponteiro.updateWorldPoint(this.cena.cameras.main);
       this.irPara({ x: ponteiro.worldX, y: ponteiro.worldY });

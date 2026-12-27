@@ -1,31 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
 import { PNG } from "pngjs";
-import { enquadrarMundo } from "../apps/client/src/cena/zoom.ts";
-import { aparelhoNovo, bloco, foto, noMenu, visitar } from "./ajuda.ts";
+import { aparelhoNovo, bloco, caminharAte, foto, noMenu, visitar } from "./ajuda.ts";
 
 const vida = async (page: Page) => Number(await page.getByTestId("vida").innerText());
-
-/** Vai clicando na direção de um bloco distante; o jogo acha o caminho. */
-async function viajar(page: Page, x: number, y: number, chegar: (onde: [number, number]) => boolean | Promise<boolean>) {
-  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  const lado = 32 * enquadrarMundo(width, height, await page.evaluate(() => devicePixelRatio)).zoom;
-  for (let vez = 0; vez < 60; vez++) {
-    const onde = await bloco(page);
-    if (await chegar(onde)) return onde;
-    const [dx, dy] = [x - onde[0], y - onde[1]];
-    const passo = Math.min(1, 4 / Math.max(Math.abs(dx), Math.abs(dy), 1));
-    await page.mouse.click(width / 2 + dx * passo * lado, height / 2 + dy * passo * lado);
-    await page.waitForTimeout(650);
-  }
-  throw new Error(`Não cheguei a ${x}, ${y}; parei em ${await bloco(page)}.`);
-}
-
-const pertoDe = (x: number, y: number) => ([bx, by]: [number, number]) => Math.abs(bx - x) <= 1 && Math.abs(by - y) <= 1;
 
 test("bate no boneco de treino e gasta uma habilidade", async ({ browser }) => {
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  await viajar(page, 35, 32, pertoDe(35, 32));
+  await caminharAte(page, 35.5, 32.5);
   await foto(page, "luta-antes");
   await page.keyboard.down("KeyJ");
   await expect(page.getByLabel("Alvo")).toContainText("Boneco de treino");
@@ -102,8 +84,7 @@ test("cada classe tem golpe, habilidades e alcance próprios", async ({ browser 
   const kits = new Set<string>();
   for (const classe of ["Lâmina", "Caçador", "Mago", "Sacerdote", "Bardo"]) {
     await visitar(page, classe);
-    // Quem luta de longe já começa a bater no caminho.
-    await viajar(page, 35, 32, async (onde) => pertoDe(35, 32)(onde) || (await page.getByLabel("Alvo").isVisible()));
+    await caminharAte(page, 35.5, 32.5);
     kits.add((await page.locator(".casa").evaluateAll((casas) => casas.slice(0, 6).map((c) => c.getAttribute("aria-label")))).join());
     await page.keyboard.down("KeyJ");
     await expect(page.getByLabel("Alvo")).toContainText("Boneco de treino");
@@ -153,7 +134,10 @@ test("apanha do javali, cai e acorda na praça", async ({ browser }) => {
   const daPraca = await pixelsDePerigo(page);
   expect(daPraca).toBeLessThan(150);
   const inteira = await vida(page);
-  await viajar(page, 68, 34, async () => (await vida(page)) < inteira);
+  // Em duas etapas: caminharAte desiste depois de certo número de passos, e a trilha é longa.
+  await caminharAte(page, 50.5, 34.5);
+  await caminharAte(page, 68.5, 34.5);
+  await expect(async () => expect(await vida(page)).toBeLessThan(inteira)).toPass({ timeout: 20_000 });
   await expect(async () => expect(await pixelsDePerigo(page)).toBeGreaterThan(150 + daPraca)).toPass({ timeout: 20_000, intervals: [20] });
   await foto(page, "luta-aviso");
   // No meio da luta os menus se apagam, mas continuam ali.
@@ -170,24 +154,24 @@ test("apanha do javali, cai e acorda na praça", async ({ browser }) => {
   await contexto.close();
 });
 
-test("um clique ou toque no inimigo faz correr até ele e bater sozinho", async ({ browser }) => {
+test("um toque no inimigo faz correr até ele e bater sozinho", async ({ browser }) => {
+  test.skip(test.info().project.name !== "celular", "No computador o mouse não persegue inimigos.");
   const { page, erros, contexto } = await aparelhoNovo(browser);
   await visitar(page);
-  await viajar(page, 34, 33, pertoDe(34, 33));
-  // O último clique ainda pode estar levando o personagem; a conta do ponto só vale com ele parado.
-  await page.waitForTimeout(1500);
+  await caminharAte(page, 34.5, 33.5);
+  // caminharAte usa o teclado; espera o tempo de modo teclado passar para o toque perseguir o inimigo.
+  await page.waitForTimeout(6200);
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  const lado = test.info().project.name === "celular" ? 49.3 : 64;
+  const lado = 49.3;
   // O teste só sabe o bloco, não o pixel: se errar o boneco por pouco, tenta de onde parou.
   await expect(async () => {
     const [x, y] = await bloco(page);
     const ponto = [width / 2 + (35.6 - x - 0.5) * lado, height / 2 + (31.6 - y - 0.5) * lado - lado * 0.65] as const;
-    if (test.info().project.name === "celular") await page.touchscreen.tap(...ponto);
-    else await page.mouse.click(...ponto);
+    await page.touchscreen.tap(...ponto);
     await expect(page.getByLabel("Alvo")).toContainText("Boneco de treino", { timeout: 1500 });
   }).toPass({ timeout: 8000 });
   await page.waitForTimeout(2500);
-  // Continua batendo sem outro clique: o contador do boneco e o painel seguem na tela.
+  // Continua batendo sem outro toque: o contador do boneco e o painel seguem na tela.
   await expect(page.getByLabel("Alvo")).toBeVisible();
   // E as habilidades saem no meio do ataque automático.
   for (const [tecla, qual] of [["KeyQ", 1], ["KeyE", 2]] as const) {
@@ -195,6 +179,25 @@ test("um clique ou toque no inimigo faz correr até ele e bater sozinho", async 
     await expect(page.locator(`.casa[data-qual="${qual}"]`)).toHaveAttribute("data-pronta", "false", { timeout: 1500 });
   }
   await foto(page, "luta-clique");
+  expect(erros).toEqual([]);
+  await contexto.close();
+});
+
+test("segurar o botão esquerdo sobre o inimigo acerta sem sair do lugar", async ({ browser }) => {
+  test.skip(test.info().project.name !== "computador", "No celular o toque corre até o inimigo.");
+  const { page, erros, contexto } = await aparelhoNovo(browser);
+  // Bardo atira de onde está; golpes corpo a corpo avançam um passo ao cortar.
+  await visitar(page, "Bardo");
+  await caminharAte(page, 35.5, 32.5);
+  const antes = await bloco(page);
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const [x, y] = antes;
+  await page.mouse.move(width / 2 + (35.6 - x - 0.5) * 64, height / 2 + ((31.6 - y - 0.5) * 32 + 20) * 2);
+  await page.mouse.down();
+  await expect(page.getByLabel("Alvo")).toContainText("Boneco de treino", { timeout: 4000 });
+  await page.waitForTimeout(800);
+  await page.mouse.up();
+  expect(await bloco(page)).toEqual(antes);
   expect(erros).toEqual([]);
   await contexto.close();
 });

@@ -31,8 +31,8 @@ Abra em duas janelas para ver um personagem na tela do outro. Para encher o vale
 
 | | Computador | Celular |
 | --- | --- | --- |
-| Andar | WASD, setas ou clique no chão | Toque no chão |
-| Lutar | Clique no inimigo; andando com WASD, o clique bate para onde aponta | Toque no inimigo ou no botão grande |
+| Andar | WASD ou setas | Toque no chão |
+| Lutar | Botão esquerdo bate para onde o cursor aponta | Toque no inimigo ou no botão grande |
 | Habilidades | 1 a 5, ou Q, E, R, T e G; botão direito usa a primeira. As da segunda página, de 6 a 0 | Botões menores; o botão 2 troca de página |
 | Habilidade da raça | F | Botão no canto de cima |
 | Esquivar | Shift ou V | Botão da bota |

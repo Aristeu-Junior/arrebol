@@ -28,13 +28,30 @@ test("entra no vale e anda até a ponte pelo teclado", async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
-test("anda até onde se clica ou toca", async ({ page }) => {
+test("anda até onde se toca", async ({ page }) => {
+  test.skip(test.info().project.name !== "celular", "Só o toque no celular faz andar.");
   const erros = vigiarErros(page);
   await visitar(page);
   const [x0] = await bloco(page);
   const tela = page.viewportSize() ?? { width: 0, height: 0 };
-  await page.mouse.click(tela.width * 0.2, tela.height * 0.55);
+  await page.touchscreen.tap(tela.width * 0.2, tela.height * 0.55);
   await expect(async () => expect((await bloco(page))[0]).toBeLessThan(x0 - 1)).toPass({ timeout: 8000 });
+  expect(erros).toEqual([]);
+});
+
+test("o clique do mouse não faz andar", async ({ page }) => {
+  test.skip(test.info().project.name !== "computador", "No celular se anda pelo toque.");
+  const erros = vigiarErros(page);
+  // Mago atira de onde está; golpes corpo a corpo avançam um passo ao cortar.
+  await visitar(page, "Mago");
+  const antes = await bloco(page);
+  const tela = page.viewportSize() ?? { width: 0, height: 0 };
+  await page.mouse.move(tela.width * 0.2, tela.height * 0.55);
+  await page.mouse.down();
+  await page.waitForTimeout(1000);
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+  expect(await bloco(page)).toEqual(antes);
   expect(erros).toEqual([]);
 });
 

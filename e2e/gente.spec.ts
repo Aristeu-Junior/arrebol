@@ -81,13 +81,13 @@ test("vende à Amina o que achou", async ({ browser }, { project }) => {
   await contexto.close();
 });
 
-test("vai até a ferreira com um toque e amola a arma", async ({ browser }, { project }) => {
+test("fala com a ferreira e amola a arma", async ({ browser }, { project }) => {
   test.setTimeout(90_000);
   const { page, erros, contexto } = await comPersonagem(browser, "Leo", ENDERECO);
   const noCelular = project.name === "celular";
   await chegar(page);
-  await caminharAte(page, 42, 37.5);
-  // Um clique, ou um toque, na própria Ingrid: a pessoa anda até ela e a conversa abre sozinha.
+  // No celular o toque de longe faz andar até a Ingrid; no computador, só abre conversa ao alcance da voz.
+  await caminharAte(page, ...(noCelular ? ([42, 37.5] as const) : ([45.5, 39.5] as const)));
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
   const densidade = await page.evaluate(() => devicePixelRatio);
   const { zoom } = enquadrarMundo(width, height, densidade);
