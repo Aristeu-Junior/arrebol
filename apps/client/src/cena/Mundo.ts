@@ -124,10 +124,15 @@ export class Mundo extends Phaser.Scene {
       onde: (id: string) => this.bichos.onde(id),
       alcance: () => alcanceDaClasse(this.vale.minha.classe),
       agir: (qual: number, mira: Ponto) => this.vale.agir(qual, mira),
-      moradorEm: (ponto: Ponto) => {
-        this.procurado = this.moradores?.em(ponto) ?? null;
-        this.procuradoEm = performance.now();
-        return this.procurado && morador(this.procurado).onde;
+      moradorEm: (ponto: Ponto, soAoAlcance = false) => {
+        const quem = this.moradores?.em(ponto) ?? null;
+        if (!quem || (soAoAlcance && !this.aoAlcance(quem))) {
+          this.procurado = null;
+          return null;
+        }
+        this.procurado = quem;
+        this.procuradoEm = soAoAlcance ? -Infinity : performance.now();
+        return morador(quem).onde;
       },
     };
     this.controles = new Controles(this, this.mapa, arena, (p) => this.mostrarMarca(p));
