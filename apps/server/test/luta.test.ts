@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  APARAR,
   fazerPeca, MOLDES, podeUsar, REGIOES, TOTAL_DE_NOS, type Vestido, type Acao, ARVORES, BICHOS, CENTRO, floco, NIVEL_MAXIMO, NOS_POR_PONTA, NOVAS, TAMANHO_DA_BARRA, habilidadeDoCorpo, jeitoDoAtaque, type Classe, CLASSES, experienciaPara, fichaNova, sorteio, espacosAbertos, alcanceDaClasse, habilidade, kitDaClasse, dentro, FICHAS, type Raca, Construtor, covisDoPousoAlto, criarPousoAlto, ESQUIVA, type Evento, FOLEGO_MAXIMO, HABILIDADES, type Ponto, NIVEL_DA_RACA, RACAS, RACIAL, SEGUNDOS_CAIDO, type TipoDeBicho,
 } from "@arrebol/shared";
 import { Andarilho } from "../src/mundo/Andarilho.ts";
@@ -76,6 +77,112 @@ class Arena {
 
 const perto = { x: 1000, y: 1000 };
 const danosEm = (arena: Arena, quem: string) => arena.de("dano").filter((d) => d.em === quem);
+
+describe("aparar", () => {
+  /** Ergue a arma `antes` milissegundos antes de o golpe valer, na tela dela. Devolve o que veio desse golpe. */
+  const aparar = (tipo: TipoDeBicho, antes: number, { atraso = 0, longe = 40, golpe = "" } = {}) => {
+    const arena = new Arena([{ tipo, x: 1000 + longe, y: 1000 }]);
+    const ana = arena.jogador("ana", perto, "guardiao", atraso);
+    let alvo: Extract<Evento, { t: "aviso" }> | undefined;
+    let apertou = false;
+    arena.passar(12, () => {
+      if (alvo && arena.agora > alvo.fim + 1200) return;
+      const tela = arena.agora - atraso;
+      alvo ??= arena.de("aviso").find((a) => !a.amigo && (!golpe || a.golpe === golpe) && a.fim - tela > antes);
+      if (!alvo) arena.eventos = arena.eventos.filter((e) => e.t === "aviso");
+      if (!alvo || apertou || alvo.fim - tela > antes) return;
+      apertou = true;
+      ana.agir(APARAR, { x: 1000 + longe, y: 1000 });
+    });
+    expect(apertou).toBe(true);
+    const fim = alvo?.fim ?? 0;
+    return { arena, ana, fim, golpe: alvo?.golpe, aparados: arena.de("aparou"), ferido: danosEm(arena, "ana").filter((d) => d.golpe === alvo?.golpe) };
+  };
+
+  it("no instante certo o golpe não fere, e quem bateu fica atordoado e exposto", () => {
+    for (const atraso of [0, 50, 150, 250]) {
+      for (const antes of [50, 100, 150, 200]) {
+        const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+        const ana = arena.jogador("ana", perto, "guardiao", atraso);
+        let foi = false;
+        arena.passar(5, () => {
+          const aviso = arena.de("aviso").find((a) => a.golpe === "Corte velho");
+          if (foi || !aviso || aviso.fim - (arena.agora - atraso) > antes) return;
+          foi = true;
+          ana.agir(APARAR, { x: 1040, y: 1000 });
+        });
+        const caso = `atraso ${atraso}, ${antes} ms antes`;
+        const [aparou] = arena.de("aparou");
+        expect(aparou, caso).toMatchObject({ em: "ana", de: arena.bicho.id, golpe: "Corte velho", tiro: false });
+      }
+    }
+    const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    let marcas: string[] = [];
+    arena.passar(5, () => {
+      const aviso = arena.de("aviso").find((a) => a.golpe === "Corte velho");
+      if (marcas.length === 0 && arena.de("aparou").length > 0) marcas = [...arena.bicho.marcas];
+      if (aviso && Math.abs(aviso.fim - arena.agora - 100) < 25) ana.agir(APARAR, { x: 1040, y: 1000 });
+    });
+    expect(marcas).toEqual(expect.arrayContaining(["raio", "luz"]));
+  });
+
+  it("cedo demais ou tarde demais, o golpe entra inteiro", () => {
+    for (const antes of [400, -150]) {
+      const arena = new Arena([{ tipo: "draugr", x: 1040, y: 1000 }]);
+      const ana = arena.jogador("ana", perto);
+      let foi = false;
+      arena.passar(3.2, () => {
+        const aviso = arena.de("aviso").find((a) => a.golpe === "Corte velho");
+        if (foi || !aviso || aviso.fim - arena.agora > antes) return;
+        foi = true;
+        ana.agir(APARAR, { x: 1040, y: 1000 });
+      });
+      expect(foi).toBe(true);
+      expect(arena.de("aparou"), `${antes}`).toHaveLength(0);
+      expect(danosEm(arena, "ana").some((d) => d.golpe === "Corte velho"), `${antes}`).toBe(true);
+    }
+  });
+
+  it("área no chão não se apara", () => {
+    const { aparados, ferido, golpe } = aparar("draugr", 100, { golpe: "Grito do túmulo" });
+    expect(golpe).toBe("Grito do túmulo");
+    expect(ferido.length).toBeGreaterThan(0);
+    expect(aparados.some((a) => a.golpe === "Grito do túmulo")).toBe(false);
+  });
+
+  it("tiro aparado volta para quem atirou", () => {
+    const arena = new Arena([{ tipo: "fogo-fatuo", x: 1140, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    let vida = 0;
+    arena.passar(8, () => {
+      if (arena.de("aparou").length > 0) return;
+      vida = arena.bicho.vida;
+      const tiro = arena.de("projetil").at(-1);
+      if (!tiro) return;
+      const falta = Math.hypot(tiro.x - 1000, tiro.y - 1000) - ((arena.agora - tiro.inicio) / 1000) * Math.hypot(tiro.vx, tiro.vy);
+      if (falta < 40 && falta > 0) ana.agir(APARAR, tiro);
+    });
+    expect(arena.de("aparou")[0]).toMatchObject({ em: "ana", tiro: true, golpe: "Chama solta" });
+    expect(vida).toBe(arena.bicho.vidaMaxima);
+    expect(danosEm(arena, arena.bicho.id)[0]).toMatchObject({ de: "ana", elemento: "fogo" });
+  });
+
+  it("apertar sem parar cansa e não protege: a maioria dos golpes entra", () => {
+    const arena = new Arena([{ tipo: "javali", x: 1040, y: 1000 }]);
+    const ana = arena.jogador("ana", perto, "guardiao", 0, "orc", 10);
+    arena.passar(25, () => ana.agir(APARAR, { x: 1040, y: 1000 }));
+    const entrou = danosEm(arena, "ana").filter((d) => !d.continuo).length;
+    expect(entrou).toBeGreaterThan(arena.de("aparou").length);
+  });
+
+  it("o navegador não consegue erguer a arma de novo antes da hora, nem mandando a ação em todo passo", () => {
+    const arena = new Arena([{ tipo: "boneco", x: 1300, y: 1000 }]);
+    const ana = arena.jogador("ana", perto);
+    arena.passar(3, () => ana.agir(APARAR, { x: 1040, y: 1000 }));
+    expect(arena.de("golpe").filter((g) => g.qual === APARAR).length).toBeLessThanOrEqual(4);
+  });
+});
 
 describe("bater", () => {
   it("o corte acerta quem está na frente e no alcance, e mostra o dano", () => {

@@ -17,7 +17,7 @@ const FORCA = 127;
 const MIRA_MAXIMA = 600;
 
 export interface Acao {
-  /** De 0 a 5, golpes da barra; depois, o da raça, a esquiva e o pulo. */
+  /** Golpes da barra; depois, o da raça, a esquiva, o pulo e o aparar. */
   qual: number;
   mx: number;
   my: number;

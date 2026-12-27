@@ -1,4 +1,4 @@
-import { ESQUIVA, PULO, RACIAL } from "@arrebol/shared";
+import { APARAR, ESQUIVA, PULO, RACIAL } from "@arrebol/shared";
 import { criarLoja } from "./loja.ts";
 
 /**
@@ -24,6 +24,7 @@ export const ACOES = {
   pagina: { nome: "Trocar as duas fileiras", padrao: ["KeyZ", ""] },
   raca: { nome: "Habilidade da raça", padrao: ["KeyF", ""] },
   esquiva: { nome: "Esquivar", padrao: ["ShiftLeft", "KeyV"] },
+  aparar: { nome: "Aparar", padrao: ["KeyU", ""] },
   pulo: { nome: "Pular", padrao: ["Space", ""] },
   alvo: { nome: "Trocar de alvo", padrao: ["Tab", ""] },
   conversar: { nome: "Falar com morador", padrao: ["KeyX", ""] },
@@ -40,7 +41,7 @@ export type Teclas = Record<AcaoDeTecla, readonly [string, string]>;
 export const LISTA_DE_ACOES = Object.keys(ACOES) as AcaoDeTecla[];
 
 /** Número da ação de luta ligada a cada tecla. */
-export const LUTA_DA_ACAO: Partial<Record<AcaoDeTecla, number>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6, h7: 7, h8: 8, h9: 9, h10: 10, raca: RACIAL, esquiva: ESQUIVA, pulo: PULO };
+export const LUTA_DA_ACAO: Partial<Record<AcaoDeTecla, number>> = { h1: 1, h2: 2, h3: 3, h4: 4, h5: 5, h6: 6, h7: 7, h8: 8, h9: 9, h10: 10, raca: RACIAL, esquiva: ESQUIVA, aparar: APARAR, pulo: PULO };
 
 const CHAVE = "arrebol.teclas";
 export const PADRAO = Object.fromEntries(LISTA_DE_ACOES.map((a) => [a, ACOES[a].padrao])) as Teclas;

@@ -1,7 +1,8 @@
 import {
+  aparando, daParaAparar, type JeitoDoGolpe, premiarGuarda,
   type Acerto, afinar, aprender, arrumarBarra, type Combo, combosDe, habilidadeDe, JANELA_DO_COMBO_MS, montarBarra, type Passivas, RACA, passivasDaFicha, RUMO_DA_DIRECAO, SEM_CAMINHO, ataquePesado, type Classe, corpoNovo, type Covil, danoDaRaca, dentro, distribuir, type Efeito, type Elemento, experienciaDoBicho, type Evento, type Ficha, type Vestido,
   fichaNova, forcaDoBicho, type Forma, FURIA_ABAIXO_DE, ganharExperiencia, GOLPES_ATE_A_BRASA, type Habilidade, invulneravel, jeitoDoAtaque, type Mapa, MARCAS, medirDano, type NomeDeBencao, type NomeDeHabilidade,
-  type Numeros, numerosDe, type Ponto, pontosDaChuva, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
+  type Numeros, numerosDe, PASSO, type Ponto, pontosDaChuva, resisteDaRaca, rumo, rumosDoTiro, SEGUNDOS_CAIDO, SEM_PONTOS, voo, type Zona,
 } from "@arrebol/shared";
 import type { Andarilho } from "./Andarilho.ts";
 import { Bencaos } from "./Bencaos.ts";
@@ -27,6 +28,8 @@ const ARMADILHAS_POR_PESSOA = 2;
 const FOLGA_DA_CORRENTE = 90;
 /** Quanto da dor que continua sobra em quem resiste ao elemento dela. */
 const DOR_DE_QUEM_RESISTE = 0.5;
+/** Quantas vezes o atordoado comum dura para quem teve o golpe aparado. */
+const ATORDOA_AO_APARAR = 2;
 /** Distância em que um golpe ainda pode interessar a alguém. */
 const ALCANCE_DE_TUDO = 420;
 
@@ -40,6 +43,7 @@ interface Prova {
   elemento: Elemento;
   de: string;
   golpe: string;
+  jeito: JeitoDoGolpe;
   /** Estava dentro da área quando o golpe começou: se não estiver no fim, foi porque saiu. */
   ameacava: boolean;
 }
@@ -60,6 +64,8 @@ export interface Heroi {
   /** Golpes comuns já dados, para o fogo dos dracônicos e os talentos que contam golpes. */
   seguidos: number;
   provas: Prova[];
+  /** Quando ergueu e baixou a arma pela última vez, no relógio dela. */
+  guarda: { desde: number; ate: number };
   combos: readonly Combo[];
   /** A última habilidade que ela soltou, para os combos. */
   ultima: { nome: NomeDeHabilidade; quando: number } | null;
@@ -161,7 +167,7 @@ export class Luta {
   entrar(id: string, corpo: Andarilho, ficha: Ficha = fichaNova(corpo.corpo.classe, "humano")): Heroi {
     const numeros = numerosDe(ficha);
     const heroi: Heroi = {
-      id, corpo, ficha, numeros, passivas: passivasDaFicha(ficha), vida: numeros.vida, escudo: 0, escudoAte: 0, marcas: new Marcas(), bencaos: new Bencaos(), seguidos: 0, combos: combosDe(ficha.classe, ficha.caminhos), ultima: null, provas: [], atraso: 0,
+      id, corpo, ficha, numeros, passivas: passivasDaFicha(ficha), vida: numeros.vida, escudo: 0, escudoAte: 0, marcas: new Marcas(), bencaos: new Bencaos(), seguidos: 0, combos: combosDe(ficha.classe, ficha.caminhos), ultima: null, provas: [], guarda: { desde: -Infinity, ate: -Infinity }, atraso: 0,
       feridoEm: -Infinity, caidoAte: 0, protegidoAte: 0, golpesMarcados: [],
     };
     corpo.corpo = afinar(corpo.corpo, ficha, numeros);
@@ -351,13 +357,18 @@ export class Luta {
   /** Decide os golpes e tiros de inimigos contra onde a pessoa estava naquele instante, na tela dela. */
   private provar(heroi: Heroi, relogio: number) {
     const { corpo } = heroi.corpo;
+    const guardando = aparando(corpo);
+    if (guardando) heroi.guarda = { desde: relogio - heroi.guarda.ate > PASSO * 1500 ? relogio : heroi.guarda.desde, ate: relogio };
     const intocavel = invulneravel(corpo) || this.agora < heroi.protegidoAte;
     const vencidas = heroi.provas.filter((p) => p.fim <= relogio);
     if (vencidas.length > 0) heroi.provas = heroi.provas.filter((p) => p.fim > relogio);
     const esquivando = invulneravel(corpo);
-    for (const { forma, origem, mira, dano, elemento, de, golpe, ameacava } of vencidas) {
+    for (const { forma, origem, mira, dano, elemento, de, golpe, jeito, ameacava, fim } of vencidas) {
       const pega = dentro(forma, origem, mira, corpo, RAIO_DO_HEROI);
-      if (pega && !intocavel) this.ferirPorBicho(heroi, dano, elemento, de, golpe);
+      // O golpe pode chegar aqui um instante depois de valer: conta se a arma estava erguida na hora dele.
+      const aparou = guardando || (fim >= heroi.guarda.desde && fim <= heroi.guarda.ate);
+      if (pega && aparou && !intocavel && daParaAparar(jeito)) this.aparou(heroi, de, golpe, null);
+      else if (pega && !intocavel) this.ferirPorBicho(heroi, dano, elemento, de, golpe);
       else if (pega ? esquivando : ameacava) this.esquivou(heroi, de, golpe);
     }
     if (intocavel && !esquivando) return;
@@ -373,13 +384,30 @@ export class Luta {
       }
       this.tirosDosBichos = this.tirosDosBichos.filter((t) => t !== tiro);
       this.eventos.push({ t: "some", id: tiro.id, ...onde });
-      this.ferirPorBicho(heroi, tiro.dano, tiro.elemento, tiro.de, tiro.golpe);
+      if (guardando) this.aparou(heroi, tiro.de, tiro.golpe, tiro);
+      else this.ferirPorBicho(heroi, tiro.dano, tiro.elemento, tiro.de, tiro.golpe);
     }
   }
 
   private esquivou(heroi: Heroi, de: string, golpe: string) {
     this.eventos.push({ t: "esquivou", em: heroi.id, de, golpe, ...heroi.corpo.posicao });
     for (const bencao of heroi.passivas.aoEsquivar) this.darBencao(heroi, bencao);
+  }
+
+  /** O golpe não fere. De perto, quem bateu fica atordoado e exposto; de longe, o tiro volta para quem atirou. */
+  private aparou(heroi: Heroi, de: string, golpe: string, tiro: TiroDeBicho | null) {
+    heroi.corpo.corpo = premiarGuarda(heroi.corpo.corpo);
+    heroi.feridoEm = this.agora;
+    this.eventos.push({ t: "aparou", em: heroi.id, de, golpe, tiro: tiro !== null, ...heroi.corpo.posicao });
+    const bicho = this.bichos.get(de);
+    if (!bicho?.vivo) return;
+    if (!tiro) {
+      this.marcar(de, "raio", 0, heroi.id, { duracao: ATORDOA_AO_APARAR });
+      this.marcar(de, "luz", 0, heroi.id);
+      return;
+    }
+    const quanto = Math.max(1, Math.round(tiro.dano * forcaDoBicho(bicho.nivel)));
+    this.tirarVida(bicho, heroi.id, { quanto, elemento: tiro.elemento, critico: false, relacao: 0, continuo: false });
   }
 
   darBencao(heroi: Heroi, qual: NomeDeBencao) {
@@ -435,7 +463,7 @@ export class Luta {
     heroi.vida = Math.max(0, heroi.vida - passou);
     this.eventos.push({ t: "dano", em: heroi.id, ...dano, quanto: passou, ...heroi.corpo.posicao });
     if (heroi.vida > 0) return;
-    heroi.corpo.corpo = { ...heroi.corpo.corpo, vivo: false, golpe: null, impulso: null, preso: 0, pulo: 0 };
+    heroi.corpo.corpo = { ...heroi.corpo.corpo, vivo: false, golpe: null, impulso: null, preso: 0, pulo: 0, guarda: 0, esperaDaGuarda: 0 };
     heroi.caidoAte = this.agora + SEGUNDOS_CAIDO * 1000;
     heroi.marcas.limpar();
     heroi.bencaos.limpar();
@@ -758,7 +786,7 @@ export class Luta {
     }
     for (const heroi of this.herois.values()) {
       if (heroi.corpo.corpo.vivo && !naArea(this.refugio, heroi.corpo.posicao) && distancia(heroi.corpo.posicao, origem) < ALCANCE_DE_TUDO) {
-        heroi.provas.push({ fim, forma, origem, mira, dano, elemento, de: bicho.id, golpe, ameacava: ameacados.has(heroi.id) });
+        heroi.provas.push({ fim, forma, origem, mira, dano, elemento, de: bicho.id, golpe, jeito: jeitoDoAtaque(ataque), ameacava: ameacados.has(heroi.id) });
       }
     }
   }

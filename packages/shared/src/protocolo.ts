@@ -13,7 +13,7 @@ export const NOME_DO_JOGO = "Arrebol";
  */
 export const VISTA = { x: 1000, y: 620 } as const;
 
-export const VERSAO_DO_PROTOCOLO = 13;
+export const VERSAO_DO_PROTOCOLO = 14;
 
 /** Sala em que todo mundo entra ao abrir a tela inicial. */
 export const SALA_PORTAL = "portal";

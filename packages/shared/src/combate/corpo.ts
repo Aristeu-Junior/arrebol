@@ -9,12 +9,13 @@ import { type Caminhos, SEM_CAMINHO } from "./floco.ts";
 import { NIVEL_DA_RACA, RACA } from "./racas.ts";
 import { type Habilidade, type NomeDeHabilidade, NOMES_DE_HABILIDADE } from "./habilidades.ts";
 
-/** De 0 a 10 são o golpe comum e as habilidades das duas páginas da barra; depois vêm a da raça, a esquiva e o pulo. */
+/** De 0 a 10 são o golpe comum e as habilidades das duas páginas da barra; depois vêm a da raça, a esquiva, o pulo e o aparar. */
 export const RACIAL = TAMANHO_DA_BARRA;
 export const ESPACOS = RACIAL + 1;
 export const ESQUIVA = ESPACOS;
 export const PULO = ESQUIVA + 1;
-export const TOTAL_DE_ACOES = PULO + 1;
+export const APARAR = PULO + 1;
+export const TOTAL_DE_ACOES = APARAR + 1;
 /** O espaço da barra de um botão, conforme a página em que ela está. */
 export const espacoNaPagina = (botao: number, pagina: 0 | 1): number => (botao === 0 ? 0 : botao + pagina * POR_PAGINA);
 /** Passos no ar. */
@@ -22,7 +23,15 @@ export const DURACAO_DO_PULO = 28;
 export const FOLEGO_MAXIMO = 100;
 export const FOLEGO_DA_ESQUIVA = 38;
 const FOLEGO_POR_PASSO = 26 / 60;
-/** Passos sem recuperar fôlego depois de esquivar. */
+/** Mais barato que esquivar, porque errar o tempo custa o golpe inteiro. Quem acerta recebe de volta. */
+export const FOLEGO_DO_APARAR = 20;
+/** Passos em que o golpe é aparado: pouco mais de um quarto de segundo. */
+export const JANELA_DO_APARAR = 16;
+/** Passos entre apertar e poder aparar de novo. Quem aperta sem parar passa a maior parte do tempo aberto. */
+export const ESPERA_DO_APARAR = 54;
+/** Quanto se anda com a arma erguida. */
+const PASSO_APARANDO = 0.35;
+/** Passos sem recuperar fôlego depois de esquivar ou aparar. */
 const ESPERA_DO_FOLEGO = 36;
 const IMPULSO_DA_ESQUIVA = { passos: 13, velocidade: 310 };
 
@@ -70,6 +79,10 @@ export interface Corpo {
   presteza: number;
   /** Passos que faltam para tocar o chão. */
   pulo: number;
+  /** Passos que faltam com a arma erguida para aparar. */
+  guarda: number;
+  /** Passos até poder aparar de novo. */
+  esperaDaGuarda: number;
   /** Passos ainda atordoado. */
   preso: number;
   folego: number;
@@ -84,7 +97,7 @@ export interface Acerto {
   /** `comeco` serve para os outros verem o movimento; `acerto` é quando o golpe vale. */
   fase: "comeco" | "acerto";
   qual: number;
-  /** null na esquiva e no pulo. */
+  /** null na esquiva, no pulo e no aparar. */
   habilidade: NomeDeHabilidade | null;
   mira: Ponto;
   /** De onde o golpe saiu, para as investidas. */
@@ -94,7 +107,7 @@ export interface Acerto {
 }
 
 export const corpoNovo = ({ x, y }: Ponto, classe: Classe, abertos = ESPACOS): Corpo => ({
-  x, y, direcao: "baixo", classe, barra: kitDaClasse(classe), caminhos: SEM_CAMINHO, abertos, vivo: true, fator: 1, ritmo: 1, alento: 1, presteza: 1, pulo: 0, preso: 0, folego: FOLEGO_MAXIMO, esperaDoFolego: 0,
+  x, y, direcao: "baixo", classe, barra: kitDaClasse(classe), caminhos: SEM_CAMINHO, abertos, vivo: true, fator: 1, ritmo: 1, alento: 1, presteza: 1, pulo: 0, guarda: 0, esperaDaGuarda: 0, preso: 0, folego: FOLEGO_MAXIMO, esperaDoFolego: 0,
   impulso: null, golpe: null, recargas: Array.from({ length: ESPACOS }, () => 0),
 });
 
@@ -115,16 +128,23 @@ export function habilidadeDoCorpo({ classe, caminhos, barra }: Pick<Corpo, "clas
 
 export const invulneravel = (corpo: Corpo): boolean => corpo.impulso?.protege ?? false;
 
+export const aparando = (corpo: Corpo): boolean => corpo.vivo && corpo.guarda > 0;
+
+/** Aparou de verdade: o fôlego volta e já dá para aparar o golpe seguinte. */
+export const premiarGuarda = (c: Corpo): Corpo => ({ ...c, folego: Math.min(FOLEGO_MAXIMO, c.folego + FOLEGO_DO_APARAR), esperaDoFolego: 0, esperaDaGuarda: 0 });
+
 /** Ainda há algo contando tempo: o navegador precisa continuar mandando passos mesmo parado. */
 export const inquieto = (c: Corpo): boolean =>
-  c.vivo && (c.impulso !== null || c.golpe !== null || c.preso > 0 || c.pulo > 0 || c.folego < FOLEGO_MAXIMO || c.recargas.some((r) => r > 0));
+  c.vivo && (c.impulso !== null || c.golpe !== null || c.preso > 0 || c.pulo > 0 || c.guarda > 0 || c.esperaDaGuarda > 0 || c.folego < FOLEGO_MAXIMO || c.recargas.some((r) => r > 0));
 
 const direcaoDaMira = (mira: Ponto, atual: Direcao) => olhar(rumo(mira), atual);
 
 /** Daria para esta ação começar agora? */
 export function podeAgir(c: Corpo, qual: number): boolean {
-  if (!c.vivo || c.preso > 0) return false;
+  // Com a arma erguida não se faz mais nada: aparar é uma aposta.
+  if (!c.vivo || c.preso > 0 || c.guarda > 0) return false;
   if (qual === ESQUIVA) return c.folego >= FOLEGO_DA_ESQUIVA && !c.impulso?.protege;
+  if (qual === APARAR) return c.folego >= FOLEGO_DO_APARAR && c.esperaDaGuarda === 0 && !c.impulso?.protege;
   if (qual === PULO) return c.pulo === 0 && !c.golpe && !c.impulso;
   return (qual === RACIAL ? c.barra.length > RACIAL : qual < c.abertos && c.barra[qual] !== null) && !c.golpe && !c.impulso && c.recargas[qual] === 0;
 }
@@ -146,6 +166,17 @@ function agir(c: Corpo, { x, y }: Ponto, { qual, mx, my, visto }: Acao): Acerto 
   }
   if (qual === PULO) {
     c.pulo = DURACAO_DO_PULO;
+    return acerto;
+  }
+  if (qual === APARAR) {
+    // Como a esquiva, larga o golpe que estava saindo.
+    c.folego -= FOLEGO_DO_APARAR;
+    c.esperaDoFolego = ESPERA_DO_FOLEGO;
+    c.golpe = null;
+    c.impulso = null;
+    c.guarda = JANELA_DO_APARAR;
+    c.esperaDaGuarda = ESPERA_DO_APARAR;
+    c.direcao = direcaoDaMira(mira, c.direcao);
     return acerto;
   }
   const h = habilidadeDoCorpo(c, qual);
@@ -174,10 +205,13 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
   if (c.esperaDoFolego > 0) c.esperaDoFolego -= 1;
   else c.folego = Math.min(FOLEGO_MAXIMO, c.folego + FOLEGO_POR_PASSO * c.alento);
   if (c.pulo > 0) c.pulo -= 1;
+  if (c.guarda > 0) c.guarda -= 1;
+  if (c.esperaDaGuarda > 0) c.esperaDaGuarda -= 1;
   if (c.preso > 0) {
     c.preso -= 1;
     c.golpe = null;
     c.impulso = null;
+    c.guarda = 0;
     return { corpo: c, acertos: [] };
   }
 
@@ -186,7 +220,7 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
   const comeco = entrada.acao && agir(c, intencao, entrada.acao);
   if (comeco) acertos.push(comeco);
 
-  let andando = 1;
+  let andando = c.guarda > 0 ? PASSO_APARANDO : 1;
   if (c.golpe) {
     const h = habilidadeDoCorpo(c, c.golpe.qual);
     const antesDele = c.golpe.passo;
@@ -212,7 +246,7 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
     const depois = andar(mapa, c, intencao, PASSO, VELOCIDADE * c.fator * andando);
     c.x = depois.x;
     c.y = depois.y;
-    if (!c.golpe) c.direcao = olhar(intencao, c.direcao);
+    if (!c.golpe && c.guarda === 0) c.direcao = olhar(intencao, c.direcao);
   }
   return { corpo: c, acertos };
 }
@@ -221,7 +255,7 @@ export function darPasso(mapa: Mapa, antes: Corpo, entrada: Entrada): { corpo: C
 export function codificarCorpo(c: Corpo): string {
   const { impulso: i, golpe: g } = c;
   return JSON.stringify([
-    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.barra.map((nome) => (nome ? NOMES_DE_HABILIDADE.indexOf(nome) : -1)), c.caminhos, c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.preso, c.folego, c.esperaDoFolego, c.recargas,
+    c.x, c.y, "cebd".indexOf(c.direcao[0] ?? "b"), CLASSES.indexOf(c.classe), c.barra.map((nome) => (nome ? NOMES_DE_HABILIDADE.indexOf(nome) : -1)), c.caminhos, c.abertos, Number(c.vivo), c.fator, c.ritmo, c.alento, c.presteza, c.pulo, c.guarda, c.esperaDaGuarda, c.preso, c.folego, c.esperaDoFolego, c.recargas,
     i && [i.passos, i.vx, i.vy, Number(i.protege)], g && [g.qual, g.passo, g.tempo, g.mx, g.my, g.visto, g.dx, g.dy],
   ]);
 }
@@ -230,9 +264,9 @@ const DIRECAO: readonly Direcao[] = ["cima", "esquerda", "baixo", "direita"];
 
 /** Só lê o que o próprio servidor escreveu. */
 export function decodificarCorpo(texto: string): Corpo {
-  const [x, y, d, classe, barra, caminhos, abertos, vivo, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas, i, g] = JSON.parse(texto);
+  const [x, y, d, classe, barra, caminhos, abertos, vivo, fator, ritmo, alento, presteza, pulo, guarda, esperaDaGuarda, preso, folego, esperaDoFolego, recargas, i, g] = JSON.parse(texto);
   return {
-    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", barra: (barra as number[]).map((n) => NOMES_DE_HABILIDADE[n] ?? null), caminhos, abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, preso, folego, esperaDoFolego, recargas,
+    x, y, direcao: DIRECAO[d] ?? "baixo", classe: CLASSES[classe] ?? "guardiao", barra: (barra as number[]).map((n) => NOMES_DE_HABILIDADE[n] ?? null), caminhos, abertos, vivo: vivo === 1, fator, ritmo, alento, presteza, pulo, guarda, esperaDaGuarda, preso, folego, esperaDoFolego, recargas,
     impulso: i && { passos: i[0], vx: i[1], vy: i[2], protege: i[3] === 1 },
     golpe: g && { qual: g[0], passo: g[1], tempo: g[2], mx: g[3], my: g[4], visto: g[5], dx: g[6], dy: g[7] },
   };

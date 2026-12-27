@@ -186,6 +186,13 @@ Falta ouvir de quem joga: a fase fecha quando alguém que nunca jogou entender d
 - **Monumentos.** `ferramentas/arte/volume.ts` dá fundura, face lateral e pé a 48 construções. Construção nova entra em `VOLUMES`. A sombra de contato é pintada em `cena/Ambiente.ts`.
 - **Versão de teste.** `npm run amostra` começa com roupas para provar e todas as regiões abertas no mapa.
 
+### Aparar, para experimentar
+
+- **Como é.** Um botão novo (U, ou o das espadas cruzadas no celular) ergue a arma por 16 passos, 0,27 s. Golpe de perto que chega nesse tempo não fere, e o inimigo fica atordoado por 1,2 s e exposto. Tiro volta para quem atirou, com o dano dele. Área no chão não se apara: só saindo.
+- **O preço.** Gasta 20 de fôlego e descansa 0,9 s. Quem acerta recebe o fôlego de volta e já pode aparar de novo; quem erra leva o golpe inteiro e, com a arma erguida, não faz mais nada.
+- **A hora.** O sinal em cima do inimigo fica dourado 0,34 s antes do golpe, só no que dá para aparar.
+- **Onde mora.** Tempos em `combate/corpo.ts` (`JANELA_DO_APARAR` e vizinhos), o que se apara em `daParaAparar`, o prêmio em `Luta.aparou`. O servidor confere pelo relógio da pessoa, como na esquiva. O protocolo subiu para 14.
+
 ### Como crescer o que há
 
 - **Região**: uma entrada em `REGIOES`, com blocos contados do canto dela. O chão vem do bioma (`biomas.ts`); o clima, de `cena/Clima.ts`; o céu, de `CEU`.

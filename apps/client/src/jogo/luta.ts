@@ -14,6 +14,8 @@ export interface EstadoDaLuta {
   vidaMaxima: number;
   escudo: number;
   folego: number;
+  /** Quanto falta para poder aparar de novo, de 0 a 1, em degraus. */
+  esperaDaGuarda: number;
   classe: Classe;
   nivel: number;
   /** Espaços da barra que o nível já abriu. */
@@ -36,5 +38,5 @@ export interface EstadoDaLuta {
 }
 
 export const luta = criarLoja<EstadoDaLuta>({
-  vida: 100, vidaMaxima: 100, escudo: 0, folego: 100, classe: "guardiao", nivel: 1, abertos: 3, presteza: 1, recargas: [0, 0, 0, 0, 0, 0], marcas: [], bencaos: [], alvo: null, levantaEm: null, derrubadoPor: "", pagina: 0, lutando: false,
+  vida: 100, vidaMaxima: 100, escudo: 0, folego: 100, esperaDaGuarda: 0, classe: "guardiao", nivel: 1, abertos: 3, presteza: 1, recargas: [0, 0, 0, 0, 0, 0], marcas: [], bencaos: [], alvo: null, levantaEm: null, derrubadoPor: "", pagina: 0, lutando: false,
 });

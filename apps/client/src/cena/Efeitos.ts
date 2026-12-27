@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import {
-  type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, item, moldeDe, RARIDADES, type Raridade, MARCAS, type NomeDeHabilidade,
-  type Ponto, pontosDaChuva, PULO, rumo, rumosDoTiro, voo,
+  APARAR, type Acerto, ARVORES, bencao, bencaosDe, dentro, type Elemento, ESPACOS, ESQUIVA, type Evento, type Forma, type GolpeDeInimigo, type Habilidade, habilidade, habilidadeDe, item, moldeDe, RARIDADES, type Raridade, MARCAS, type NomeDeHabilidade,
+  JANELA_DO_APARAR, PASSO, type Ponto, pontosDaChuva, PULO, rumo, rumosDoTiro, voo,
 } from "@arrebol/shared";
 import { carimbar } from "../arte/carimbos.ts";
 import { COR_DA_BENCAO, COR_DO_ELEMENTO, emTexto } from "../arte/elementos.ts";
@@ -11,7 +11,7 @@ import { ajustes } from "../jogo/ajustes.ts";
 import type { ConexaoDoVale } from "../rede/vale.ts";
 import type { Ameaca } from "./Bichos.ts";
 import {
-  abencoado, almas, anel, BRILHAM, type Palco, derrota, desenharCampo, desenharQueda, desenharTiro, escapou, espinhos, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
+  abencoado, aparado, erguido, almas, anel, BRILHAM, type Palco, derrota, desenharCampo, desenharQueda, desenharTiro, escapou, espinhos, type Gesto, gestoDe, impacto, impactoDaQueda, lua, novoNivel, risco,
 } from "./golpes.ts";
 import { feiticoDe, temperar, temperarDano, temperarImpacto } from "./feiticos.ts";
 import { RAMPA } from "./enxame.ts";
@@ -186,11 +186,17 @@ export class Efeitos {
   /** O próprio golpe aparece na hora; o servidor só confirma o dano. */
   meuGolpe({ fase, qual, habilidade: nome, mira, de }: Acerto) {
     const aqui = { ...this.eu };
+    if (qual === APARAR) return this.erguer(() => this.heroi, aqui, true);
     if (qual >= ESPACOS) return this.som(qual === ESQUIVA ? "esquiva" : "pulo", aqui);
     if (!nome) return;
     const { classe, caminhos } = this.vale.ficha;
     const h = habilidadeDe(classe, caminhos, nome);
     if (fase === "acerto") this.mostrarGolpe(nome, h, aqui, mira, de, this.vale.id ?? "");
+  }
+
+  private erguer(segue: () => Ponto, onde: Ponto, meu: boolean) {
+    this.fazer(erguido(segue, JANELA_DO_APARAR * PASSO * 1000), meu);
+    this.som("erguer", onde, meu ? 1 : 0.4);
   }
 
   /** Mostra uma habilidade sem usá-la de verdade: é o personagem se exibindo depois de aprender. */
@@ -280,6 +286,7 @@ export class Efeitos {
         if (e.de === vale.id) return;
         if (e.qual === PULO) return;
         if (e.qual === ESQUIVA) return this.som("esquiva", onde, 0.5);
+        if (e.qual === APARAR) return this.erguer(this.seguir(e.de, onde), onde, false);
         const nome = e.habilidade;
         if (!nome) return;
         const h = habilidade(nome);
@@ -313,6 +320,17 @@ export class Efeitos {
         this.escrever("Esquivou!", "#a9f0ff", this.heroi, "palavra");
         this.som("esquivou", onde);
         return;
+      case "aparou": {
+        const meu = e.em === vale.id;
+        const aqui = meu ? { ...this.heroi } : onde;
+        this.fazer(aparado(aqui), meu);
+        this.particulas.soltar({ x: aqui.x, y: aqui.y - 24, quantas: meu ? 26 : 10, figura: "brilho", cores: RAMPA.luz, vel: [90, 300], freio: 3.6, vida: [160, 480], tamanho: [3, 1], luz: true });
+        this.som("aparou", onde, meu ? 1 : 0.4);
+        if (!meu) return;
+        this.escrever(e.tiro ? "Devolveu o tiro!" : "Aparou!", "#ffd84a", { x: aqui.x, y: aqui.y - 6 }, "palavra", 2);
+        this.tremer(3);
+        return;
+      }
       case "projetil": {
         // O próprio tiro já está voando: só ganha o nome que o servidor deu a ele.
         const meu = e.de === vale.id ? this.tiros.find((t) => t.meu && t.id === null) : undefined;

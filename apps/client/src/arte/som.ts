@@ -31,6 +31,8 @@ const SONS = {
   ],
   cura: [{ onda: "sine", de: 520, para: 560, dura: 0.12, volume: 0.22 }, { onda: "sine", de: 780, para: 820, dura: 0.18, volume: 0.22, espera: 0.09 }],
   esquivou: [{ onda: "sine", de: 700, para: 1500, dura: 0.1, volume: 0.2 }, { chiado: "highpass", de: 2200, para: 5200, dura: 0.14, volume: 0.16 }],
+  erguer: [{ chiado: "bandpass", de: 1400, para: 2600, dura: 0.08, volume: 0.3 }],
+  aparou: [{ onda: "square", de: 1760, para: 1320, dura: 0.07, volume: 0.2 }, { onda: "triangle", de: 2640, para: 2480, dura: 0.45, volume: 0.26 }, { chiado: "highpass", de: 5200, para: 2400, dura: 0.12, volume: 0.45 }],
   interrompeu: [{ onda: "square", de: 520, para: 130, dura: 0.12, volume: 0.16 }, { onda: "triangle", de: 1300, para: 1700, dura: 0.12, volume: 0.2, espera: 0.04 }],
   "aviso-pesado": [{ onda: "sawtooth", de: 130, para: 190, dura: 0.3, volume: 0.2 }, { onda: "square", de: 98, para: 98, dura: 0.24, volume: 0.1 }],
   "aviso-area": [{ onda: "sine", de: 220, para: 440, dura: 0.4, volume: 0.24 }],

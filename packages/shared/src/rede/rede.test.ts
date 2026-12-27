@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  arredondar, codificarEntradas, Construtor, corpoNovo, ESQUIVA, lerEntradas, Limite, limparFala, limparNome, Previsao, RelogioDoServidor, Trilha,
+  arredondar, codificarEntradas, Construtor, corpoNovo, ESQUIVA, lerEntradas, Limite, limparFala, limparNome, TOTAL_DE_ACOES, Previsao, RelogioDoServidor, Trilha,
 } from "../index.ts";
 
 describe("entradas", () => {
@@ -12,7 +12,7 @@ describe("entradas", () => {
   const ok = [1, 10, [1, 1]];
   it.each([
     [null], ["1,2,3"], [[]], [[1, 10]], [[1, 10, []]], [[1, 10, [1]]], [[0, 10, [1, 1]]], [[1, -1, [1, 1]]], [[1, 10, [128, 0]]], [[1, 10, [0.5, 0]]],
-    [[1, 10, [Number.NaN, 0]]], [[1, 10, ["1", 0]]], [[1, 10, new Array(200).fill(1)]], [{ length: 3 }], [[...ok, 5]], [[...ok, [0, 14, 1, 1, 1]]],
+    [[1, 10, [Number.NaN, 0]]], [[1, 10, ["1", 0]]], [[1, 10, new Array(200).fill(1)]], [{ length: 3 }], [[...ok, 5]], [[...ok, [0, TOTAL_DE_ACOES, 1, 1, 1]]],
     [[...ok, [1, 0, 1, 1, 1]]], [[...ok, [0, 0, 9999, 1, 1]]], [[...ok, [0, 0, 1, 1]]], [[...ok, [0, 0, 1, 1, null]]], [[...ok, ...new Array(50).fill([0, 0, 1, 1, 1])]],
   ])("recusa %j", (lixo) => {
     expect(lerEntradas(lixo)).toBeNull();

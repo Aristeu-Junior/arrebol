@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import {
-  type Animacao, type Aparencia, type Classe, type Direcao, DURACAO_DO_PULO, ESQUIVA, habilidade, kitDaClasse, PASSO, type NomeDeHabilidade, type Ponto, PULO,
+  APARAR, type Animacao, type Aparencia, type Classe, type Direcao, DURACAO_DO_PULO, ESQUIVA, habilidade, JANELA_DO_APARAR, kitDaClasse, PASSO, type NomeDeHabilidade, type Ponto, PULO,
 } from "@arrebol/shared";
 import { chaveDe, COLUNAS, type Golpe, montarBoneco, type Movimento } from "../arte/boneco.ts";
 import { movimentoDaArma } from "../arte/camadas.ts";
@@ -116,6 +116,14 @@ export class Personagem {
     if (qual === ESQUIVA) {
       this.golpe = null;
       this.esquivandoAte = agora + ESQUIVA_MS;
+      return;
+    }
+    if (qual === APARAR) {
+      // A arma sobe e fica: o gesto para antes de descer, porque aparar não é bater.
+      const movimento = this.movimentoDe("corte");
+      const dura = JANELA_DO_APARAR * PASSO * 1000;
+      this.folha(movimento);
+      this.golpe = { movimento, inicio: agora, acerto: dura * 1.15, dura, gira: false };
       return;
     }
     if (!nome) return;
